@@ -1,10 +1,12 @@
 import { motion, AnimatePresence } from 'motion/react';
 import React, { useState, useEffect } from 'react';
-import { X, Check, Sparkles, RefreshCw } from 'lucide-react';
+import { X, Check, Sparkles, RefreshCw, Palette, Plus, Trash2, RotateCcw } from 'lucide-react';
 import {
   FINISHES,
   MATERIALS,
   STATUSES,
+  DEFAULT_CUSTOM_COLORS,
+  type CustomColor,
   type Finish,
   type Material,
   type Roll,
@@ -76,6 +78,11 @@ export function RollEditorModal() {
   const rolls = useStore((s) => s.rolls);
   const saveRoll = useStore((s) => s.saveRoll);
   const settings = useStore((s) => s.settings);
+  const addCustomColor = useStore((s) => s.addCustomColor);
+  const deleteCustomColor = useStore((s) => s.deleteCustomColor);
+  const resetCustomColors = useStore((s) => s.resetCustomColors);
+
+  const [managingPalette, setManagingPalette] = useState(false);
 
   const existingRoll =
     editor && 'id' in editor ? rolls.find((r) => r.id === editor.id) : null;
@@ -337,10 +344,21 @@ export function RollEditorModal() {
                 </div>
               </div>
 
-              {/* Color picker + hex input + quick swatch palette */}
+              {/* Color picker + hex input + user custom palette */}
               <div>
-                <label className="label">Color (Hexadecimal)</label>
-                <div className="flex items-center gap-2 mb-2">
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="label mb-0">Color (Hexadecimal)</label>
+                  <button
+                    type="button"
+                    onClick={() => setManagingPalette(!managingPalette)}
+                    className="text-[11px] font-medium text-accent-text hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Palette size={12} />
+                    <span>{managingPalette ? 'Listo' : 'Personalizar paleta'}</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2 mb-2.5">
                   <input
                     type="color"
                     value={form.colorHex || '#1f2023'}
@@ -355,22 +373,86 @@ export function RollEditorModal() {
                     className="field font-mono text-xs uppercase max-w-[120px]"
                     placeholder="#RRGGBB"
                   />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!form.colorHex) return;
+                      await addCustomColor({
+                        name: form.colorName?.trim() || 'Color personalizado',
+                        hex: form.colorHex,
+                      });
+                    }}
+                    className="px-2.5 py-1.5 rounded-xl bg-surface-2 hover:bg-surface-3 border border-line text-xs font-medium text-text flex items-center gap-1.5 transition-all cursor-pointer"
+                    title="Guardar este color en tu paleta del taller"
+                  >
+                    <Plus size={13} className="text-accent-text" />
+                    <span>Guardar en mi paleta</span>
+                  </button>
                 </div>
 
-                {/* Popular swatches */}
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {POPULAR_COLORS.map((p) => (
-                    <button
-                      key={p.hex}
-                      type="button"
-                      onClick={() => handleColorPreset(p)}
-                      className={`w-6 h-6 rounded-lg border transition-transform hover:scale-110 active:scale-95 ${
-                        form.colorHex === p.hex ? 'border-accent-text ring-2 ring-accent' : 'border-line'
-                      }`}
-                      style={{ backgroundColor: p.hex }}
-                      title={p.name}
-                    />
-                  ))}
+                {/* Custom swatches palette */}
+                <div className="p-3 rounded-xl bg-surface-2/60 border border-line space-y-2">
+                  <div className="flex items-center justify-between text-[11px] text-muted">
+                    <span className="font-medium">
+                      Paleta de colores ({((settings.customColors && settings.customColors.length > 0) ? settings.customColors : DEFAULT_CUSTOM_COLORS).length})
+                    </span>
+                    {managingPalette && (
+                      <button
+                        type="button"
+                        onClick={() => resetCustomColors()}
+                        className="text-[10px] text-faint hover:text-crit-text flex items-center gap-1 transition-colors cursor-pointer"
+                        title="Restablecer los 12 colores estándar"
+                      >
+                        <RotateCcw size={11} />
+                        <span>Restablecer predeterminados</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {((settings.customColors && settings.customColors.length > 0) ? settings.customColors : DEFAULT_CUSTOM_COLORS).map((p) => {
+                      const isSelected = form.colorHex?.toLowerCase() === p.hex.toLowerCase();
+                      const isLight = ['#f0f0ee', '#ffffff', '#e8b820', '#d6a93c', '#dcd7c8', '#e89ebb', '#55c93a'].some(
+                        (h) => p.hex.toLowerCase().startsWith(h.toLowerCase())
+                      );
+                      return (
+                        <div key={p.id || p.hex} className="relative group">
+                          <button
+                            type="button"
+                            onClick={() => handleColorPreset(p)}
+                            className={`w-7 h-7 rounded-lg border transition-all hover:scale-110 active:scale-95 flex items-center justify-center cursor-pointer ${
+                              isSelected
+                                ? 'border-accent ring-2 ring-accent/50 shadow-xs scale-105'
+                                : 'border-line hover:border-line-strong'
+                            }`}
+                            style={{ backgroundColor: p.hex }}
+                            title={`${p.name} (${p.hex})`}
+                          >
+                            {isSelected && (
+                              <Check
+                                size={13}
+                                className={isLight ? 'text-black' : 'text-white'}
+                                strokeWidth={3}
+                              />
+                            )}
+                          </button>
+                          {managingPalette && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (p.id) deleteCustomColor(p.id);
+                              }}
+                              className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-crit text-white flex items-center justify-center shadow-xs hover:scale-110 transition-transform cursor-pointer"
+                              title={`Eliminar ${p.name}`}
+                            >
+                              <X size={10} strokeWidth={3} />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>

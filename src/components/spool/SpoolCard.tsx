@@ -12,10 +12,11 @@ import {
   Copy,
   Trash2,
   Check,
+  ShoppingCart,
 } from 'lucide-react';
 import type { Roll } from '../../shared/types';
 import { useStore } from '../../store/useStore';
-import { FINISH_LABEL, fmtG, fmtMoney, pctRemaining, stockLevel, type StockLevel } from '../../lib/roll';
+import { FINISH_LABEL, fmtG, fmtMoney, pctRemaining, stockLevel, type StockLevel, uid, nowIso } from '../../lib/roll';
 import { Spool3D } from '../spool3d/Spool3D';
 import { spoolViewer } from '../spool3d/SpoolViewerManager';
 import { GaugeRing } from './GaugeRing';
@@ -110,6 +111,11 @@ function MotionCardShell({
   const handleLeave = () => {
     mouseX.set(0);
     mouseY.set(0);
+    spoolViewer.updateItem(rollId, {
+      tiltX: 0,
+      tiltY: 0,
+      isHovered: false,
+    });
     onMouseLeave();
   };
 
@@ -159,6 +165,8 @@ export const SpoolCard = memo(function SpoolCard({
   const deleteRoll = useStore((s) => s.deleteRoll);
   const markEmpty = useStore((s) => s.markEmpty);
   const logUse = useStore((s) => s.logUse);
+  const upsertShopping = useStore((s) => s.upsertShopping);
+  const toast = useStore((s) => s.toast);
   const lowThreshold = useStore((s) => s.settings.lowThreshold);
   const criticalThreshold = useStore((s) => s.settings.criticalThreshold);
   const currency = useStore((s) => s.settings.currency);
@@ -372,6 +380,33 @@ export const SpoolCard = memo(function SpoolCard({
                   >
                     <Check size={13} className="text-muted" />
                     <span>Marcar agotado</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMenu(false);
+                      upsertShopping({
+                        id: uid(),
+                        label: `${roll.colorName} (${roll.material})`,
+                        material: roll.material,
+                        brand: roll.brand,
+                        colorHex: roll.colorHex,
+                        qty: 1,
+                        done: false,
+                        createdAt: nowIso(),
+                        sourceRollId: roll.id,
+                        estimatedPrice: roll.price,
+                      });
+                      toast({
+                        kind: 'success',
+                        title: 'Añadido a lista de compras',
+                        body: `"${roll.brand} ${roll.material} (${roll.colorName})" listo para comprar.`,
+                      });
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-1.5 text-text hover:bg-surface-2 transition-colors text-left cursor-pointer"
+                  >
+                    <ShoppingCart size={13} className="text-muted" />
+                    <span>Añadir a compras</span>
                   </button>
                   <div className="my-1 border-t border-line" />
                   <button

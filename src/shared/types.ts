@@ -198,6 +198,27 @@ export const DEFAULT_WORKSHOP_PREFS: WorkshopPrefs = {
   defaultPrinterPreset: 'generic-fdm',
 };
 
+export interface CustomColor {
+  id: string;
+  name: string;
+  hex: string;
+}
+
+export const DEFAULT_CUSTOM_COLORS: CustomColor[] = [
+  { id: 'c1', name: 'Negro carbón', hex: '#1f2023' },
+  { id: 'c2', name: 'Blanco nieve', hex: '#f0f0ee' },
+  { id: 'c3', name: 'Gris máquina', hex: '#5c6068' },
+  { id: 'c4', name: 'Rojo lava', hex: '#c8372d' },
+  { id: 'c5', name: 'Azul cobalto', hex: '#2255b4' },
+  { id: 'c6', name: 'Verde neón', hex: '#55c93a' },
+  { id: 'c7', name: 'Naranja fuego', hex: '#e8651a' },
+  { id: 'c8', name: 'Amarillo sol', hex: '#e8b820' },
+  { id: 'c9', name: 'Oro seda', hex: '#d6a93c' },
+  { id: 'c10', name: 'Púrpura real', hex: '#7a3ebd' },
+  { id: 'c11', name: 'Rosa pastel', hex: '#e89ebb' },
+  { id: 'c12', name: 'Natural / Neutro', hex: '#dcd7c8' },
+];
+
 export interface Settings {
   theme: ThemePref;
   language: Language;
@@ -227,6 +248,9 @@ export interface Settings {
 
   // Herramientas de taller
   workshopPrefs?: WorkshopPrefs;
+
+  // Paleta personalizada de colores del usuario
+  customColors?: CustomColor[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -248,6 +272,7 @@ export const DEFAULT_SETTINGS: Settings = {
   companionSlicerExe: 'AnycubicSlicerNext.exe',
   companionAutoOpen: true,
   companionPromptOnExit: true,
+  customColors: DEFAULT_CUSTOM_COLORS,
   companionAutoClose: true,
   rememberedMappings: {},
   slotRollMappings: {},

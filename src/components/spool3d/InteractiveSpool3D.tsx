@@ -79,13 +79,18 @@ export function InteractiveSpool3D({
     let animTimeout: ReturnType<typeof setTimeout> | null = null;
 
     const resize = () => {
+      const parent = canvas.parentElement;
       const rect = canvas.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(rect.width, rect.height, false);
-      camera.aspect = rect.width / rect.height;
+      // Usar medidas de layout no deformadas por escalas CSS/motion
+      const width = canvas.clientWidth || (parent ? parent.clientWidth : 0) || (rect.width > 0 ? rect.width : 224);
+      const height = canvas.clientHeight || (parent ? parent.clientHeight : 0) || (rect.height > 0 ? rect.height : 224);
+      if (width <= 0 || height <= 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      invalidate();
+      invalidate(true);
     };
 
     const renderFrame = () => {
@@ -156,6 +161,9 @@ export function InteractiveSpool3D({
     invalidateRef.current = invalidate;
     resize();
 
+    // Settle timers para redimensionar tras las transiciones CSS de apertura/cierre de modales
+    const settleTimers = [60, 150, 300, 500].map((ms) => setTimeout(resize, ms));
+
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(resize);
@@ -167,6 +175,7 @@ export function InteractiveSpool3D({
     return () => {
       running = false;
       invalidateRef.current = () => {};
+      settleTimers.forEach(clearTimeout);
       if (rafId) cancelAnimationFrame(rafId);
       if (animTimeout !== null) clearTimeout(animTimeout);
       resizeObserver?.disconnect();
@@ -177,10 +186,10 @@ export function InteractiveSpool3D({
     };
   }, []);
 
-  // Actualizar apariencia del carrete in-place sin recrear el WebGLRenderer
+  // Actualizar apariencia del carrete in-place sin recrear el WebGLRenderer (inmediato)
   useEffect(() => {
     propsRef.current = { color, finish, fraction, level };
-    invalidateRef.current(false);
+    invalidateRef.current(true);
   }, [color, finish, fraction, level]);
 
   const handlePointerDown = (e: React.PointerEvent) => {

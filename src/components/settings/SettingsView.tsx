@@ -25,8 +25,16 @@ import {
   Heart,
   CreditCard,
   ExternalLink,
+  Palette,
+  Plus,
+  RotateCcw,
 } from 'lucide-react';
-import type { ExportBundle, ThemePref } from '../../shared/types';
+import {
+  DEFAULT_CUSTOM_COLORS,
+  type CustomColor,
+  type ExportBundle,
+  type ThemePref,
+} from '../../shared/types';
 import { useStore } from '../../store/useStore';
 import { useI18n } from '../../lib/i18n';
 import { api, isDesktop } from '../../lib/api';
@@ -45,6 +53,12 @@ export function SettingsView() {
   const loadSeed = useStore((s) => s.loadSeed);
   const replaceAll = useStore((s) => s.replaceAll);
   const mergeRolls = useStore((s) => s.mergeRolls);
+  const addCustomColor = useStore((s) => s.addCustomColor);
+  const deleteCustomColor = useStore((s) => s.deleteCustomColor);
+  const resetCustomColors = useStore((s) => s.resetCustomColors);
+
+  const [newColorName, setNewColorName] = useState('');
+  const [newColorHex, setNewColorHex] = useState('#2255b4');
 
   const [dbPath, setDbPath] = useState<string>('');
   const [detectedProcesses, setDetectedProcesses] = useState<string[]>([]);
@@ -281,6 +295,117 @@ export function SettingsView() {
             <Sparkles size={14} className="text-accent-text" />
             <span>Repetir tour</span>
           </button>
+        </div>
+      </div>
+
+      {/* Paleta de Colores del Taller */}
+      <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-text font-bold text-sm">
+            <Palette size={16} className="text-accent-text" />
+            <span>Paleta de Colores del Taller</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => resetCustomColors()}
+            className="text-[11px] text-faint hover:text-crit-text flex items-center gap-1 transition-colors cursor-pointer"
+            title="Restablecer los 12 colores estándar"
+          >
+            <RotateCcw size={12} />
+            <span>Restablecer predeterminados</span>
+          </button>
+        </div>
+
+        <p className="text-xs text-muted leading-relaxed">
+          Personaliza los tonos y nombres de filamento frecuentes de tu taller. Estarán disponibles inmediatamente al crear y editar bobinas o en compras.
+        </p>
+
+        {/* Formulario para añadir color */}
+        <div className="p-3.5 rounded-xl bg-surface-2/60 border border-line flex flex-wrap sm:flex-nowrap items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
+            <input
+              type="color"
+              value={newColorHex}
+              onChange={(e) => setNewColorHex(e.target.value)}
+              className="swatch"
+              title="Seleccionar color"
+            />
+            <input
+              type="text"
+              value={newColorHex}
+              onChange={(e) => setNewColorHex(e.target.value)}
+              className="field font-mono text-xs uppercase w-24 shrink-0"
+              placeholder="#RRGGBB"
+            />
+          </div>
+
+          <input
+            type="text"
+            value={newColorName}
+            onChange={(e) => setNewColorName(e.target.value)}
+            placeholder="Nombre del color (ej. Azul Cobalto, Seda Oro, Verde Militar...)"
+            className="field flex-1"
+            onKeyDown={async (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                if (!newColorName.trim()) return;
+                await addCustomColor({ name: newColorName.trim(), hex: newColorHex });
+                setNewColorName('');
+              }
+            }}
+          />
+
+          <button
+            type="button"
+            onClick={async () => {
+              if (!newColorName.trim()) {
+                toast({ kind: 'warn', title: 'Falta el nombre', body: 'Escribe un nombre para este color antes de añadirlo.' });
+                return;
+              }
+              await addCustomColor({ name: newColorName.trim(), hex: newColorHex });
+              setNewColorName('');
+            }}
+            className="px-4 py-2 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs shrink-0 cursor-pointer"
+          >
+            <Plus size={14} />
+            <span>Añadir color</span>
+          </button>
+        </div>
+
+        {/* Grilla de colores */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 pt-1">
+          {((settings.customColors && settings.customColors.length > 0) ? settings.customColors : DEFAULT_CUSTOM_COLORS).map((c) => (
+            <div
+              key={c.id || c.hex}
+              className="flex items-center justify-between p-2.5 rounded-xl bg-surface-2 border border-line hover:border-line-strong transition-all group"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className="w-5 h-5 rounded-lg border border-line shrink-0 shadow-2xs"
+                  style={{ backgroundColor: c.hex }}
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-text truncate" title={c.name}>
+                    {c.name}
+                  </div>
+                  <div className="font-mono text-[10px] text-faint uppercase">
+                    {c.hex}
+                  </div>
+                </div>
+              </div>
+
+              {((settings.customColors && settings.customColors.length > 0) ? settings.customColors : DEFAULT_CUSTOM_COLORS).length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => c.id && deleteCustomColor(c.id)}
+                  className="p-1 rounded-md text-faint hover:text-crit-text hover:bg-crit/10 transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
+                  title={`Eliminar ${c.name}`}
+                >
+                  <Trash2 size={13} />
+                </button>
+              )}
+            </div>
+          ))}
         </div>
       </div>
 

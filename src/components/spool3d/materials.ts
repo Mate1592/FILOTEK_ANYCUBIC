@@ -108,15 +108,15 @@ export function createFilamentMaterial(
       });
 
     case 'translucent':
-      // Sin `transmission`: en three.js obliga a una pasada extra de render a pantalla completa
-      // por cada bobina. Transparencia alfa + clearcoat da un aspecto casi idéntico a este tamaño.
+      // Sin `transmission` pesada: alfa + clearcoat + depthWrite mantiene orden z correcto
       return new THREE.MeshPhysicalMaterial({
         color,
         emissive: color.clone().multiplyScalar(0.1),
         transparent: true,
-        opacity: 0.78,
-        roughness: 0.2,
-        clearcoat: 0.8,
+        opacity: 0.82,
+        depthWrite: true,
+        roughness: 0.18,
+        clearcoat: 0.85,
         clearcoatRoughness: 0.1,
         normalMap: windingMap,
         normalScale: new THREE.Vector2(0.45, 0.45),

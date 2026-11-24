@@ -11,6 +11,7 @@ import type { GcodeJob, Roll } from './shared/types';
 import { parseGcodeText } from './lib/gcodeParser';
 import { groupInventoryForReplenishment } from './lib/replenishment';
 import { fmtDate } from './lib/roll';
+import { spoolViewer } from './components/spool3d/SpoolViewerManager';
 import { AlertCircle, RefreshCw, Printer } from 'lucide-react';
 
 const StatsView = lazy(() => import('./components/stats/StatsView').then((m) => ({ default: m.StatsView })));
@@ -64,6 +65,11 @@ export function App() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Sincronizar el canvas 3D cuando se abren/cierran modales o cambia la vista
+  useEffect(() => {
+    spoolViewer.notifyLayout(350);
+  }, [selectedRoll, editor, view]);
 
   // Native tray sync on startup & setting changes
   useEffect(() => {

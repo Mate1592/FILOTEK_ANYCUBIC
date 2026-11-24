@@ -23,6 +23,7 @@ import {
   ExternalLink,
   Truck,
   Calculator,
+  ShoppingCart,
 } from 'lucide-react';
 import type { Roll, RollStatus } from '../../shared/types';
 import { useStore } from '../../store/useStore';
@@ -38,6 +39,8 @@ import {
   fmtRelative,
   pctRemaining,
   stockLevel,
+  uid,
+  nowIso,
 } from '../../lib/roll';
 import { Spool } from './Spool';
 import { InteractiveSpool3D } from '../spool3d/InteractiveSpool3D';
@@ -63,6 +66,8 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
   const setStatus = useStore((s) => s.setStatus);
   const moveRoll = useStore((s) => s.moveRoll);
   const openToolsWithDraft = useStore((s) => s.openToolsWithDraft);
+  const upsertShopping = useStore((s) => s.upsertShopping);
+  const toast = useStore((s) => s.toast);
 
   const [isEditingLoc, setIsEditingLoc] = useState(false);
   const [newLoc, setNewLoc] = useState('');
@@ -87,10 +92,10 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
         onClick={onClose}
       >
         <motion.div
-          layoutId={`roll-card-${roll.id}`}
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0.96, y: 12 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.96, y: 12 }}
+          transition={{ duration: 0.22, ease: 'easeOut' }}
           className="relative w-full max-w-3xl rounded-3xl bg-elevated border border-line shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
@@ -122,6 +127,32 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                 title="Editar datos del rollo"
               >
                 <Edit3 size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  upsertShopping({
+                    id: uid(),
+                    label: `${roll.colorName} (${roll.material})`,
+                    material: roll.material,
+                    brand: roll.brand,
+                    colorHex: roll.colorHex,
+                    qty: 1,
+                    done: false,
+                    createdAt: nowIso(),
+                    sourceRollId: roll.id,
+                    estimatedPrice: roll.price,
+                  });
+                  toast({
+                    kind: 'success',
+                    title: 'Añadido a lista de compras',
+                    body: `"${roll.brand} ${roll.material} (${roll.colorName})" listo para comprar.`,
+                  });
+                }}
+                className="p-2 rounded-xl text-muted hover:text-text hover:bg-surface-2 transition-colors border border-line"
+                title="Añadir a lista de compras"
+              >
+                <ShoppingCart size={16} />
               </button>
               <button
                 type="button"

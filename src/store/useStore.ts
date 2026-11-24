@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import {
   DEFAULT_SETTINGS,
+  DEFAULT_CUSTOM_COLORS,
+  type CustomColor,
   type DbSnapshot,
   type GcodeJob,
   type Material,
@@ -15,7 +17,7 @@ import {
 } from '../shared/types';
 import { api } from '../lib/api';
 import { buildSeed } from '../lib/seed';
-import { nowIso, pctRemaining, stockLevel, uid, fmtG, todayIso } from '../lib/roll';
+import { nowIso, pctRemaining, stockLevel, uid, fmtG, todayIso, normHex, MATERIAL_DEFAULTS } from '../lib/roll';
 import { getSlotMappingKey, matchSlotToRoll } from '../lib/colorMath';
 
 export type View = 'shelf' | 'stats' | 'replenish' | 'shopping' | 'inbox' | 'tools' | 'settings';
@@ -119,9 +121,13 @@ interface State {
   mergeRolls(rolls: Roll[], usage: UsageEntry[]): Promise<boolean>;
   upsertShopping(s: ShoppingItem): Promise<void>;
   deleteShopping(id: string): Promise<void>;
+  convertShoppingToRoll(item: ShoppingItem): Promise<string | null>;
   upsertOrder(order: ProductOrder): Promise<void>;
   deleteOrder(id: string): Promise<void>;
   markOrderReceived(order: ProductOrder): Promise<void>;
+  addCustomColor(color: { name: string; hex: string }): Promise<void>;
+  deleteCustomColor(id: string): Promise<void>;
+  resetCustomColors(): Promise<void>;
   upsertGcodeJob(job: GcodeJob): Promise<void>;
   upsertGcodeJobs(jobs: GcodeJob[]): Promise<void>;
   deleteGcodeJob(id: string): Promise<void>;
@@ -544,6 +550,69 @@ export const useStore = create<State>((set, get) => ({
       title: '¡Rollo recibido e ingresado al inventario!',
       body: `Se creó "${newRoll.brand} ${newRoll.material} (${newRoll.colorName})" como rollo sellado.`,
     });
+  },
+
+  async convertShoppingToRoll(item) {
+    if (item.sourceRollId) {
+      const copyId = await get().duplicate(item.sourceRollId);
+      await get().deleteShopping(item.id);
+      return copyId;
+    }
+    const temps = (item.material && MATERIAL_DEFAULTS[item.material]) || { nozzle: [200, 220], bed: [50, 60] };
+    const newRoll: Roll = {
+      id: uid(),
+      brand: item.brand || 'Genérico',
+      material: item.material || 'PLA',
+      finish: 'glossy',
+      colorName: item.label || 'Filamento',
+      colorHex: item.colorHex ? normHex(item.colorHex) : '#1f2023',
+      diameter: 1.75,
+      initialWeight: 1000,
+      remainingWeight: 1000,
+      price: item.estimatedPrice || (get().settings.currency === 'COP' ? 68900 : 20),
+      purchaseDate: todayIso(),
+      location: 'Estante A · 1',
+      nozzleTemp: { min: temps.nozzle[0], max: temps.nozzle[1] },
+      bedTemp: { min: temps.bed[0], max: temps.bed[1] },
+      notes: 'Ingresado desde la lista de compras del taller',
+      status: 'sealed',
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+      deliveryDays: 6,
+    };
+    await get().saveRoll(newRoll);
+    await get().deleteShopping(item.id);
+    get().toast({
+      kind: 'success',
+      title: '¡Bobina ingresada al inventario!',
+      body: `"${newRoll.brand} ${newRoll.material} (${newRoll.colorName})" se añadió a tu estantería como bobina sellada.`,
+    });
+    return newRoll.id;
+  },
+
+  async addCustomColor(color) {
+    const prev = get().settings.customColors || DEFAULT_CUSTOM_COLORS;
+    const norm = normHex(color.hex);
+    const existing = prev.find((c) => normHex(c.hex).toLowerCase() === norm.toLowerCase());
+    if (existing) {
+      get().toast({ kind: 'info', title: 'Color ya existente', body: `"${existing.name}" ya está en tu paleta.` });
+      return;
+    }
+    const next = [...prev, { id: uid(), name: color.name.trim() || 'Color personalizado', hex: norm }];
+    await get().setSetting('customColors', next);
+    get().toast({ kind: 'success', title: 'Color guardado', body: `"${color.name}" añadido a tu paleta de taller.` });
+  },
+
+  async deleteCustomColor(id) {
+    const prev = get().settings.customColors || DEFAULT_CUSTOM_COLORS;
+    const next = prev.filter((c) => c.id !== id);
+    await get().setSetting('customColors', next);
+    get().toast({ kind: 'info', title: 'Color eliminado de la paleta' });
+  },
+
+  async resetCustomColors() {
+    await get().setSetting('customColors', DEFAULT_CUSTOM_COLORS);
+    get().toast({ kind: 'success', title: 'Paleta restablecida a los valores iniciales' });
   },
 
   async upsertGcodeJob(job) {
