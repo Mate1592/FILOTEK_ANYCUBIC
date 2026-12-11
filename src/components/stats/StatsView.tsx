@@ -1,3 +1,4 @@
+import { message, decimal } from '../../shared/messages';
 import React, { useMemo } from 'react';
 import {
   Package,
@@ -160,9 +161,7 @@ export function StatsView() {
             <Package size={20} />
           </div>
           <div>
-            <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">
-              Bobinas en taller
-            </span>
+            <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">{message('StatsView_spools_in_workshop')}</span>
             <div className="text-xl font-mono font-bold text-text tabular">
               <AnimatedNumber value={totalRolls} />
             </div>
@@ -174,9 +173,7 @@ export function StatsView() {
             <Scale size={20} />
           </div>
           <div>
-            <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">
-              Filamento disponible
-            </span>
+            <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">{message('RollDetailModal_available_filament')}</span>
             <div className="text-xl font-mono font-bold text-text tabular">
               <AnimatedNumber value={totalGrams} format={fmtG} />
             </div>
@@ -188,9 +185,7 @@ export function StatsView() {
             <DollarSign size={20} />
           </div>
           <div>
-            <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">
-              Valor del inventario
-            </span>
+            <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">{message('StatsView_inventory_value')}</span>
             <div className="text-xl font-mono font-bold text-text tabular">
               <AnimatedNumber
                 value={totalValue}
@@ -205,9 +200,7 @@ export function StatsView() {
             <TrendingUp size={20} />
           </div>
           <div>
-            <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">
-              Costo medio / gramo
-            </span>
+            <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">{message('StatsView_average_cost_gram')}</span>
             <div className="text-xl font-mono font-bold text-text tabular">
               {fmtMoney4(avgCostPerGram, settings.currency)}
             </div>
@@ -218,17 +211,13 @@ export function StatsView() {
       {/* Interactive Global Donut Disk Charts (Material & Brand) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs flex flex-col items-center">
-          <h3 className="font-display font-bold text-base text-text mb-2 self-start">
-            Distribución por Material
-          </h3>
-          <DonutChart data={materialData} title="Por Material" />
+          <h3 className="font-display font-bold text-base text-text mb-2 self-start">{message('StatsView_distribution_by_material')}</h3>
+          <DonutChart data={materialData} title={message('StatsView_by_material')} />
         </div>
 
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs flex flex-col items-center">
-          <h3 className="font-display font-bold text-base text-text mb-2 self-start">
-            Distribución por Marca
-          </h3>
-          <DonutChart data={brandData} title="Por Marca" />
+          <h3 className="font-display font-bold text-base text-text mb-2 self-start">{message('StatsView_distribution_by_brand')}</h3>
+          <DonutChart data={brandData} title={message('StatsView_by_brand')} />
         </div>
       </div>
 
@@ -244,13 +233,11 @@ export function StatsView() {
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-3">
           <div className="flex items-center gap-2">
             <Award size={18} className="text-accent-text" />
-            <h3 className="font-display font-bold text-base text-text">
-              Rollos con más impresiones
-            </h3>
+            <h3 className="font-display font-bold text-base text-text">{message('StatsView_spools_with_most_prints')}</h3>
           </div>
 
           {mostUsed.length === 0 ? (
-            <p className="text-xs text-faint py-4">Aún no hay registros de consumo.</p>
+            <p className="text-xs text-faint py-4">{message('StatsView_no_consumption_records_yet')}</p>
           ) : (
             <div className="space-y-2">
               {mostUsed.map(({ roll, grams }, i) => (
@@ -289,15 +276,11 @@ export function StatsView() {
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-3">
           <div className="flex items-center gap-2">
             <Hourglass size={18} className="text-warn" />
-            <h3 className="font-display font-bold text-base text-text">
-              Proyección de agotamiento
-            </h3>
+            <h3 className="font-display font-bold text-base text-text">{message('StatsView_depletion_forecast')}</h3>
           </div>
 
           {projections.length === 0 ? (
-            <p className="text-xs text-faint py-4">
-              Ningún rollo está próximo a agotarse según el ritmo de uso de los últimos 30 días.
-            </p>
+            <p className="text-xs text-faint py-4">{message('StatsView_no_spool_is_expected_to_run_out')}</p>
           ) : (
             <div className="space-y-2">
               {projections.map(({ roll, daysLeft, dailyRate }) => (
@@ -314,9 +297,7 @@ export function StatsView() {
                       <span className="font-medium text-text block truncate max-w-[150px]">
                         {roll.colorName}
                       </span>
-                      <span className="text-[10px] text-faint">
-                        Quedan {fmtG(roll.remainingWeight)} (~{dailyRate.toFixed(1)} g/día)
-                      </span>
+                      <span className="text-[10px] text-faint">{message('StatsView_remaining')}{fmtG(roll.remainingWeight)} (~{decimal(dailyRate, 1)}{message('StatsView_g_day')}</span>
                     </div>
                   </div>
 
@@ -327,8 +308,7 @@ export function StatsView() {
                         : 'bg-warn-soft text-warn-text'
                     }`}
                   >
-                    ~{daysLeft} días
-                  </span>
+                    ~{daysLeft}{message('RollDetailModal_days')}</span>
                 </div>
               ))}
             </div>

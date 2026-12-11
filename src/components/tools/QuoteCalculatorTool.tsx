@@ -1,3 +1,5 @@
+import { message, decimal, translate } from '../../shared/messages';
+import { jobDisplayName, slicerBrand } from '../../lib/jobDisplayName';
 import React, { useMemo, useRef } from 'react';
 import {
   Calculator,
@@ -47,7 +49,7 @@ export interface QuoteSpoolRow {
 export interface QuoteState {
   jobName: string;
   clientName: string;
-  workshopName: string;
+  workshopName: string | null;
   notes: string;
   spools: QuoteSpoolRow[];
   hours: number | '';
@@ -119,7 +121,7 @@ export function createInitialQuoteState(prefs = DEFAULT_WORKSHOP_PREFS): QuoteSt
   return {
     jobName: '',
     clientName: '',
-    workshopName: 'Filoteca Taller 3D',
+    workshopName: null,
     notes: '',
     spools: [createEmptySpoolRow()],
     hours: 2,
@@ -208,7 +210,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
               rowId: uid(),
               mode: 'manual',
               rollId: '',
-              name: `${slot.materialName || 'PLA'}${slot.brand ? ` (${slot.brand})` : ''}`,
+              name: `${slot.materialName || 'PLA'}${slot.brand ? ` (${slicerBrand(slot.brand)})` : ''}`,
               colorHex: slot.colorHex || '#888888',
               grams: Math.max(0, Number(slot.grams.toFixed(1))),
               wasteGrams: 0,
@@ -222,7 +224,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
 
     setState((prev) => ({
       ...prev,
-      jobName: job.jobName || job.filename || prev.jobName,
+      jobName: jobDisplayName(job) || job.filename || prev.jobName,
       hours: hrs,
       minutes: mins,
       spools: rows,
@@ -293,7 +295,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
       const hasDirectCpg = sp.costPerGram !== '' && Number.isFinite(sp.costPerGram);
       return {
         id: sp.rowId,
-        name: sp.name.trim() || 'Filamento',
+        name: sp.name.trim() || translate('quote_materialCost', lang),
         rollId: sp.mode === 'inventory' && sp.rollId ? sp.rollId : undefined,
         grams: numVal(sp.grams),
         wasteGrams: numVal(sp.wasteGrams),
@@ -331,7 +333,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
           : undefined,
       targetPriceIncludesTax: state.targetPriceIncludesTax,
     };
-  }, [state]);
+  }, [state, lang]);
 
   const result = useMemo(() => calculatePrintQuote(quoteInput), [quoteInput]);
 
@@ -349,16 +351,17 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
     toast({ kind: 'success', title: t('quoteSavedDefaultsToast') });
   };
 
+  const workshopName = state.workshopName ?? t('quoteDefaultWorkshop');
   const formatOpts = useMemo(
     () => ({
       lang,
       currency: settings.currency || 'COP',
       formatMoney: (n: number) => fmtMoney(n, settings.currency),
-      workshopName: state.workshopName.trim() || undefined,
+      workshopName: workshopName.trim() || undefined,
       clientName: state.clientName.trim() || undefined,
       notes: state.notes.trim() || undefined,
     }),
-    [lang, settings.currency, state.workshopName, state.clientName, state.notes],
+    [lang, settings.currency, workshopName, state.clientName, state.notes],
   );
 
   const handleCopyQuote = async () => {
@@ -367,7 +370,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
       await navigator.clipboard.writeText(txt);
       toast({ kind: 'success', title: t('quoteCopiedToast') });
     } catch {
-      toast({ kind: 'error', title: 'Clipboard unavailable' });
+      toast({ kind: 'error', title: t('quoteClipboardError') });
     }
   };
 
@@ -384,7 +387,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
     const res = await api.file.saveTextFile({
       defaultName: `${slug}.${ext}`,
       content,
-      filters: [{ name: isHtml ? 'HTML' : 'Text', extensions: [ext] }],
+      filters: [{ name: isHtml ? 'HTML' : t('quoteFormatTxt'), extensions: [ext] }],
     });
     if (res.ok && res.path) {
       toast({ kind: 'success', title: t('quoteSavedFileToast', { path: res.path }) });
@@ -433,7 +436,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
                 </option>
                 {gcodeJobs.slice(0, 40).map((j) => (
                   <option key={j.id} value={j.id}>
-                    {j.jobName || j.filename} ({fmtG(j.totalGrams)})
+                    {jobDisplayName(j) || j.filename} ({fmtG(j.totalGrams)})
                   </option>
                 ))}
               </select>
@@ -473,7 +476,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
               <label className="label">{t('quoteWorkshopName')}</label>
               <input
                 type="text"
-                value={state.workshopName}
+                value={workshopName}
                 onChange={(e) => setState((p) => ({ ...p, workshopName: e.target.value }))}
                 placeholder={t('quoteWorkshopPlaceholder')}
                 className="field text-xs"
@@ -673,12 +676,12 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
                   {selectedRoll && (
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                       <span className="font-mono text-muted">
-                        {t('quoteStockAvailable', { grams: selectedRoll.remainingWeight.toFixed(1) })}
+                        {t('quoteStockAvailable', { grams: decimal(selectedRoll.remainingWeight, 1) })}
                       </span>
                       {missingGrams > 0 && (
                         <span className="px-2 py-0.5 rounded-lg bg-warn-soft text-warn-text border border-warn/30 flex items-center gap-1 font-medium">
                           <AlertTriangle size={12} />
-                          <span>{t('quoteStockShortWarn', { grams: missingGrams.toFixed(1) })}</span>
+                          <span>{t('quoteStockShortWarn', { grams: decimal(missingGrams, 1) })}</span>
                         </span>
                       )}
                     </div>
@@ -1092,7 +1095,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
                 <div
                   style={{ width: `${result.shares.materialPct}%` }}
                   className="bg-accent h-full"
-                  title={t('quoteBreakdownMaterial', { grams: result.totalMaterialGrams.toFixed(1) })}
+                  title={t('quoteBreakdownMaterial', { grams: decimal(result.totalMaterialGrams, 1) })}
                 />
                 <div
                   style={{ width: `${result.shares.machinePct}%` }}
@@ -1102,7 +1105,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
                 <div
                   style={{ width: `${result.shares.electricityPct}%` }}
                   className="bg-amber-400 h-full"
-                  title={t('quoteBreakdownElectricity', { kwh: result.energyKwh.toFixed(2) })}
+                  title={t('quoteBreakdownElectricity', { kwh: decimal(result.energyKwh, 2) })}
                 />
                 <div
                   style={{ width: `${result.shares.laborPct}%` }}
@@ -1126,11 +1129,11 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
           {/* Breakdown Rows */}
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between text-muted">
-              <span>{t('quoteBreakdownMaterial', { grams: result.totalMaterialGrams.toFixed(1) })}</span>
+              <span>{t('quoteBreakdownMaterial', { grams: decimal(result.totalMaterialGrams, 1) })}</span>
               <span className="font-mono text-text font-medium">{fmtMoney(result.materialCost, settings.currency)}</span>
             </div>
             <div className="flex items-center justify-between text-muted">
-              <span>{t('quoteBreakdownElectricity', { kwh: result.energyKwh.toFixed(2) })}</span>
+              <span>{t('quoteBreakdownElectricity', { kwh: decimal(result.energyKwh, 2) })}</span>
               <span className="font-mono text-text font-medium">{fmtMoney(result.electricityCost, settings.currency)}</span>
             </div>
             <div className="flex items-center justify-between text-muted">
@@ -1166,8 +1169,8 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
                 <span className="block text-ok font-medium">{t('quoteProfitAmount')}</span>
                 <span className="text-[10px] font-mono text-faint">
                   {t('quoteEffectiveMargin', {
-                    markup: result.effectiveMarkupPct.toFixed(1),
-                    margin: result.effectiveMarginPct.toFixed(1),
+                    markup: decimal(result.effectiveMarkupPct, 1),
+                    margin: decimal(result.effectiveMarginPct, 1),
                   })}
                 </span>
               </div>
@@ -1209,7 +1212,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
                   setState((p) => ({ ...p, exportFormat: e.target.value === 'html' ? 'html' : 'txt' }))
                 }
                 className="field h-9 text-xs w-36 shrink-0"
-                aria-label="Format"
+                aria-label={message('formatLabel')}
               >
                 <option value="txt">{t('quoteFormatTxt')}</option>
                 <option value="html">{t('quoteFormatHtml')}</option>

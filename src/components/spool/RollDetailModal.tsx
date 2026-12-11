@@ -1,3 +1,5 @@
+import { usageDisplayNote } from '../../lib/jobDisplayName';
+import { message } from '../../shared/messages';
 import { motion, AnimatePresence } from 'motion/react';
 import React, { useState } from 'react';
 import {
@@ -119,7 +121,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                   openEditor({ mode: 'edit', id: roll.id });
                 }}
                 className="p-2 rounded-xl text-muted hover:text-text hover:bg-surface-2 transition-colors border border-line"
-                title="Editar datos del rollo"
+                title={message('RollDetailModal_edit_spool_details')}
               >
                 <Edit3 size={16} />
               </button>
@@ -130,7 +132,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                   onClose();
                 }}
                 className="p-2 rounded-xl text-muted hover:text-text hover:bg-surface-2 transition-colors border border-line"
-                title="Duplicar para recompra"
+                title={message('RollDetailModal_duplicate_for_reorder')}
               >
                 <Copy size={16} />
               </button>
@@ -141,7 +143,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                   onClose();
                 }}
                 className="p-2 rounded-xl text-crit-text hover:bg-crit-soft transition-colors border border-line"
-                title="Eliminar rollo"
+                title={message('RollDetailModal_delete_spool')}
               >
                 <Trash2 size={16} />
               </button>
@@ -150,7 +152,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                 type="button"
                 onClick={onClose}
                 className="p-2 rounded-xl text-faint hover:text-text hover:bg-surface-2 transition-colors"
-                title="Cerrar (Esc)"
+                title={message('RollDetailModal_close_esc')}
               >
                 <X size={20} />
               </button>
@@ -172,9 +174,9 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                   />
                 </div>
                 <div className="mt-3 flex items-center gap-2 text-xs text-muted font-medium">
-                  <span className="capitalize">Acabado: {FINISH_LABEL[roll.finish]}</span>
+                  <span className="capitalize">{message('RollDetailModal_finish')}{FINISH_LABEL[roll.finish]}</span>
                   <span>•</span>
-                  <span>Color: {roll.colorHex}</span>
+                  <span>{message('colorCaption')} {roll.colorHex}</span>
                 </div>
               </div>
 
@@ -190,15 +192,11 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                     </div>
                   </div>
                   <div>
-                    <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">
-                      Filamento disponible
-                    </span>
+                    <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">{message('RollDetailModal_available_filament')}</span>
                     <div className="text-2xl font-mono font-bold text-text tabular">
                       <AnimatedNumber value={roll.remainingWeight} /> g
                     </div>
-                    <span className="text-xs text-faint">
-                      de {fmtG(roll.initialWeight)} netos iniciales
-                    </span>
+                    <span className="text-xs text-faint">{message('RollDetailModal_of')}{fmtG(roll.initialWeight)}{message('RollDetailModal_initial_net_weight')}</span>
                   </div>
                 </div>
 
@@ -216,7 +214,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                   className="w-full py-2.5 px-4 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong font-semibold text-sm transition-all shadow-sm flex items-center justify-center gap-2 active:scale-98 cursor-pointer"
                 >
                   <Minus size={16} />
-                  <span>Registrar impresión (descontar gramos)</span>
+                  <span>{message('RollDetailModal_log_print_deduct_grams')}</span>
                 </button>
 
                 <button
@@ -243,7 +241,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
               <div className="p-3.5 rounded-xl bg-surface-1 border border-line">
                 <div className="flex items-center gap-1.5 text-muted text-xs mb-1">
                   <Thermometer size={14} className="text-accent-text" />
-                  <span>Boquilla</span>
+                  <span>{message('RollDetailModal_nozzle')}</span>
                 </div>
                 <div className="font-mono text-sm font-semibold text-text">
                   {roll.nozzleTemp.min}° - {roll.nozzleTemp.max}°C
@@ -253,7 +251,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
               <div className="p-3.5 rounded-xl bg-surface-1 border border-line">
                 <div className="flex items-center gap-1.5 text-muted text-xs mb-1">
                   <Layers size={14} className="text-warn" />
-                  <span>Cama</span>
+                  <span>{message('RollDetailModal_bed')}</span>
                 </div>
                 <div className="font-mono text-sm font-semibold text-text">
                   {roll.bedTemp.min}° - {roll.bedTemp.max}°C
@@ -263,7 +261,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
               <div className="p-3.5 rounded-xl bg-surface-1 border border-line">
                 <div className="flex items-center gap-1.5 text-muted text-xs mb-1">
                   <DollarSign size={14} className="text-ok" />
-                  <span>Coste / gramo</span>
+                  <span>{message('RollDetailModal_cost_gram')}</span>
                 </div>
                 <div className="font-mono text-sm font-semibold text-text">
                   {fmtMoney4(cpg, settings.currency)}
@@ -273,7 +271,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
               <div className="p-3.5 rounded-xl bg-surface-1 border border-line">
                 <div className="flex items-center gap-1.5 text-muted text-xs mb-1">
                   <Calendar size={14} className="text-faint" />
-                  <span>Comprado</span>
+                  <span>{message('RollDetailModal_purchased')}</span>
                 </div>
                 <div className="font-mono text-sm font-semibold text-text">
                   {fmtDate(roll.purchaseDate)}
@@ -286,7 +284,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-mono text-muted uppercase tracking-wider flex items-center gap-1.5 font-semibold">
                   <Store size={14} className="text-accent-text" />
-                  <span>Compra y Proveedor</span>
+                  <span>{message('RollDetailModal_purchase_supplier')}</span>
                 </span>
                 {roll.store && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-surface-2 text-text border border-line">
@@ -297,31 +295,31 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div className="p-2.5 rounded-xl bg-surface-2/60 border border-line/60">
-                  <span className="text-faint text-[10px] block uppercase font-mono">Precio rollo</span>
+                  <span className="text-faint text-[10px] block uppercase font-mono">{message('RollDetailModal_spool_price')}</span>
                   <span className="font-mono font-bold text-text text-sm">
                     {fmtMoney(roll.price, settings.currency)}
                   </span>
                 </div>
 
                 <div className="p-2.5 rounded-xl bg-surface-2/60 border border-line/60">
-                  <span className="text-faint text-[10px] block uppercase font-mono">Envío e impuestos</span>
+                  <span className="text-faint text-[10px] block uppercase font-mono">{message('RollDetailModal_shipping_taxes')}</span>
                   <span className="font-mono font-medium text-text">
                     {(roll.shippingCost || 0) + (roll.taxCost || 0) > 0
                       ? fmtMoney((roll.shippingCost || 0) + (roll.taxCost || 0), settings.currency)
-                      : 'Incluido'}
+                      : message('RollDetailModal_included')}
                   </span>
                 </div>
 
                 <div className="p-2.5 rounded-xl bg-surface-2/60 border border-line/60">
-                  <span className="text-faint text-[10px] block uppercase font-mono">Tiempo de entrega</span>
+                  <span className="text-faint text-[10px] block uppercase font-mono">{message('RollDetailModal_delivery_time')}</span>
                   <span className="font-mono font-medium text-text flex items-center gap-1">
                     <Truck size={12} className="text-muted" />
-                    <span>{roll.deliveryDays ?? 6} días</span>
+                    <span>{roll.deliveryDays ?? 6}{message('RollDetailModal_days')}</span>
                   </span>
                 </div>
 
                 <div className="p-2.5 rounded-xl bg-surface-2/60 border border-line/60 flex flex-col justify-center">
-                  <span className="text-faint text-[10px] block uppercase font-mono mb-1">Enlace de compra</span>
+                  <span className="text-faint text-[10px] block uppercase font-mono mb-1">{message('RollDetailModal_purchase_link')}</span>
                   {roll.productUrl ? (
                     <a
                       href={roll.productUrl}
@@ -329,11 +327,11 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-accent-text hover:underline font-medium truncate"
                     >
-                      <span>Ver producto</span>
+                      <span>{message('RollDetailModal_view_product')}</span>
                       <ExternalLink size={11} className="shrink-0" />
                     </a>
                   ) : (
-                    <span className="text-faint italic text-[11px]">No configurado</span>
+                    <span className="text-faint italic text-[11px]">{message('RollDetailModal_not_configured')}</span>
                   )}
                 </div>
               </div>
@@ -343,7 +341,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Status pill changer */}
               <div className="p-4 rounded-xl bg-surface-1 border border-line space-y-2">
-                <label className="label">Estado del rollo</label>
+                <label className="label">{message('RollDetailModal_spool_status')}</label>
                 <div className="grid grid-cols-2 gap-1.5">
                   {(['sealed', 'in_use', 'dry', 'empty'] as RollStatus[]).map((st) => (
                     <button
@@ -365,7 +363,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
               {/* Location editor */}
               <div className="p-4 rounded-xl bg-surface-1 border border-line space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="label">Ubicación física</label>
+                  <label className="label">{message('RollDetailModal_physical_location')}</label>
                   {!isEditingLoc && (
                     <button
                       type="button"
@@ -374,9 +372,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                         setIsEditingLoc(true);
                       }}
                       className="text-xs text-accent-text hover:underline"
-                    >
-                      Cambiar
-                    </button>
+                    >{message('RollDetailModal_change')}</button>
                   )}
                 </div>
 
@@ -386,21 +382,19 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                       type="text"
                       value={newLoc}
                       onChange={(e) => setNewLoc(e.target.value)}
-                      placeholder="Ej. Estante A, Caja seca 2..."
+                      placeholder={message('RollDetailModal_e_g_shelf_a_dry_box_2')}
                       className="field text-xs h-8"
                       autoFocus
                     />
                     <button
                       type="submit"
                       className="px-3 py-1 rounded-lg bg-accent text-accent-ink text-xs font-semibold"
-                    >
-                      Guardar
-                    </button>
+                    >{message('RollDetailModal_save')}</button>
                   </form>
                 ) : (
                   <div className="flex items-center gap-2 p-2 rounded-lg bg-surface-2 border border-line text-xs font-medium text-text">
                     <MapPin size={14} className="text-accent-text shrink-0" />
-                    <span>{roll.location || 'Sin ubicación asignada'}</span>
+                    <span>{roll.location || message('RollDetailModal_no_location_assigned')}</span>
                   </div>
                 )}
               </div>
@@ -409,9 +403,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
             {/* Notes if any */}
             {roll.notes && (
               <div className="p-4 rounded-xl bg-surface-1 border border-line">
-                <span className="text-[11px] font-mono text-muted uppercase tracking-wider block mb-1">
-                  Notas de taller
-                </span>
+                <span className="text-[11px] font-mono text-muted uppercase tracking-wider block mb-1">{message('RollDetailModal_workshop_notes')}</span>
                 <p className="text-xs text-text leading-relaxed whitespace-pre-wrap">
                   {roll.notes}
                 </p>
@@ -423,17 +415,14 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
               <div className="flex items-center justify-between">
                 <span className="font-display font-bold text-sm text-text flex items-center gap-2">
                   <Clock size={16} className="text-muted" />
-                  <span>Historial de impresiones ({usage.length})</span>
+                  <span>{message('RollDetailModal_print_history')}{usage.length})</span>
                 </span>
-                <span className="text-xs text-faint font-mono">
-                  Total consumido: {fmtG(roll.initialWeight - roll.remainingWeight)}
+                <span className="text-xs text-faint font-mono">{message('RollDetailModal_total_consumed')}{fmtG(roll.initialWeight - roll.remainingWeight)}
                 </span>
               </div>
 
               {usage.length === 0 ? (
-                <div className="p-6 rounded-xl bg-surface-1 border border-dashed border-line text-center text-xs text-faint">
-                  Este rollo aún no tiene consumos registrados.
-                </div>
+                <div className="p-6 rounded-xl bg-surface-1 border border-dashed border-line text-center text-xs text-faint">{message('RollDetailModal_no_usage_recorded_for_this_spool_yet')}</div>
               ) : (
                 <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                   {[...usage].reverse().map((entry) => (
@@ -447,7 +436,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                         </span>
                         <div>
                           <span className="text-text font-medium block">
-                            {entry.note || 'Impresión sin nota'}
+                            {usageDisplayNote(entry) || message('RollDetailModal_print_without_note')}
                           </span>
                           <span className="text-[10px] text-faint">
                             {fmtRelative(entry.at)} ({fmtDate(entry.at)})
@@ -459,7 +448,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                         type="button"
                         onClick={() => undoUse(entry.id)}
                         className="p-1 rounded-md text-faint hover:text-crit-text hover:bg-surface-2 transition-colors"
-                        title="Deshacer este consumo"
+                        title={message('RollDetailModal_undo_this_usage')}
                       >
                         <RotateCcw size={13} />
                       </button>

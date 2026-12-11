@@ -1,3 +1,4 @@
+import { message } from '../../shared/messages';
 import React, { useEffect, useRef } from 'react';
 import {
   Layers,
@@ -55,9 +56,7 @@ export function TitleBar() {
           <span className="font-display font-extrabold text-sm tracking-tight text-text leading-none">
             Filoteca
           </span>
-          <span className="font-mono text-[9px] uppercase tracking-widest text-faint leading-none mt-0.5">
-            Taller 3D
-          </span>
+          <span className="font-mono text-[9px] uppercase tracking-widest text-faint leading-none mt-0.5">{message('index_3d_workshop')}</span>
         </div>
       </div>
 

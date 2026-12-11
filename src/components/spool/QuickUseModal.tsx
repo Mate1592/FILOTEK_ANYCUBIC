@@ -1,3 +1,4 @@
+import { message } from '../../shared/messages';
 import { motion, AnimatePresence } from 'motion/react';
 import React, { useState } from 'react';
 import { X, Check, Scale, Sparkles } from 'lucide-react';
@@ -34,7 +35,7 @@ export function QuickUseModal({ roll, onClose }: QuickUseModalProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (grams > 0) {
-      logUse(roll.id, grams, note.trim() || 'Uso registrado');
+      logUse(roll.id, grams, note.trim() || message('usageRecorded'));
       onClose();
     }
   };
@@ -52,9 +53,7 @@ export function QuickUseModal({ roll, onClose }: QuickUseModalProps) {
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b border-line">
             <div>
-              <span className="text-[11px] font-mono text-muted uppercase tracking-wider">
-                Registrar consumo de filamento
-              </span>
+              <span className="text-[11px] font-mono text-muted uppercase tracking-wider">{message('index_record_filament_usage')}</span>
               <h2 className="font-display font-bold text-lg text-text flex items-center gap-2">
                 <span>{roll.colorName}</span>
                 <span className="text-xs px-2 py-0.5 rounded-full bg-surface-2 text-muted font-mono">
@@ -74,7 +73,7 @@ export function QuickUseModal({ roll, onClose }: QuickUseModalProps) {
           {/* Spool comparison preview */}
           <div className="flex items-center justify-around p-3 rounded-xl bg-surface-2/60 border border-line">
             <div className="text-center">
-              <span className="text-[11px] text-faint block mb-1">Actual</span>
+              <span className="text-[11px] text-faint block mb-1">{message('index_current')}</span>
               <div className="w-16 h-16 mx-auto">
                 <Spool
                   color={roll.colorHex}
@@ -97,7 +96,7 @@ export function QuickUseModal({ roll, onClose }: QuickUseModalProps) {
             </div>
 
             <div className="text-center">
-              <span className="text-[11px] text-faint block mb-1">Tras imprimir</span>
+              <span className="text-[11px] text-faint block mb-1">{message('index_after_printing')}</span>
               <div className="w-16 h-16 mx-auto">
                 <Spool
                   color={roll.colorHex}
@@ -116,7 +115,7 @@ export function QuickUseModal({ roll, onClose }: QuickUseModalProps) {
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="label">Gramos usados en la impresión</label>
+              <label className="label">{message('index_grams_used_in_print')}</label>
               <div className="relative">
                 <input
                   type="number"
@@ -129,17 +128,13 @@ export function QuickUseModal({ roll, onClose }: QuickUseModalProps) {
                   className="field font-mono text-lg font-bold pr-12 text-center"
                   placeholder="0"
                 />
-                <span className="absolute right-4 top-2 text-sm text-faint font-mono">
-                  gramos
-                </span>
+                <span className="absolute right-4 top-2 text-sm text-faint font-mono">{message('index_grams')}</span>
               </div>
             </div>
 
             {/* Quick buttons */}
             <div>
-              <span className="text-[11px] text-muted block mb-1.5 font-medium">
-                Atajos frecuentes:
-              </span>
+              <span className="text-[11px] text-muted block mb-1.5 font-medium">{message('index_common_shortcuts')}</span>
               <div className="flex flex-wrap gap-1.5">
                 {PRESETS.map((p) => (
                   <button
@@ -159,19 +154,18 @@ export function QuickUseModal({ roll, onClose }: QuickUseModalProps) {
                   type="button"
                   onClick={() => setGrams(currentRem)}
                   className="px-2.5 py-1 rounded-lg text-xs font-mono border border-crit/30 bg-crit-soft text-crit-text hover:bg-crit/20 transition-all ml-auto"
-                >
-                  Todo ({fmtG(currentRem)})
+                >{message('index_all')}{fmtG(currentRem)})
                 </button>
               </div>
             </div>
 
             <div>
-              <label className="label">¿Qué imprimiste? (Opcional)</label>
+              <label className="label">{message('index_what_did_you_print_optional')}</label>
               <input
                 type="text"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Ej. Maceta hexagonal, soporte para auriculares, pieza de repuesto..."
+                placeholder={message('index_e_g_hexagonal_pot_headphone_stand_spare')}
                 className="field"
               />
             </div>
@@ -182,16 +176,14 @@ export function QuickUseModal({ roll, onClose }: QuickUseModalProps) {
                 type="button"
                 onClick={onClose}
                 className="px-4 py-2 rounded-xl text-xs font-medium text-muted hover:text-text hover:bg-surface-2 transition-colors"
-              >
-                Cancelar
-              </button>
+              >{message('InboxView_cancel')}</button>
               <button
                 type="submit"
                 disabled={!grams || grams <= 0}
                 className="px-5 py-2 rounded-xl text-xs font-semibold bg-accent text-accent-ink hover:bg-accent-strong shadow-sm transition-all disabled:opacity-40 flex items-center gap-1.5 active:scale-95 cursor-pointer"
               >
                 <Check size={14} />
-                <span>Descontar {grams || 0}g</span>
+                <span>{message('index_deduct')}{grams || 0}g</span>
               </button>
             </div>
           </form>

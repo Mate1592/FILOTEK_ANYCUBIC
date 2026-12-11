@@ -1,3 +1,4 @@
+import { displayLocale } from '../../shared/messages';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { useEffect } from 'react';
 
@@ -14,7 +15,7 @@ export function AnimatedNumber({ value, decimals = 0, className, format, duratio
   const reduce = useReducedMotion();
   const mv = useMotionValue(value);
   const text = useTransform(mv, (v) =>
-    format ? format(v) : v.toLocaleString('es', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }),
+    format ? format(v) : v.toLocaleString(displayLocale('es'), { minimumFractionDigits: decimals, maximumFractionDigits: decimals }),
   );
 
   useEffect(() => {

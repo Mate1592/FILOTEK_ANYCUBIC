@@ -1,3 +1,6 @@
+import { decimal } from '../../shared/messages';
+import { jobDisplayName, manualReviewText, slicerBrand } from '../../lib/jobDisplayName';
+import { message, displayLocale } from '../../shared/messages';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -227,16 +230,14 @@ export function InboxView() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="font-display font-extrabold text-lg text-text">Bandeja de laminados</h1>
+                <h1 className="font-display font-extrabold text-lg text-text">{message('InboxView_slicer_tray')}</h1>
                 {counts.unreviewed > 0 && (
                   <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-accent text-accent-ink">
-                    {counts.unreviewed} {counts.unreviewed === 1 ? 'pendiente' : 'pendientes'}
+                    {counts.unreviewed} {counts.unreviewed === 1 ? message('InboxView_pending') : message('InboxView_pending_7')}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted">
-                Ingestión automática desde Anycubic Slicer Next y OrcaSlicer. Confirma solo lo que imprimas.
-              </p>
+              <p className="text-xs text-muted">{message('InboxView_automatic_import_from_anycubic_slicer_next_and')}</p>
             </div>
           </div>
 
@@ -249,7 +250,7 @@ export function InboxView() {
                 activeTab === 'unreviewed' ? 'bg-surface-1 text-text shadow-xs font-semibold' : 'text-muted hover:text-text'
               }`}
             >
-              <span>Por revisar</span>
+              <span>{message('InboxView_to_review')}</span>
               <span className="font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-surface-3 text-muted">
                 {counts.unreviewed}
               </span>
@@ -262,7 +263,7 @@ export function InboxView() {
                 activeTab === 'printed' ? 'bg-surface-1 text-text shadow-xs font-semibold' : 'text-muted hover:text-text'
               }`}
             >
-              <span>Impresos</span>
+              <span>{message('InboxView_printed')}</span>
               <span className="font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-surface-3 text-muted">
                 {counts.printed}
               </span>
@@ -275,7 +276,7 @@ export function InboxView() {
                 activeTab === 'failed' ? 'bg-surface-1 text-text shadow-xs font-semibold' : 'text-muted hover:text-text'
               }`}
             >
-              <span>Fallidos</span>
+              <span>{message('InboxView_failed')}</span>
               <span className="font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-surface-3 text-muted">
                 {counts.failed}
               </span>
@@ -288,7 +289,7 @@ export function InboxView() {
                 activeTab === 'discarded' ? 'bg-surface-1 text-text shadow-xs font-semibold' : 'text-muted hover:text-text'
               }`}
             >
-              <span>Descartados</span>
+              <span>{message('InboxView_discarded')}</span>
               <span className="font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-surface-3 text-muted">
                 {counts.discarded}
               </span>
@@ -301,7 +302,7 @@ export function InboxView() {
                 activeTab === 'all' ? 'bg-surface-1 text-text shadow-xs font-semibold' : 'text-muted hover:text-text'
               }`}
             >
-              <span>Todos</span>
+              <span>{message('InboxView_all')}</span>
               <span className="font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-surface-3 text-muted">
                 {counts.all}
               </span>
@@ -328,14 +329,13 @@ export function InboxView() {
                   {selectedJobIds.size === counts.unreviewed && <Check size={10} strokeWidth={3} />}
                 </div>
                 <span>
-                  {selectedJobIds.size === counts.unreviewed ? 'Deseleccionar todos' : 'Seleccionar todos los pendientes'}
+                  {selectedJobIds.size === counts.unreviewed ? message('InboxView_deselect_all') : message('InboxView_select_all_pending_jobs')}
                 </span>
               </button>
 
               {selectedJobIds.size > 0 && (
                 <span className="text-xs text-muted font-mono">
-                  ({selectedJobIds.size} de {counts.unreviewed} seleccionados)
-                </span>
+                  ({selectedJobIds.size}{message('InboxView_of')}{counts.unreviewed}{message('InboxView_selected')}</span>
               )}
             </div>
 
@@ -347,7 +347,7 @@ export function InboxView() {
                   className="px-3 py-1.5 rounded-lg bg-accent text-accent-ink hover:bg-accent-strong text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
                 >
                   <CheckCircle2 size={14} />
-                  <span>Registrar seleccionados como impresos</span>
+                  <span>{message('InboxView_mark_selected_as_printed')}</span>
                 </button>
 
                 <button
@@ -356,7 +356,7 @@ export function InboxView() {
                   className="px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-3 border border-line text-muted hover:text-danger text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer"
                 >
                   <XCircle size={14} />
-                  <span>Descartar seleccionados</span>
+                  <span>{message('InboxView_discard_selected')}</span>
                 </button>
               </div>
             )}
@@ -369,11 +369,8 @@ export function InboxView() {
         {groupedJobs.length === 0 ? (
           <div className="h-64 rounded-2xl border-2 border-dashed border-line flex flex-col items-center justify-center text-center p-6 bg-surface-1/30">
             <UploadCloud size={36} className="text-muted/60 mb-3" />
-            <p className="font-display font-bold text-sm text-text">No hay laminados en esta categoría</p>
-            <p className="text-xs text-muted max-w-sm mt-1">
-              Los archivos laminados en Anycubic Slicer Next se detectan automáticamente en segundo plano. También puedes
-              arrastrar archivos .gcode o .metadata aquí.
-            </p>
+            <p className="font-display font-bold text-sm text-text">{message('InboxView_no_sliced_jobs_in_this_category')}</p>
+            <p className="text-xs text-muted max-w-sm mt-1">{message('InboxView_files_sliced_in_anycubic_slicer_next_are')}</p>
           </div>
         ) : (
           groupedJobs.map(({ key, primary, versions }) => {
@@ -389,9 +386,7 @@ export function InboxView() {
                   <div className="flex items-center justify-between px-2 text-[11px] text-muted">
                     <span className="font-medium flex items-center gap-1">
                       <Layers size={12} className="text-accent-text" />
-                      <span>
-                        Se laminó {versions.length} veces en esta sesión (mostrando la versión más reciente)
-                      </span>
+                      <span>{message('InboxView_sliced')}{versions.length}{message('InboxView_times_in_this_session_showing_the_latest')}</span>
                     </span>
                     <button
                       type="button"
@@ -403,7 +398,7 @@ export function InboxView() {
                       }}
                       className="text-accent-text hover:underline flex items-center gap-0.5 cursor-pointer font-medium"
                     >
-                      <span>{isVersionGroupExpanded ? 'Ocultar versiones previas' : `Ver ${versions.length - 1} versión(es) anterior(es)`}</span>
+                      <span>{isVersionGroupExpanded ? message('InboxView_hide_previous_versions') : message('InboxView_show_previous_version_s', { v1: versions.length - 1 })}</span>
                       {isVersionGroupExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                     </button>
                   </div>
@@ -451,7 +446,7 @@ export function InboxView() {
                             {thumb ? (
                               <img
                                 src={thumb}
-                                alt={job.jobName}
+                                alt={jobDisplayName(job)}
                                 className="w-full h-full object-contain p-1"
                                 onError={(e) => {
                                   // Fallback si la imagen no carga
@@ -478,12 +473,12 @@ export function InboxView() {
                               }`}
                             >
                               {job.status === 'printed'
-                                ? 'Impreso'
+                                ? message('InboxView_printed_30')
                                 : job.status === 'failed'
-                                ? `Fallido ${job.printedPercent ? `(${job.printedPercent}%)` : ''}`
+                                ? message('InboxView_failed_32', { v1: job.printedPercent ? `(${job.printedPercent}%)` : '' })
                                 : job.status === 'discarded'
-                                ? 'Descartado'
-                                : 'Por revisar'}
+                                ? message('InboxView_discarded_35')
+                                : message('InboxView_to_review')}
                             </span>
                           </div>
                         </div>
@@ -493,12 +488,12 @@ export function InboxView() {
                           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
                             <div>
                               <h3 className="font-display font-extrabold text-base text-text tracking-tight truncate">
-                                {job.jobName}
+                                {jobDisplayName(job)}
                               </h3>
                               <p className="text-xs text-muted font-mono flex items-center gap-2 mt-0.5">
                                 <span>{job.filename}</span>
-                                {job.plateIndex > 1 && <span>• Placa {job.plateIndex}</span>}
-                                {job.slicedAt && <span>• {new Date(job.slicedAt).toLocaleTimeString()}</span>}
+                                {job.plateIndex > 1 && <span>{message('InboxView_plate')}{job.plateIndex}</span>}
+                                {job.slicedAt && <span>• {new Date(job.slicedAt).toLocaleTimeString(displayLocale(Intl.DateTimeFormat().resolvedOptions().locale))}</span>}
                               </p>
                             </div>
 
@@ -520,20 +515,20 @@ export function InboxView() {
                             {job.totalLayersCount > 0 && (
                               <span className="px-2 py-0.5 rounded-lg bg-surface-2 border border-line flex items-center gap-1">
                                 <Layers size={11} />
-                                <span>{job.totalLayersCount} capas</span>
+                                <span>{job.totalLayersCount}{message('InboxView_layers')}</span>
                               </span>
                             )}
 
                             {job.colorChangesCount > 0 && (
                               <span className="px-2 py-0.5 rounded-lg bg-surface-2 border border-line flex items-center gap-1 text-accent-text">
                                 <RotateCcw size={11} />
-                                <span>{job.colorChangesCount} cambios de color</span>
+                                <span>{job.colorChangesCount}{message('InboxView_color_changes')}</span>
                               </span>
                             )}
 
                             {job.dimensions && (
                               <span className="px-2 py-0.5 rounded-lg bg-surface-2 border border-line font-mono text-[10px]">
-                                {job.dimensions.x.toFixed(1)} × {job.dimensions.y.toFixed(1)} × {job.dimensions.z.toFixed(1)} mm
+                                {decimal(job.dimensions.x, 1)} × {decimal(job.dimensions.y, 1)} × {decimal(job.dimensions.z, 1)} mm
                               </span>
                             )}
                           </div>
@@ -543,16 +538,15 @@ export function InboxView() {
                             <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2 text-xs text-amber-300">
                               <AlertTriangle size={15} className="shrink-0 mt-0.5 text-amber-400" />
                               <div className="flex-1">
-                                <span className="font-bold">Revisión requerida: </span>
-                                <span>{job.manualReviewReason || 'Discrepancia detectada en los metadatos del laminador.'}</span>
+                                <span className="font-bold">{message('InboxView_review_required')}</span>
+                                <span>{manualReviewText(job.manualReviewReason)}</span>
                               </div>
                             </div>
                           )}
 
                           {/* Lista de filamentos / ranuras usadas */}
                           <div className="space-y-2 pt-1 border-t border-line/60">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-faint">
-                              Ranuras de filamento ({job.filaments.length})
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-faint">{message('InboxView_filament_slots')}{job.filaments.length})
                             </span>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -578,7 +572,7 @@ export function InboxView() {
                                         </span>
                                         <span className="text-faint">•</span>
                                         <span className="text-muted truncate max-w-[100px]">
-                                          {slot.brand || 'Genérico'}
+                                          {slicerBrand(slot.brand)}
                                         </span>
                                       </div>
 
@@ -604,7 +598,7 @@ export function InboxView() {
                                             void flushGramsKey(`${job.id}:${slot.slotIndex}`);
                                           }}
                                           className="w-14 h-6 text-right px-1 rounded bg-surface-1 border border-line text-xs font-mono text-text outline-none focus:border-accent-text"
-                                          title="Gramos requeridos para este slot"
+                                          title={message('InboxView_grams_required_for_this_slot')}
                                         />
                                         <span className="text-muted text-[11px]">g</span>
                                       </div>
@@ -617,7 +611,7 @@ export function InboxView() {
                                         <label
                                           className="relative w-6 h-6 rounded-md border border-line-strong shadow-xs cursor-pointer overflow-hidden group shrink-0"
                                           style={{ backgroundColor: slot.colorHex }}
-                                          title="Haz clic para seleccionar o cambiar el color del G-code"
+                                          title={message('InboxView_click_to_select_or_change_the_g')}
                                         >
                                           <input
                                             type="color"
@@ -634,7 +628,7 @@ export function InboxView() {
 
                                         <div className="flex flex-col min-w-0">
                                           <div className="flex items-center gap-1.5 text-[11px]">
-                                            <span className="text-muted font-medium shrink-0">Color G-code:</span>
+                                            <span className="text-muted font-medium shrink-0">{message('InboxView_g_code_color')}</span>
                                             <input
                                               type="text"
                                               value={slot.colorHex}
@@ -648,20 +642,18 @@ export function InboxView() {
                                               }}
                                               className="w-18 h-5 px-1 rounded bg-surface-2 border border-line text-[11px] font-mono font-bold text-text outline-none focus:border-accent-text uppercase"
                                               placeholder="#RRGGBB"
-                                              title="Código HEX del color detectado (editable)"
+                                              title={message('InboxView_detected_color_hex_code_editable')}
                                             />
                                           </div>
                                           {slot.gcodeColorHex && slot.gcodeColorHex !== slot.colorHex && (
                                             <span className="text-[9px] text-muted font-mono flex items-center gap-1 mt-0.5">
-                                              <span>Orig: {slot.gcodeColorHex}</span>
+                                              <span>{message('InboxView_orig')}{slot.gcodeColorHex}</span>
                                               <button
                                                 type="button"
                                                 onClick={() => updateJobFilamentColor(job.id, slot.slotIndex, slot.gcodeColorHex!)}
                                                 className="text-accent-text hover:underline cursor-pointer"
-                                                title="Restaurar color original extraído del archivo G-code"
-                                              >
-                                                (restaurar)
-                                              </button>
+                                                title={message('InboxView_restore_original_color_extracted_from_the_g')}
+                                              >{message('InboxView_restore')}</button>
                                             </span>
                                           )}
                                         </div>
@@ -675,7 +667,7 @@ export function InboxView() {
                                     {/* Selector de bobina física sugerida / asignada */}
                                     <div className="flex flex-col gap-1">
                                       <div className="flex items-center justify-between text-[11px]">
-                                        <span className="text-faint font-medium">Bobina asignada:</span>
+                                        <span className="text-faint font-medium">{message('InboxView_assigned_spool')}</span>
                                         {slot.confidence !== undefined && (
                                           <span
                                             className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
@@ -686,7 +678,7 @@ export function InboxView() {
                                                 : 'bg-surface-3 text-muted'
                                             }`}
                                           >
-                                            {slot.confidence >= 80 ? 'Match exacto' : slot.confidence >= 50 ? 'Match bueno' : 'Sugerido'}
+                                            {slot.confidence >= 80 ? message('InboxView_exact_match') : slot.confidence >= 50 ? message('InboxView_good_match') : message('InboxView_suggested')}
                                           </span>
                                         )}
                                       </div>
@@ -698,12 +690,12 @@ export function InboxView() {
                                         }}
                                         className="h-8 px-2 rounded-lg bg-surface-1 border border-line text-xs text-text outline-none focus:border-accent-text truncate"
                                       >
-                                        <option value="">-- Seleccionar bobina física --</option>
+                                        <option value="">{message('InboxView_select_inventory_spool')}</option>
                                         {rolls
                                           .filter((r) => r.status !== 'empty')
                                           .map((r) => (
                                             <option key={r.id} value={r.id}>
-                                              {r.colorName || r.brand} ({r.material}) — {fmtG(r.remainingWeight)} disp. [{r.colorHex}]
+                                              {r.colorName || r.brand} ({r.material}) — {fmtG(r.remainingWeight)}{message('InboxView_avail')}{r.colorHex}]
                                             </option>
                                           ))}
                                       </select>
@@ -715,7 +707,7 @@ export function InboxView() {
                                             <span
                                               className="w-2.5 h-2.5 rounded-full border border-line shrink-0"
                                               style={{ backgroundColor: chosenRoll.colorHex }}
-                                              title={`Color real de la bobina física: ${chosenRoll.colorHex}`}
+                                              title={message('InboxView_actual_physical_spool_color', { v1: chosenRoll.colorHex })}
                                             />
                                             <span className="truncate max-w-[120px] font-medium text-text">
                                               {chosenRoll.colorName}
@@ -725,8 +717,7 @@ export function InboxView() {
                                             </span>
                                           </div>
                                           <span className="font-mono text-[10px] text-faint shrink-0">
-                                            {fmtG(chosenRoll.remainingWeight)} disp.
-                                          </span>
+                                            {fmtG(chosenRoll.remainingWeight)}{message('InboxView_avail_61')}</span>
                                         </div>
                                       )}
 
@@ -734,7 +725,7 @@ export function InboxView() {
                                       {isInsufficient && chosenRoll && (
                                         <span className="text-[10px] text-danger font-medium flex items-center gap-1 mt-0.5">
                                           <AlertCircle size={10} />
-                                          <span>Faltan {(currentGrams - chosenRoll.remainingWeight).toFixed(1)} g en esta bobina</span>
+                                          <span>{message('InboxView_missing')}{decimal(currentGrams - chosenRoll.remainingWeight, 1)}{message('InboxView_g_on_this_spool')}</span>
                                         </span>
                                       )}
                                     </div>
@@ -758,7 +749,7 @@ export function InboxView() {
                                 className="flex-1 lg:w-full h-9 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
                               >
                                 <Check size={14} strokeWidth={3} />
-                                <span>Lo imprimí</span>
+                                <span>{message('InboxView_i_printed_it')}</span>
                               </button>
 
                               <button
@@ -769,7 +760,7 @@ export function InboxView() {
                                 className="flex-1 lg:w-full h-8 rounded-xl bg-surface-2 hover:bg-surface-3 border border-line text-text text-xs font-medium flex items-center justify-center gap-1 transition-all cursor-pointer"
                               >
                                 <Sliders size={13} />
-                                <span>Falló / parcial</span>
+                                <span>{message('InboxView_failed_partial_print')}</span>
                               </button>
 
                               <button
@@ -791,10 +782,10 @@ export function InboxView() {
                                   await discardJob(job.id);
                                 }}
                                 className="h-8 px-2.5 rounded-xl bg-transparent hover:bg-surface-2 text-muted hover:text-danger text-xs font-medium flex items-center justify-center gap-1 transition-all cursor-pointer"
-                                title="No se imprimió este archivo"
+                                title={message('InboxView_this_file_was_not_printed')}
                               >
                                 <XCircle size={13} />
-                                <span>No lo imprimí</span>
+                                <span>{message('InboxView_i_did_not_print_it')}</span>
                               </button>
                             </>
                           ) : (
@@ -817,9 +808,7 @@ export function InboxView() {
                                   await markJobPrinted(job.id);
                                 }}
                                 className="text-xs text-muted hover:text-text underline cursor-pointer"
-                              >
-                                Re-imprimir
-                              </button>
+                              >{message('InboxView_reprint')}</button>
                             </div>
                           )}
                         </div>
@@ -849,8 +838,8 @@ export function InboxView() {
                     <Sliders size={18} />
                   </div>
                   <div>
-                    <h3 className="font-display font-bold text-sm text-text">Impresión fallida o parcial</h3>
-                    <p className="text-xs text-muted">Ajusta el porcentaje para descontar solo lo gastado</p>
+                    <h3 className="font-display font-bold text-sm text-text">{message('InboxView_failed_or_partial_print')}</h3>
+                    <p className="text-xs text-muted">{message('InboxView_adjust_the_percentage_to_deduct_only_the')}</p>
                   </div>
                 </div>
                 <button
@@ -865,7 +854,7 @@ export function InboxView() {
               {/* Slider de porcentaje completado */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-text">Porcentaje impreso antes del fallo:</span>
+                  <span className="font-medium text-text">{message('InboxView_percentage_printed_before_failure')}</span>
                   <span className="font-mono font-bold text-accent-text text-sm">{failedPercent}%</span>
                 </div>
                 <input
@@ -889,7 +878,7 @@ export function InboxView() {
 
               {/* Desglose de gramos a descontar por ranura */}
               <div className="space-y-2 border-t border-line pt-3">
-                <span className="text-xs font-semibold text-text">Gramos calculados a descontar:</span>
+                <span className="text-xs font-semibold text-text">{message('InboxView_calculated_grams_to_deduct')}</span>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto">
                   {failedModalJob.filaments.map((f) => (
                     <div
@@ -901,7 +890,7 @@ export function InboxView() {
                           className="w-3.5 h-3.5 rounded-full border border-line"
                           style={{ backgroundColor: f.colorHex }}
                         />
-                        <span className="text-muted truncate">{f.materialName} ({f.brand})</span>
+                        <span className="text-muted truncate">{f.materialName} ({slicerBrand(f.brand)})</span>
                       </div>
                       <span className="font-mono font-bold text-text">
                         {failedCustomGrams[f.slotIndex] ?? Math.round(f.grams * (failedPercent / 100) * 10) / 10} g
@@ -917,16 +906,12 @@ export function InboxView() {
                   type="button"
                   onClick={() => setFailedModalJob(null)}
                   className="px-3 py-1.5 rounded-xl text-xs font-medium text-muted hover:text-text cursor-pointer"
-                >
-                  Cancelar
-                </button>
+                >{message('InboxView_cancel')}</button>
                 <button
                   type="button"
                   onClick={confirmFailedPrint}
                   className="px-4 py-1.5 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong text-xs font-bold transition-all active:scale-95 cursor-pointer"
-                >
-                  Confirmar descuento parcial
-                </button>
+                >{message('InboxView_confirm_partial_deduction')}</button>
               </div>
             </motion.div>
           </div>

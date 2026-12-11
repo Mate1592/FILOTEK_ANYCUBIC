@@ -1,3 +1,4 @@
+import { message } from '../../shared/messages';
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { SpoolObject } from './SpoolObject';
@@ -235,13 +236,13 @@ export function InteractiveSpool3D({
         className="w-full h-full cursor-grab active:cursor-grabbing touch-none block"
       />
       <div className="absolute bottom-1 right-2 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none text-[10px] text-faint font-mono bg-surface-1/80 px-2 py-0.5 rounded-full border border-line">
-        <span>Arrastra para girar 3D</span>
+        <span>{message('dragToRotate')}</span>
         <button
           type="button"
           onClick={handleResetPose}
           className="pointer-events-auto text-accent-text hover:underline ml-1"
         >
-          Reiniciar
+          {message('resetView')}
         </button>
       </div>
     </div>

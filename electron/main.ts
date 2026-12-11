@@ -1,3 +1,5 @@
+import { jobDisplayName } from '../src/lib/jobDisplayName';
+import { message, bindLanguage } from '../src/shared/messages';
 import {
   app,
   BrowserWindow,
@@ -40,8 +42,11 @@ let closeToTray = false;
 let quitting = false;
 let db: FilotecaDb;
 let cachedSettings: Partial<Settings> = {};
+bindLanguage(() => cachedSettings.language || 'es');
 function refreshSettingsCache() {
+  const previousLanguage = cachedSettings.language;
   cachedSettings = db.getSettings();
+  if (cachedSettings.language !== previousLanguage) updateTrayMenu();
 }
 let tempScanTimer: NodeJS.Timeout | null = null;
 let initialTempScanScheduled = false;
@@ -188,31 +193,38 @@ function setTray(enabled: boolean, toTray: boolean) {
   const img = appIcon().resize({ width: 16, height: 16 });
   tray = new Tray(img);
   tray.setToolTip('Filoteca');
-  const show = () => {
-    if (!win) createWindow();
-    win?.show();
-    win?.focus();
-  };
+  tray.on('click', showTrayWindow);
+  updateTrayMenu();
+}
+
+function showTrayWindow() {
+  if (!win) createWindow();
+  win?.show();
+  win?.focus();
+}
+
+function updateTrayMenu() {
+  if (!tray) return;
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Abrir Filoteca', click: show },
+      { label: message('common_open_filoteca'), click: showTrayWindow },
       {
-        label: 'Nuevo rollo…',
+        label: message('common_new_spool'),
         click: () => {
-          show();
+          showTrayWindow();
           win?.webContents.send('menu-action', 'new-roll');
         },
       },
       {
-        label: 'Lista de compras',
+        label: message('common_shopping_list'),
         click: () => {
-          show();
+          showTrayWindow();
           win?.webContents.send('menu-action', 'view-shopping');
         },
       },
       { type: 'separator' },
       {
-        label: 'Salir',
+        label: message('common_exit'),
         click: () => {
           quitting = true;
           app.quit();
@@ -220,7 +232,6 @@ function setTray(enabled: boolean, toTray: boolean) {
       },
     ]),
   );
-  tray.on('click', show);
 }
 
 // ---------------------------------------------------------------------- IPC
@@ -290,8 +301,8 @@ function handleIncomingGcodeFile(fullPath: string) {
           win.webContents.send('gcode-imported', job);
           if (Notification.isSupported()) {
             new Notification({
-              title: 'Laminado detectado',
-              body: `${job.jobName} (${job.totalGrams} g) listo en Bandeja.`,
+              title: message('common_sliced_job_detected'),
+              body: message('common_g_ready_in_tray', { v1: jobDisplayName(job), v2: job.totalGrams }),
               icon: appIcon(),
             }).show();
           }
@@ -536,9 +547,9 @@ function registerIpc() {
   handle('backup:create', async () => {
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
     const r = await dialog.showSaveDialog(win!, {
-      title: 'Guardar copia de seguridad',
+      title: message('common_save_backup'),
       defaultPath: path.join(app.getPath('documents'), `filoteca-backup-${stamp}.db`),
-      filters: [{ name: 'Backup de Filoteca', extensions: ['db'] }],
+      filters: [{ name: message('nativeBackup'), extensions: ['db'] }],
     });
     if (r.canceled || !r.filePath) return null;
     db.backupTo(r.filePath);
@@ -547,9 +558,9 @@ function registerIpc() {
 
   handle('backup:restore', async () => {
     const r = await dialog.showOpenDialog(win!, {
-      title: 'Restaurar copia de seguridad',
+      title: message('common_restore_backup'),
       properties: ['openFile'],
-      filters: [{ name: 'Backup de Filoteca', extensions: ['db'] }],
+      filters: [{ name: message('nativeBackup'), extensions: ['db'] }],
     });
     if (r.canceled || !r.filePaths[0]) return false;
     db.restoreFrom(r.filePaths[0]);
@@ -573,7 +584,7 @@ function registerIpc() {
     if (r.canceled || !r.filePaths[0]) return null;
     const p = r.filePaths[0];
     const stat = fs.statSync(p);
-    if (stat.size > 25 * 1024 * 1024) throw new Error('El archivo es demasiado grande (máx. 25 MB).');
+    if (stat.size > 25 * 1024 * 1024) throw new Error(message('common_file_is_too_large_max_25_mb'));
     return { name: path.basename(p), content: fs.readFileSync(p, 'utf8') };
   });
 
@@ -581,8 +592,8 @@ function registerIpc() {
     try {
       const activeWin = win && !win.isDestroyed() ? win : undefined;
       const defaultFilters: FileFilter[] = [
-        { name: 'Archivos de laminador (.gcode, .3mf, .metadata)', extensions: ['gcode', '3mf', 'metadata'] },
-        { name: 'Todos los archivos', extensions: ['*'] },
+        { name: message('common_slicer_files_gcode_3mf_metadata'), extensions: ['gcode', '3mf', 'metadata'] },
+        { name: message('common_all_files'), extensions: ['*'] },
       ];
       const opts: Electron.OpenDialogOptions = {
         properties: ['openFile', 'multiSelections'],
@@ -783,7 +794,7 @@ if (!app.requestSingleInstanceLock()) {
     try {
       await db.init();
     } catch (err) {
-      dialog.showErrorBox('Filoteca', `No se pudo abrir la base de datos:\n${(err as Error).message}`);
+      dialog.showErrorBox('Filoteca', message('openDbError', { reason: (err as Error).message }));
     }
     refreshSettingsCache();
     registerIpc();

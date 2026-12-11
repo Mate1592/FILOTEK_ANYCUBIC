@@ -1,3 +1,4 @@
+import { message } from '../src/shared/messages';
 import fs from 'node:fs';
 import path from 'node:path';
 import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js';
@@ -310,11 +311,11 @@ export class FilotecaDb {
         .exec("SELECT name FROM sqlite_master WHERE type='table'")[0]
         ?.values.map((v) => String(v[0])) ?? [];
       for (const t of ['rolls', 'usage', 'settings']) {
-        if (!tables.includes(t)) throw new Error(`falta la tabla "${t}"`);
+        if (!tables.includes(t)) throw new Error(message('dbTableMissing', { table: t }));
       }
       candidate.exec(SCHEMA);
     } catch (e) {
-      throw new Error(`El archivo no es un backup válido de Filoteca (${(e as Error).message}).`);
+      throw new Error(message('dbInvalidBackup', { reason: (e as Error).message }));
     }
     // Guardamos copia de seguridad de lo actual antes de sustituir.
     this.flushNow();

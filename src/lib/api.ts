@@ -1,3 +1,4 @@
+import { message } from '../shared/messages';
 import type { DbSnapshot, FilotecaApi, Result } from '../shared/types';
 
 declare global {
@@ -86,7 +87,7 @@ function browserApi(): FilotecaApi {
         download(localStorage.getItem(KEY) || '{}', 'filoteca-backup.json');
         return ok('descarga');
       },
-      restore: () => Promise.resolve({ ok: false, error: 'Restaurar solo está disponible en la app de escritorio.' }),
+      restore: () => Promise.resolve({ ok: false, error: message('index_restore_is_available_only_in_the_desktop') }),
     },
     file: {
       save: (c, n) => {

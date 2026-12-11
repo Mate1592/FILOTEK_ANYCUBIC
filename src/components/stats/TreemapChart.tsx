@@ -1,3 +1,4 @@
+import { message } from '../../shared/messages';
 import React, { useMemo, useState } from 'react';
 import { hierarchy, treemap, type HierarchyRectangularNode } from 'd3-hierarchy';
 import type { Roll } from '../../shared/types';
@@ -81,18 +82,14 @@ export function TreemapChart({ rolls, width = 700, height = 340 }: TreemapProps)
 
   if (nodes.length === 0) {
     return (
-      <div className="flex items-center justify-center h-48 text-xs text-faint">
-        Sin bobinas con filamento disponible para el mapa de inventario.
-      </div>
+      <div className="flex items-center justify-center h-48 text-xs text-faint">{message('StatsView_no_spools_with_available_filament_for_the')}</div>
     );
   }
 
   return (
     <div className="relative w-full overflow-hidden rounded-2xl border border-line bg-surface-1 p-3">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-xs font-mono text-muted uppercase tracking-wider">
-          Treemap de inventario (Material → Marca → Rollo)
-        </span>
+        <span className="text-xs font-mono text-muted uppercase tracking-wider">{message('StatsView_inventory_treemap_material_brand_spool')}</span>
         {hoveredNode && (
           <span className="text-xs font-mono text-text font-bold">
             {hoveredNode.data.material} · {hoveredNode.data.brand} · {hoveredNode.data.name} (

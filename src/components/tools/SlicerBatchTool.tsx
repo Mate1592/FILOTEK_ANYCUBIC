@@ -1,3 +1,5 @@
+import { decimal } from '../../shared/messages';
+import { jobDisplayName, slicerBrand } from '../../lib/jobDisplayName';
 import React, { useMemo, useRef } from 'react';
 import {
   FolderOpen,
@@ -215,7 +217,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
           });
         } else {
           byKey.set(key, {
-            name: `${slot.materialName || 'PLA'}${slot.brand ? ` (${slot.brand})` : ''}`,
+            name: `${slot.materialName || 'PLA'}${slot.brand ? ` (${slicerBrand(slot.brand)})` : ''}`,
             grams: Number(grams.toFixed(1)),
             colorHex: slot.colorHex,
             materialName: slot.materialName,
@@ -238,7 +240,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
       }
     }
 
-    const firstLabel = items[0].job.jobName || items[0].job.filename;
+    const firstLabel = jobDisplayName(items[0].job) || items[0].job.filename;
     const jobName = items.length === 1 ? firstLabel : `${firstLabel} (+${items.length - 1})`;
 
     openToolsWithDraft({
@@ -297,7 +299,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
     const rows = items.map((it) => {
       const c = Math.max(1, Math.round(it.copies || 1));
       return [
-        esc(it.job.jobName || it.job.filename),
+        esc(jobDisplayName(it.job) || it.job.filename),
         esc(it.job.filename),
         esc(it.job.plateIndex),
         esc(c),
@@ -403,7 +405,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
               {fmtG(summary.totalGrams)}
               {summary.totalMeters > 0 && (
                 <span className="text-xs text-faint font-normal ml-1.5">
-                  ({summary.totalMeters.toFixed(1)} m)
+                  ({decimal(summary.totalMeters, 1)} m)
                 </span>
               )}
             </div>
@@ -458,10 +460,10 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
                 <AlertTriangle size={14} className="shrink-0" />
                 <span>
                   {t('batchFeasibilityWarn', {
-                    grams: sh.missingGrams.toFixed(1),
+                    grams: decimal(sh.missingGrams, 1),
                     spool: `${sh.roll.brand} ${sh.roll.material} (${sh.roll.colorName})`,
-                    need: sh.neededGrams.toFixed(1),
-                    have: sh.availableGrams.toFixed(1),
+                    need: decimal(sh.neededGrams, 1),
+                    have: decimal(sh.availableGrams, 1),
                   })}
                 </span>
               </div>
@@ -503,7 +505,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
                     return (
                       <tr key={item.id} className="hover:bg-surface-2/40 transition-colors align-top">
                         <td className="p-3 space-y-0.5">
-                          <div className="font-semibold text-text">{job.jobName || job.filename}</div>
+                          <div className="font-semibold text-text">{jobDisplayName(job) || job.filename}</div>
                           <div className="text-[11px] font-mono text-faint flex items-center gap-1.5">
                             <span>{job.filename}</span>
                             {job.plateIndex > 1 && (
@@ -514,7 +516,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
                           </div>
                           {job.dimensions && (
                             <div className="text-[10px] font-mono text-faint">
-                              {job.dimensions.x.toFixed(0)} × {job.dimensions.y.toFixed(0)} × {job.dimensions.z.toFixed(0)} mm
+                              {decimal(job.dimensions.x, 0)} × {decimal(job.dimensions.y, 0)} × {decimal(job.dimensions.z, 0)} mm
                             </div>
                           )}
                         </td>
@@ -564,7 +566,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
 
                         <td className="p-3 font-mono text-text">
                           <div className="font-semibold">{fmtG(job.totalGrams * c)}</div>
-                          {meters > 0 && <div className="text-[10px] text-faint">{meters.toFixed(1)} m</div>}
+                          {meters > 0 && <div className="text-[10px] text-faint">{decimal(meters, 1)} m</div>}
                         </td>
 
                         <td className="p-3 space-y-1.5 min-w-[200px]">
@@ -610,7 +612,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
                                 </div>
                                 {short && roll && (
                                   <div className="text-[10px] text-crit-text font-medium">
-                                    {t('batchStockShort', { grams: (reqGrams - roll.remainingWeight).toFixed(1) })}
+                                    {t('batchStockShort', { grams: decimal(reqGrams - roll.remainingWeight, 1) })}
                                   </div>
                                 )}
                               </div>

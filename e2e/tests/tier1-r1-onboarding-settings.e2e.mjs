@@ -450,7 +450,7 @@ export const tests = [
     tier: 1,
     tag: 'v1',
     feature: 'F2',
-    name: 'Language switching (es -> en -> pt) updates TitleBar labels and persists across reload',
+    name: 'Language switching (es -> en -> it -> pt) updates TitleBar labels and persists across reload',
     run: async () => {
       const ctx = await launchFiloteca({ reducedMotion: true });
       try {
@@ -468,6 +468,12 @@ export const tests = [
         const enNav = normalizeNbsp(await page.locator('header nav').innerText());
         for (const label of ['Shelf', 'Statistics', 'Restock', 'Shopping', 'Slicer Tray', 'Settings']) {
           assert.ok(enNav.includes(label), `EN nav missing "${label}": ${enNav}`);
+        }
+
+        await SEL.SettingsView.langBtn(page, 'it').click();
+        const itNav = normalizeNbsp(await page.locator('header nav').innerText());
+        for (const label of ['Scaffale', 'Statistiche', 'Riapprovvigionamento', 'Acquisti', 'Vassoio dello slicer', 'Impostazioni']) {
+          assert.ok(itNav.includes(label), `IT nav missing "${label}": ${itNav}`);
         }
 
         await SEL.SettingsView.langBtn(page, 'pt').click();

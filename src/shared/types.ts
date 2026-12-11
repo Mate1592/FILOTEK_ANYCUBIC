@@ -174,7 +174,7 @@ export interface GcodeJob {
 export type ParsedGcodeFile = GcodeJob;
 
 export type ThemePref = 'system' | 'light' | 'dark';
-export type Language = 'es' | 'en' | 'pt';
+export type Language = 'es' | 'en' | 'pt' | 'it';
 
 export interface WorkshopPrefs {
   electricityRatePerKwh: number;

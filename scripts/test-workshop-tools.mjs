@@ -209,7 +209,7 @@ console.log('▶ Grupo 2: printCalculator.ts (costos, margen/markup, lote, overr
   assert(Number.isFinite(extremeRes.shares.materialPct), 'shares debe ser finito ante overflow 1e308');
 
   // Multi-language & multi-currency + XSS & offline HTML
-  for (const lang of ['es', 'en', 'pt']) {
+  for (const lang of ['es', 'en', 'pt', 'it']) {
     for (const cur of ['COP', 'USD', 'EUR', 'BRL']) {
       const txt = formatQuoteText(quoteInput, res, {
         lang,

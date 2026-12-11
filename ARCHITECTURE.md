@@ -15,6 +15,7 @@
 ## 2. Stack Tecnológico
 - **Runtime:** Electron 44 (Node 24 portable en `$env:LOCALAPPDATA\devtools\node-v24.21.0-win-x64`).
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Motion (`motion/react` / Framer Motion), Lucide React.
+- **Localización:** El renderer y el proceso principal comparten cuatro catálogos JSON en `src/shared/locales`. Las claves y los parámetros se validan con `scripts/check-locales.py`.
 - **Motor 3D:** Three.js con arquitectura de **1 solo Canvas WebGL compartido** (`SpoolViewerManager.ts`) usando *scissor testing* para renderizar cientos de bobinas a 60 fps sin agotar contextos WebGL. Canvas interactivo independiente con inercia para modales de detalle (`InteractiveSpool3D.tsx`).
 - **Base de Datos:** SQLite local vía `sql.js` (WebAssembly, sin compiladores C++ nativos requeridos).
 - **Laminador / Companion:** Parser automático de metadatos de Anycubic Slicer Next y OrcaSlicer (`.gcode`, `.gcode.metadata`) con reconocimiento de placas, cálculo volumétrico de respaldo, descarte de dummies `.3mf` y algoritmo de coincidencia de color CIELAB $\Delta E$.

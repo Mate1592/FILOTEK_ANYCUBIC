@@ -1,3 +1,4 @@
+import { message } from '../../shared/messages';
 import React, { useMemo, useState } from 'react';
 import { area, line, curveMonotoneX } from 'd3-shape';
 import type { UsageEntry } from '../../shared/types';
@@ -63,9 +64,7 @@ export function ConsumptionChart({ usage, height = 220 }: ConsumptionChartProps)
 
   if (chartData.length === 0) {
     return (
-      <div className="flex items-center justify-center h-44 text-xs text-faint">
-        Sin impresiones registradas en el tiempo.
-      </div>
+      <div className="flex items-center justify-center h-44 text-xs text-faint">{message('StatsView_no_prints_recorded_over_time')}</div>
     );
   }
 
@@ -74,17 +73,13 @@ export function ConsumptionChart({ usage, height = 220 }: ConsumptionChartProps)
   return (
     <div className="relative w-full rounded-2xl border border-line bg-surface-1 p-4">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-xs font-mono text-muted uppercase tracking-wider">
-          Consumo de filamento en el tiempo
-        </span>
+        <span className="text-xs font-mono text-muted uppercase tracking-wider">{message('StatsView_filament_consumption_over_time')}</span>
         {activePoint ? (
           <span className="text-xs font-mono text-accent-text font-bold">
             {fmtDate(activePoint.date)}: {fmtG(activePoint.grams)}
           </span>
         ) : (
-          <span className="text-xs font-mono text-faint">
-            Últimos registros
-          </span>
+          <span className="text-xs font-mono text-faint">{message('StatsView_latest_records')}</span>
         )}
       </div>
 

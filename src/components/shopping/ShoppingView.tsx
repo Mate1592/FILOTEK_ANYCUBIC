@@ -1,3 +1,4 @@
+import { message } from '../../shared/messages';
 import React, { useMemo, useState } from 'react';
 import {
   ShoppingCart,
@@ -88,16 +89,11 @@ export function ShoppingView() {
       {/* Header Info */}
       <div className="flex items-center justify-between">
         <div>
-          <span className="text-xs font-mono text-muted uppercase tracking-wider block">
-            Taller · Abastecimiento
-          </span>
-          <h2 className="font-display font-bold text-xl text-text">
-            Lista de Compras de Filamento
-          </h2>
+          <span className="text-xs font-mono text-muted uppercase tracking-wider block">{message('ShoppingView_workshop_supplies')}</span>
+          <h2 className="font-display font-bold text-xl text-text">{message('ShoppingView_filament_shopping_list')}</h2>
         </div>
         <div className="text-xs font-mono text-faint">
-          {shopping.filter((s) => !s.done).length} pendientes
-        </div>
+          {shopping.filter((s) => !s.done).length}{message('ShoppingView_pending')}</div>
       </div>
 
       {/* Auto-suggestions banner */}
@@ -105,13 +101,10 @@ export function ShoppingView() {
         <div className="p-4 rounded-2xl bg-warn-soft border border-warn/30 space-y-3">
           <div className="flex items-center gap-2 text-warn-text">
             <Sparkles size={16} />
-            <h3 className="font-display font-bold text-sm">
-              Sugerencias automáticas por bajo stock ({suggestions.length})
+            <h3 className="font-display font-bold text-sm">{message('ShoppingView_automatic_low_stock_suggestions')}{suggestions.length})
             </h3>
           </div>
-          <p className="text-xs text-warn-text/90">
-            Detectamos que estos carretes están en zona de reserva o agotados. Agrégalos con un clic a tu lista:
-          </p>
+          <p className="text-xs text-warn-text/90">{message('ShoppingView_these_spools_are_low_or_empty_add')}</p>
 
           <div className="flex flex-wrap gap-2 pt-1">
             {suggestions.map((r) => (
@@ -145,7 +138,7 @@ export function ShoppingView() {
           type="text"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          placeholder="¿Qué filamento necesitas comprar? (Ej. PLA+ Negro Anycubic, PETG Sunlu...)"
+          placeholder={message('ShoppingView_what_filament_do_you_need_to_buy')}
           className="field flex-1"
         />
 
@@ -167,7 +160,7 @@ export function ShoppingView() {
           className="px-5 py-2 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong font-semibold text-xs transition-all shadow-sm flex items-center gap-1.5 shrink-0 disabled:opacity-40 cursor-pointer"
         >
           <Plus size={15} />
-          <span>Añadir</span>
+          <span>{message('ShoppingView_add')}</span>
         </button>
       </form>
 
@@ -176,8 +169,8 @@ export function ShoppingView() {
         {shopping.length === 0 ? (
           <div className="p-12 rounded-2xl bg-surface-1 border border-dashed border-line text-center text-xs text-faint space-y-2">
             <ShoppingCart size={32} className="mx-auto text-muted/50" />
-            <p>Tu lista de compras está vacía.</p>
-            <p className="text-[11px]">Cuando tus carretes bajen del umbral, aparecerán aquí automáticamente.</p>
+            <p>{message('ShoppingView_your_shopping_list_is_empty')}</p>
+            <p className="text-[11px]">{message('ShoppingView_spools_below_the_threshold_will_appear_here')}</p>
           </div>
         ) : (
           shopping.map((item) => (
@@ -224,10 +217,10 @@ export function ShoppingView() {
                     type="button"
                     onClick={() => handleReceiveRoll(item)}
                     className="px-2.5 py-1 rounded-lg bg-accent/20 hover:bg-accent/30 text-accent-text text-xs font-semibold flex items-center gap-1 transition-all"
-                    title="Añade una nueva bobina sellada a la estantería"
+                    title={message('ShoppingView_add_a_new_sealed_spool_to_the')}
                   >
                     <PackageCheck size={13} />
-                    <span>Recibido en taller</span>
+                    <span>{message('ShoppingView_received')}</span>
                   </button>
                 )}
 
