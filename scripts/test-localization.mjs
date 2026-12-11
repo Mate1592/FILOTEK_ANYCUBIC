@@ -74,3 +74,23 @@ try {
   TRANSLATIONS.it.tabShelf = savedShelf;
 }
 console.log('PASS: missing translations, unknown language, generated plate names, localized decimal display and price input.');
+
+const { installLanguagePack, localizedValues } = await import('../src/shared/messages.ts');
+const materialNotes = localizedValues('materialNote_PETG');
+const originalNote = materialNotes.it;
+assert.ok(installLanguagePack([1, [['it', 'tabShelf', 'Scaffale di prova'], ['it', 'materialNote_PETG', 'Nota di prova']]]));
+assert.equal(materialNotes.it, 'Nota di prova');
+assert.equal(message('tabShelf'), 'Scaffale di prova');
+for (const invalid of [
+  [2, []], [1, [['xx', 'tabShelf', 'Shelf']]], [1, [['it', '__proto__', 'x']]],
+  [1, [['it', 'tabShelf', ' ']]], [1, [['it', 'jobAdditionalModels', 'No placeholders']]],
+  [1, [['it', 'tabShelf', 'x'], ['it', 'tabShelf', 'y']]],
+  [1, [['it', 'tabShelf', 'Valid first row'], ['it', 'missing', 'invalid']]],
+]) {
+  assert.equal(installLanguagePack(invalid), false);
+  assert.equal(message('tabShelf'), 'Scaffale di prova');
+}
+assert.ok(installLanguagePack([1, []]));
+assert.equal(message('tabShelf'), savedShelf);
+assert.equal(materialNotes.it, originalNote);
+console.log('PASS: external pack, rejection without partial application, bundled rollback and live technical labels.');

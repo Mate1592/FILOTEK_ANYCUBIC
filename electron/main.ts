@@ -1,5 +1,5 @@
 import { jobDisplayName } from '../src/lib/jobDisplayName';
-import { message, bindLanguage } from '../src/shared/messages';
+import { message, bindLanguage, installLanguagePack } from '../src/shared/messages';
 import {
   app,
   BrowserWindow,
@@ -520,6 +520,22 @@ function startCompanionWatcher() {
   }, 5000);
 }
 
+function registerLanguagePack() {
+  let pack: unknown = null;
+  try {
+    const file = path.join(app.getPath('userData'), 'translations.v1.json');
+    if (fs.existsSync(file)) {
+      if (fs.statSync(file).size > 1024 * 1024) throw new Error('Language pack exceeds 1 MiB');
+      const data: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(file)));
+      if (!installLanguagePack(data)) throw new Error('Invalid language pack');
+      pack = data;
+    }
+  } catch {
+    console.warn('[localization] Using bundled catalogs because the language pack could not be loaded.');
+  }
+  ipcMain.on('locales:startup', event => { event.returnValue = pack; });
+}
+
 function registerIpc() {
   handle('db:load', () => db.load());
   handle('db:upsertRoll', (r) => db.upsertRoll(r));
@@ -737,6 +753,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(async () => {
+    registerLanguagePack();
     const MEDIA_MIME: Record<string, string> = {
       '.png': 'image/png',
       '.jpg': 'image/jpeg',

@@ -17,3 +17,13 @@ node --import ./scripts/localization-test-loader.mjs scripts/test-gcode-advanced
 ```
 
 For a release, use the existing lockfile and build scripts: `npm ci`, then `npm run build`. Test the packaged Windows application with a disposable profile. Switch languages with a spool card and Restock visible, open the tray menu, export a quote, and check native backup dialogs. Exercise Restock with insufficient history and with a pending order.
+
+## Optional language pack
+
+Desktop builds with language-pack support can load local text overrides on startup. To prepare a pack, copy the four JSON catalogs from the target source version to an editing directory. Change the values there, then run:
+
+```sh
+python scripts/make-language-pack.py edited-catalogs translations.v1.json
+```
+
+With the application closed, keep a copy of the previous pack and place the generated file in the Electron user-data directory, beside the database. Restart the application. The pack contains only changed entries. All other entries use the built-in catalogs. Unknown keys or languages, duplicate rows, invalid UTF-8, empty values, changed placeholder counts and files larger than 1 MiB invalidate the entire pack. The app loads its defaults if validation fails. Rename the pack and restart to restore all bundled text. This mechanism only updates existing messages, runs offline and does not change the database.
