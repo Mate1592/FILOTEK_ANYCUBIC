@@ -45,7 +45,7 @@ export function buildSeed(): { rolls: Roll[]; usage: UsageEntry[]; gcodeJobs: Gc
       seed: true,
     });
 
-    // Historial coherente: la suma de usos = inicial - restante.
+    // Total usage equals initial weight minus remaining weight.
     let toUse = s.initialWeight - s.remainingWeight;
     if (toUse <= 0) return;
     const sessions = Math.max(2, Math.round(toUse / (40 + rand() * 60)));
@@ -56,7 +56,7 @@ export function buildSeed(): { rolls: Roll[]; usage: UsageEntry[]; gcodeJobs: Gc
       const g = k === sessions - 1 ? toUse : Math.max(1, Math.round((s.initialWeight - s.remainingWeight) * (w / total)));
       toUse -= g;
       if (g <= 0) return;
-      // más uso reciente (curva sesgada al presente)
+      // Bias recent usage toward the present.
       const t = (k + rand() * 0.8) / sessions;
       const at = new Date(now - (1 - t) * span * day - rand() * day * 0.5);
       usage.push({ id: `${id}-u${k}`, rollId: id, grams: g, at: at.toISOString(), note: NOTES[Math.floor(rand() * NOTES.length)] });

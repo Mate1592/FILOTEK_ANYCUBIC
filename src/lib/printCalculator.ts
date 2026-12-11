@@ -1,3 +1,4 @@
+import { TRANSLATIONS, decimal } from '../shared/messages';
 import type { Language } from '../shared/types';
 
 export type PricingMode = 'markup' | 'margin';
@@ -7,13 +8,13 @@ export interface PrintQuoteMaterialItem {
   name: string;
   rollId?: string;
   grams: number;
-  /** Costo directo por gramo; si se omite, se calcula con spoolPrice / spoolWeightGrams. */
+  /** Direct cost per gram; fall back to spoolPrice / spoolWeightGrams. */
   costPerGram?: number;
   spoolPrice?: number;
   spoolWeightGrams?: number;
-  /** Gramos planos adicionales de purga/desperdicio. */
+  /** Additional fixed purge or waste in grams. */
   wasteGrams?: number;
-  /** Porcentaje adicional de purga/desperdicio sobre `grams` (ej. 5 = +5%). */
+  /** Additional purge or waste as a percentage of grams (5 means 5%). */
   wastePct?: number;
 }
 
@@ -21,29 +22,29 @@ export interface PrintQuoteInput {
   jobName?: string;
   materials: PrintQuoteMaterialItem[];
 
-  // Tiempo (prefiere printTimeSeconds si es finito >= 0; fallback a printHours)
+  // Prefer finite nonnegative printTimeSeconds; otherwise use printHours.
   printTimeSeconds?: number;
   printHours?: number;
 
-  // Energía
+  // Energy
   printerWattage: number;
   electricityRatePerKwh: number;
 
-  // Costo de máquina: tarifa por hora directa o amortización
+  // Machine cost from an hourly rate or depreciation.
   machineHourlyRate?: number;
   machinePrice?: number;
   machineLifespanHours?: number;
   maintenancePerHour?: number;
   preferMachineAmortization?: boolean;
 
-  // Mano de obra y costos fijos
+  // Labor and fixed costs
   laborHourlyRate?: number;
   setupMinutes?: number;
   postProcessMinutes?: number;
   postProcessPerUnit?: boolean;
   flatFee?: number;
 
-  // Riesgo, ganancia, impuestos, lote y precio objetivo
+  // Risk, profit, taxes, batch size and target price
   failurePct?: number;
   profitPct?: number;
   pricingMode?: PricingMode;
@@ -136,7 +137,7 @@ export function calculatePrintQuote(input: PrintQuoteInput): PrintQuoteResult {
       ? input.printTimeSeconds / 3600
       : nn(input.printHours);
 
-  // Materiales
+  // Materials
   const materialBreakdown: PrintQuoteMaterialBreakdown[] = [];
   let baseMaterialGrams = 0;
   let wasteMaterialGrams = 0;
@@ -173,11 +174,11 @@ export function calculatePrintQuote(input: PrintQuoteInput): PrintQuoteResult {
     materialCost = fin(materialCost + cost, 0);
   }
 
-  // Energía eléctrica
+  // Electricity
   const energyKwh = fin((nn(input.printerWattage) * printHours) / 1000, 0);
   const electricityCost = fin(energyKwh * nn(input.electricityRatePerKwh), 0);
 
-  // Máquina (tarifa por hora o amortización)
+  // Machine hourly rate or depreciation
   const hasAmortization = nn(input.machinePrice) > 0 && nn(input.machineLifespanHours) > 0;
   let effectiveMachineHourlyRate = 0;
   if ((input.preferMachineAmortization === true || input.machineHourlyRate === undefined) && hasAmortization) {
@@ -190,18 +191,18 @@ export function calculatePrintQuote(input: PrintQuoteInput): PrintQuoteResult {
   }
   const machineCost = fin(effectiveMachineHourlyRate * printHours, 0);
 
-  // Mano de obra y cargos fijos
+  // Labor and fixed fees
   const setupMinutes = nn(input.setupMinutes);
   const postMinutes = fin(nn(input.postProcessMinutes) * (input.postProcessPerUnit ? batchUnits : 1), 0);
   const laborCost = fin(((setupMinutes + postMinutes) / 60) * nn(input.laborHourlyRate), 0);
   const flatFeeCost = nn(input.flatFee);
 
-  // Costos directos y de producción
+  // Direct and production costs
   const directCost = fin(materialCost + electricityCost + machineCost + laborCost + flatFeeCost, 0);
   const failureBufferCost = fin(directCost * (nn(input.failurePct) / 100), 0);
   const productionCost = fin(directCost + failureBufferCost, 0);
 
-  // Utilidad, override e impuestos
+  // Profit, overrides and taxes
   const pricingMode: PricingMode = input.pricingMode === 'margin' ? 'margin' : 'markup';
   const taxRate = nn(input.taxPct) / 100;
 
@@ -331,89 +332,36 @@ interface QuoteLabels {
   notes: string;
 }
 
-const QUOTE_LABELS: Record<Language, QuoteLabels> = {
-  es: {
-    quoteTitle: 'Cotización de Impresión 3D',
-    project: 'Proyecto',
-    untitled: 'Impresión 3D',
-    date: 'Fecha',
-    client: 'Cliente',
-    currency: 'Moneda',
-    units: 'Unidades',
-    printTime: 'Tiempo estimado',
-    totalFilament: 'Filamento total',
-    materials: 'Materiales',
-    gramsUnit: 'g',
-    costBreakdown: 'Desglose de costos',
-    materialCost: 'Filamento',
-    electricityCost: 'Energía eléctrica',
-    machineCost: 'Uso de máquina',
-    laborCost: 'Mano de obra',
-    flatFeeCost: 'Insumos / cargo fijo',
-    failureBuffer: 'Margen de desperdicio/fallo',
-    productionCost: 'Costo de producción',
-    profit: 'Margen / ganancia',
-    subtotal: 'Subtotal',
-    tax: 'Impuestos',
-    total: 'Total',
-    unitPrice: 'Precio por unidad',
-    notes: 'Notas',
-  },
-  en: {
-    quoteTitle: '3D Print Quote',
-    project: 'Project',
-    untitled: '3D Print',
-    date: 'Date',
-    client: 'Client',
-    currency: 'Currency',
-    units: 'Units',
-    printTime: 'Print time',
-    totalFilament: 'Total filament',
-    materials: 'Materials',
-    gramsUnit: 'g',
-    costBreakdown: 'Cost breakdown',
-    materialCost: 'Filament',
-    electricityCost: 'Electricity',
-    machineCost: 'Machine time',
-    laborCost: 'Labor',
-    flatFeeCost: 'Hardware / flat fee',
-    failureBuffer: 'Failure buffer',
-    productionCost: 'Production cost',
-    profit: 'Profit',
-    subtotal: 'Subtotal',
-    tax: 'Tax',
-    total: 'Total',
-    unitPrice: 'Unit price',
-    notes: 'Notes',
-  },
-  pt: {
-    quoteTitle: 'Orçamento de Impressão 3D',
-    project: 'Projeto',
-    untitled: 'Impressão 3D',
-    date: 'Data',
-    client: 'Cliente',
-    currency: 'Moeda',
-    units: 'Unidades',
-    printTime: 'Tempo estimado',
-    totalFilament: 'Filamento total',
-    materials: 'Materiais',
-    gramsUnit: 'g',
-    costBreakdown: 'Detalhamento de custos',
-    materialCost: 'Filamento',
-    electricityCost: 'Energia elétrica',
-    machineCost: 'Uso da máquina',
-    laborCost: 'Mão de obra',
-    flatFeeCost: 'Insumos / taxa fixa',
-    failureBuffer: 'Margem de falha/desperdício',
-    productionCost: 'Custo de produção',
-    profit: 'Lucro',
-    subtotal: 'Subtotal',
-    tax: 'Impostos',
-    total: 'Total',
-    unitPrice: 'Preço unitário',
-    notes: 'Observações',
-  },
-};
+function quoteLabels(lang: Language): QuoteLabels {
+  const labels = TRANSLATIONS[lang] || TRANSLATIONS.es;
+  return {
+    quoteTitle: labels.quote_quoteTitle,
+    project: labels.quote_project,
+    untitled: labels.quote_untitled,
+    date: labels.quote_date,
+    client: labels.quote_client,
+    currency: labels.quote_currency,
+    units: labels.quote_units,
+    printTime: labels.quote_printTime,
+    totalFilament: labels.quote_totalFilament,
+    materials: labels.quote_materials,
+    gramsUnit: labels.quote_gramsUnit,
+    costBreakdown: labels.quote_costBreakdown,
+    materialCost: labels.quote_materialCost,
+    electricityCost: labels.quote_electricityCost,
+    machineCost: labels.quote_machineCost,
+    laborCost: labels.quote_laborCost,
+    flatFeeCost: labels.quote_flatFeeCost,
+    failureBuffer: labels.quote_failureBuffer,
+    productionCost: labels.quote_productionCost,
+    profit: labels.quote_profit,
+    subtotal: labels.quote_subtotal,
+    tax: labels.quote_tax,
+    total: labels.quote_total,
+    unitPrice: labels.quote_unitPrice,
+    notes: labels.quote_notes,
+  };
+}
 
 function formatDurationHours(hours: number): string {
   const totalMinutes = Math.max(0, Math.round(hours * 60));
@@ -432,15 +380,22 @@ function escapeHtml(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function quoteDateLabel(opts: QuoteFormatOptions) {
+  const value = opts.quoteDate?.trim();
+  if (value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = value ? new Date(value + 'T12:00:00') : new Date();
+  return Number.isNaN(date.getTime()) ? value || '' : new Intl.DateTimeFormat(opts.lang).format(date);
+}
+
 export function formatQuoteText(
   input: PrintQuoteInput,
   result: PrintQuoteResult,
   opts: QuoteFormatOptions,
 ): string {
-  const labels = QUOTE_LABELS[opts.lang] || QUOTE_LABELS.es;
+  const labels = quoteLabels(opts.lang);
   const workshop = opts.workshopName?.trim() || 'Filoteca';
   const jobTitle = input.jobName?.trim() || labels.untitled;
-  const dateText = opts.quoteDate?.trim() || new Date().toISOString().slice(0, 10);
+  const dateText = quoteDateLabel(opts);
   const lines: string[] = [];
 
   lines.push(`${workshop} — ${labels.quoteTitle}`);
@@ -452,14 +407,14 @@ export function formatQuoteText(
   lines.push(`${labels.currency}: ${opts.currency}`);
   lines.push(`${labels.units}: ${result.batchUnits}`);
   lines.push(`${labels.printTime}: ${formatDurationHours(result.printHours)}`);
-  lines.push(`${labels.totalFilament}: ${result.totalMaterialGrams.toFixed(1)} ${labels.gramsUnit}`);
+  lines.push(`${labels.totalFilament}: ${decimal(result.totalMaterialGrams, 1, opts.lang)} ${labels.gramsUnit}`);
 
   if (result.materialBreakdown.length > 0) {
     lines.push('');
     lines.push(`${labels.materials}:`);
     for (const m of result.materialBreakdown) {
       lines.push(
-        `  - ${m.name}: ${m.effectiveGrams.toFixed(1)} ${labels.gramsUnit} (${opts.formatMoney(m.cost)})`,
+        `  - ${m.name}: ${decimal(m.effectiveGrams, 1, opts.lang)} ${labels.gramsUnit} (${opts.formatMoney(m.cost)})`,
       );
     }
   }
@@ -488,11 +443,11 @@ export function formatQuoteHtml(
   result: PrintQuoteResult,
   opts: QuoteFormatOptions,
 ): string {
-  const labels = QUOTE_LABELS[opts.lang] || QUOTE_LABELS.es;
-  const langAttr = opts.lang === 'en' || opts.lang === 'pt' ? opts.lang : 'es';
+  const labels = quoteLabels(opts.lang);
+  const langAttr = opts.lang === 'en' || opts.lang === 'pt' || opts.lang === 'it' ? opts.lang : 'es';
   const workshop = escapeHtml(opts.workshopName?.trim() || 'Filoteca');
   const jobTitle = escapeHtml(input.jobName?.trim() || labels.untitled);
-  const dateText = escapeHtml(opts.quoteDate?.trim() || new Date().toISOString().slice(0, 10));
+  const dateText = escapeHtml(quoteDateLabel(opts));
   const currency = escapeHtml(opts.currency);
   const clientRow = opts.clientName?.trim()
     ? `<div><span class="meta-label">${escapeHtml(labels.client)}:</span> ${escapeHtml(opts.clientName.trim())}</div>`
@@ -504,7 +459,7 @@ export function formatQuoteHtml(
   const materialRows = result.materialBreakdown
     .map(
       (m) =>
-        `<tr><td>${escapeHtml(m.name)}</td><td class="num">${escapeHtml(m.effectiveGrams.toFixed(1))} ${escapeHtml(labels.gramsUnit)}</td><td class="num">${escapeHtml(opts.formatMoney(m.cost))}</td></tr>`,
+        `<tr><td>${escapeHtml(m.name)}</td><td class="num">${escapeHtml(decimal(m.effectiveGrams, 1, opts.lang))} ${escapeHtml(labels.gramsUnit)}</td><td class="num">${escapeHtml(opts.formatMoney(m.cost))}</td></tr>`,
     )
     .join('');
 
@@ -610,7 +565,7 @@ export function formatQuoteHtml(
       </div>
       <div class="stat">
         <div class="stat-label">${escapeHtml(labels.totalFilament)}</div>
-        <div class="stat-val">${escapeHtml(result.totalMaterialGrams.toFixed(1))} ${escapeHtml(labels.gramsUnit)}</div>
+        <div class="stat-val">${escapeHtml(decimal(result.totalMaterialGrams, 1, opts.lang))} ${escapeHtml(labels.gramsUnit)}</div>
       </div>
     </section>
 

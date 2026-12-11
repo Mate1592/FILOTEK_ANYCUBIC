@@ -12,8 +12,8 @@ interface Spool3DProps {
   level: StockLevel;
   isHovered?: boolean;
   animateLayout?: boolean;
-  tiltX?: number; // radianes
-  tiltY?: number; // radianes
+  tiltX?: number; // Radians
+  tiltY?: number; // Radians
   className?: string;
   title?: string;
 }
@@ -59,7 +59,7 @@ export const Spool3D = memo(function Spool3D({
     spoolViewer.updateItem(id, payload);
   }, [id, color, finish, fraction, level, isHovered, animateLayout, tiltX, tiltY]);
 
-  // Si WebGL no está disponible, mostrar el SVG anterior con total fidelidad
+  // Fall back to the existing SVG when WebGL is unavailable.
   if (!spoolViewer.webglSupported) {
     return (
       <SvgSpoolFallback

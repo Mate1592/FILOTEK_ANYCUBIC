@@ -1,3 +1,4 @@
+import { decimal } from '../../shared/messages';
 import React, { useMemo, useState } from 'react';
 import {
   Scale,
@@ -128,7 +129,7 @@ export function FilamentMathTool() {
       toast({
         kind: 'success',
         title: t('tareAppliedToast', {
-          grams: nextWeight.toFixed(1),
+          grams: decimal(nextWeight, 1),
           spool: `${selectedRoll.brand} ${selectedRoll.colorName}`,
         }),
       });
@@ -168,7 +169,7 @@ export function FilamentMathTool() {
               <span>{t('mathConverterTitle')}</span>
             </div>
             <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-surface-2 border border-line text-muted">
-              {t('mathDensityUnit', { density: activeDensity.toFixed(2) })}
+              {t('mathDensityUnit', { density: decimal(activeDensity, 2) })}
             </span>
           </div>
 
@@ -378,12 +379,12 @@ export function FilamentMathTool() {
                 {t('tareNetResultLabel')}
               </span>
               <span className="text-2xl font-mono font-extrabold text-accent-text tabular">
-                {tareResult.netGrams.toFixed(1)} g
+                {decimal(tareResult.netGrams, 1)} g
               </span>
               {tareResult.remainingPct !== null && selectedRoll && (
                 <span className="text-xs font-mono text-muted ml-2">
                   ({t('tareRemainingPct', {
-                    pct: tareResult.remainingPct.toFixed(0),
+                    pct: decimal(tareResult.remainingPct, 0),
                     cap: selectedRoll.initialWeight,
                   })})
                 </span>
@@ -450,7 +451,7 @@ export function FilamentMathTool() {
                     }`}
                   >
                     <td className="p-3 font-bold text-text">{mat}</td>
-                    <td className="p-3 font-mono text-muted">{p.densityGcm3.toFixed(2)} g/cm³</td>
+                    <td className="p-3 font-mono text-muted">{decimal(p.densityGcm3, 2)} g/cm³</td>
                     <td className="p-3 font-mono text-text">
                       {p.nozzleTempRange[0]}–{p.nozzleTempRange[1]}°C
                     </td>

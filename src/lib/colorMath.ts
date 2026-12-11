@@ -3,7 +3,7 @@ import { hexToRgb, isValidHex, normHex } from './roll';
 
 export type LabColor = [number, number, number]; // [L, a, b]
 
-/** Convierte sRGB [0..255] a espacio CIE XYZ (iluminante D65) */
+/** Convert sRGB values from 0–255 to CIE XYZ under D65. */
 export function rgbToXyz(r: number, g: number, b: number): [number, number, number] {
   let sR = r / 255;
   let sG = g / 255;
@@ -24,7 +24,7 @@ export function rgbToXyz(r: number, g: number, b: number): [number, number, numb
   return [x, y, z];
 }
 
-/** Convierte CIE XYZ a CIELAB L*a*b* (D65: Xn=95.047, Yn=100.0, Zn=108.883) */
+/** Convert XYZ to CIELAB under D65 (Xn=95.047, Yn=100.0, Zn=108.883). */
 export function xyzToLab(x: number, y: number, z: number): LabColor {
   const refX = 95.047;
   const refY = 100.0;
@@ -45,14 +45,14 @@ export function xyzToLab(x: number, y: number, z: number): LabColor {
   return [L, a, b];
 }
 
-/** Convierte Hex a CIELAB L*a*b* */
+/** Convert hex color to CIELAB. */
 export function hexToLab(hex: string): LabColor {
   const [r, g, b] = hexToRgb(hex);
   const [x, y, z] = rgbToXyz(r, g, b);
   return xyzToLab(x, y, z);
 }
 
-/** Calcula la diferencia perceptual CIE76 Delta E entre dos colores Lab */
+/** Compute CIE76 Delta E between two Lab colors. */
 export function deltaE(lab1: LabColor, lab2: LabColor): number {
   const dL = lab1[0] - lab2[0];
   const da = lab1[1] - lab2[1];
@@ -60,7 +60,7 @@ export function deltaE(lab1: LabColor, lab2: LabColor): number {
   return Math.sqrt(dL * dL + da * da + db * db);
 }
 
-/** Distancia de color perceptual Delta E entre dos códigos hexadecimales */
+/** Perceptual Delta E between two hex colors. */
 export function colorDeltaE(hexA: string, hexB: string): number {
   const labA = hexToLab(isValidHex(hexA) ? normHex(hexA) : '#888888');
   const labB = hexToLab(isValidHex(hexB) ? normHex(hexB) : '#888888');
@@ -76,15 +76,7 @@ export interface MatchSlotResult {
   missingGrams: number;
 }
 
-/**
- * Sugerencia de rollo por ranura usada según orden de prioridad:
- * 1. Coincidencia previa recordada (brand + material + colorHex)
- * 2. Marca y Material coinciden
- * 3. Acabado (Silk, PLA+, Matte...) coincide
- * 4. Color más cercano medido en CIELAB (Delta E)
- * 5. Rollo "en_uso" antes que "sellado"
- * 6. Rollo con filamento suficiente
- */
+/** Rank slot matches by saved mapping, brand and material, finish, CIELAB distance, open-spool status and available filament. */
 export function getSlotMappingKey(brand: string = '', material: string = '', colorHex: string = ''): string {
   return `${brand.trim().toLowerCase()}:::${material.trim().toLowerCase()}:::${normHex(colorHex).toLowerCase()}`;
 }
@@ -109,7 +101,7 @@ export function matchSlotToRoll(
     };
   }
 
-  // 1. Revisar si hay mapeo recordado previo
+  // Check for a saved mapping first.
   const slotKey = getSlotMappingKey(slot.brand, slot.materialName, slot.colorHex);
   if (savedMappings && savedMappings[slotKey]) {
     const remembered = rolls.find((r) => r.id === savedMappings[slotKey] && r.status !== 'empty');
@@ -143,31 +135,31 @@ export function matchSlotToRoll(
     const rollBrand = r.brand.toUpperCase();
     const rollFinish = r.finish.toLowerCase();
 
-    // 1. Marca y material
+    // Brand and material
     if (rollMat === targetMat) score += 40;
     else if (targetMat.includes(rollMat) || rollMat.includes(targetMat)) score += 20;
 
     if (targetBrand && rollBrand === targetBrand) score += 25;
 
-    // 2. Acabado
+    // Finish
     if (targetFinish && rollFinish.includes(targetFinish)) score += 15;
     else if (targetFinish.includes('silk') && rollFinish === 'silk') score += 15;
     else if (targetFinish.includes('matte') && rollFinish === 'matte') score += 15;
 
-    // 3. Distancia de color CIELAB
+    // CIELAB color distance
     const rLab = hexToLab(r.colorHex);
     const dE = deltaE(targetLab, rLab);
 
-    // Delta E: < 3 es imperceptible, < 10 excelente, < 25 razonable, > 50 malo
+    // Delta E below 3 is imperceptible, below 10 excellent, below 25 reasonable and above 50 poor.
     const colorScore = Math.max(-40, 50 - dE * 1.5);
     score += colorScore;
 
-    // 4. Estado "en_uso" antes que "sellado"
+    // Prefer open spools to sealed ones.
     if (r.status === 'in_use') score += 12;
     else if (r.status === 'dry') score += 8;
     else if (r.status === 'sealed') score += 4;
 
-    // 5. Filamento suficiente
+    // Sufficient filament
     if (r.remainingWeight >= slot.grams) score += 10;
     else score -= 15;
 
@@ -187,7 +179,7 @@ export function matchSlotToRoll(
     };
   }
 
-  // Confianza 0..100
+  // Confidence from 0 to 100
   const normalizedConfidence = Math.max(0, Math.min(100, Math.round(bestScore)));
   const missing = Math.max(0, slot.grams - bestRoll.remainingWeight);
 

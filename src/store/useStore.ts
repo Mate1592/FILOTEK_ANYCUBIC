@@ -1,3 +1,6 @@
+import { fmtDate } from '../lib/roll';
+import { jobDisplayName } from '../lib/jobDisplayName';
+import { message, bindLanguage, translate } from '../shared/messages';
 import { create } from 'zustand';
 import {
   DEFAULT_SETTINGS,
@@ -102,7 +105,7 @@ interface State {
   toast(t: Omit<Toast, 'id'>): void;
   dismiss(id: string): void;
 
-  // datos
+  // Data
   load(): Promise<void>;
   saveRoll(r: Roll): Promise<boolean>;
   logUse(id: string, grams: number, note?: string): Promise<void>;
@@ -140,30 +143,30 @@ interface State {
 const EMPTY_FILTERS: Filters = { materials: [], brands: [], statuses: [], lowOnly: false };
 
 const USE_QUIPS = [
-  'Ese print quedó precioso.',
-  'Que no se te despegue de la cama.',
-  'Capa a capa, como debe ser.',
-  'Anotado. La bobina lo agradece.',
-  'Otro gramo convertido en algo útil.',
-  'Sin spaghetti, esperamos.',
+  () => message('common_that_print_turned_out_great'),
+  () => message('common_hope_it_stays_stuck_to_the_build'),
+  () => message('common_layer_by_layer_as_it_should_be'),
+  () => message('common_logged_your_spool_thanks_you'),
+  () => message('common_another_gram_turned_into_something_useful'),
+  () => message('common_no_spaghetti_hopefully'),
 ];
-const quip = () => USE_QUIPS[Math.floor(Math.random() * USE_QUIPS.length)];
+const quip = () => USE_QUIPS[Math.floor(Math.random() * USE_QUIPS.length)]();
 
-/** Ejecuta una llamada al backend; si falla, revierte el estado y avisa. */
+/** Run a backend call; roll back state and notify on failure. */
 async function persist(
   call: Promise<Result<unknown>>,
   rollback: () => void,
   toast: State['toast'],
-  what = 'guardar el cambio',
+  what = message('index_save_the_change'),
 ): Promise<boolean> {
   try {
     const r = await call;
     if (r.ok) return true;
     rollback();
-    toast({ kind: 'error', title: `No pude ${what}`, body: r.error });
+    toast({ kind: 'error', title: message('index_could_not', { v1: what }), body: r.error });
   } catch (e) {
     rollback();
-    toast({ kind: 'error', title: `No pude ${what}`, body: (e as Error).message });
+    toast({ kind: 'error', title: message('index_could_not', { v1: what }), body: (e as Error).message });
   }
   return false;
 }
@@ -252,7 +255,7 @@ export const useStore = create<State>((set, get) => ({
       api.db.replaceAll({ rolls, usage, shopping: prev.shopping, orders: prev.orders, gcodeJobs }),
       () => set({ rolls: prev.rolls, usage: prev.usage, gcodeJobs: prev.gcodeJobs }),
       get().toast,
-      'cargar los datos de ejemplo',
+      message('index_load_sample_data'),
     );
     if (ok) await get().setSetting('seeded', true);
   },
@@ -267,15 +270,15 @@ export const useStore = create<State>((set, get) => ({
       api.db.replaceAll({ rolls, usage, shopping: prev.shopping, orders: prev.orders, gcodeJobs: prev.gcodeJobs }),
       () => set({ rolls: prev.rolls, usage: prev.usage }),
       get().toast,
-      'borrar los datos de ejemplo',
+      message('index_delete_sample_data'),
     );
     if (ok) {
       get().toast({
         kind: 'success',
-        title: 'Datos de ejemplo borrados',
-        body: 'Estantería limpia. Es tu turno.',
+        title: message('index_sample_data_deleted'),
+        body: message('index_shelf_cleared_it_s_your_turn'),
         action: {
-          label: 'Deshacer',
+          label: message('index_undo'),
           run: () => {
             set({ rolls: prev.rolls, usage: prev.usage });
             api.db.replaceAll({
@@ -298,7 +301,7 @@ export const useStore = create<State>((set, get) => ({
     if (r.remainingWeight <= 0 && r.status !== 'empty') r.status = 'empty';
     const exists = prev.some((x) => x.id === r.id);
     set({ rolls: exists ? prev.map((x) => (x.id === r.id ? r : x)) : [...prev, r] });
-    return persist(api.db.upsertRoll(r), () => set({ rolls: prev }), get().toast, 'guardar el rollo');
+    return persist(api.db.upsertRoll(r), () => set({ rolls: prev }), get().toast, message('index_save_the_spool'));
   },
 
   async logUse(id, grams, note = '') {
@@ -322,22 +325,22 @@ export const useStore = create<State>((set, get) => ({
       api.db.logUsage(entry, updated),
       () => set({ rolls: prevRolls, usage: prevUsage }),
       get().toast,
-      'registrar el consumo',
+      message('index_record_usage'),
     );
     if (!ok) return;
     const after = stockLevel(updated, s.settings);
-    const undo = { label: 'Deshacer', run: () => get().undoUse(entry.id) };
+    const undo = { label: message('index_undo'), run: () => get().undoUse(entry.id) };
     if (after === 'empty') {
-      get().toast({ kind: 'warn', title: `${roll.colorName}: carrete vacío`, body: 'Un minuto de silencio. ¿Lo añadimos a la lista de compras?', action: undo });
+      get().toast({ kind: 'warn', title: message('index_empty_spool', { v1: roll.colorName }), body: message('index_a_moment_of_silence_add_it_to'), action: undo });
     } else if (after !== before && (after === 'low' || after === 'critical')) {
       get().toast({
         kind: 'warn',
-        title: after === 'critical' ? `${roll.colorName} entra en zona crítica` : `${roll.colorName} entra en reserva`,
-        body: `Quedan ${fmtG(remainingWeight)} (${Math.round(pctRemaining(updated))} %). Ojo con ese print largo.`,
+        title: after === 'critical' ? message('index_reaches_critical_stock', { v1: roll.colorName }) : message('index_reaches_reserve_stock', { v1: roll.colorName }),
+        body: message('index_remaining_watch_out_for_long_prints', { v1: fmtG(remainingWeight), v2: Math.round(pctRemaining(updated)) }),
         action: undo,
       });
     } else {
-      get().toast({ kind: 'success', title: `−${fmtG(used)} de ${roll.colorName}`, body: quip(), action: undo });
+      get().toast({ kind: 'success', title: message('common_of', { v1: fmtG(used), v2: roll.colorName }), body: quip(), action: undo });
     }
   },
 
@@ -363,7 +366,7 @@ export const useStore = create<State>((set, get) => ({
     const roll = get().rolls.find((r) => r.id === id);
     if (!roll) return;
     if (roll.remainingWeight > 0) {
-      await get().logUse(id, roll.remainingWeight, 'Marcado como terminado');
+      await get().logUse(id, roll.remainingWeight, message('usageFinished'));
     } else {
       await get().saveRoll({ ...roll, status: 'empty' });
     }
@@ -378,7 +381,7 @@ export const useStore = create<State>((set, get) => ({
     const roll = get().rolls.find((r) => r.id === id);
     if (!roll) return;
     if (await get().saveRoll({ ...roll, location })) {
-      get().toast({ kind: 'info', title: 'Mudanza completada', body: `${roll.colorName} ahora vive en «${location || 'sin ubicación'}».` });
+      get().toast({ kind: 'info', title: message('index_location_updated'), body: message('index_is_now_at', { v1: roll.colorName, v2: location || message('common_no_location') }) });
     }
   },
 
@@ -397,7 +400,7 @@ export const useStore = create<State>((set, get) => ({
       seed: undefined,
     };
     if (await get().saveRoll(copy)) {
-      get().toast({ kind: 'success', title: 'Recompra añadida', body: `${roll.colorName} vuelve a la estantería, sellado y reluciente.` });
+      get().toast({ kind: 'success', title: message('index_reorder_added'), body: message('index_is_back_on_the_shelf_sealed_and', { v1: roll.colorName }) });
       return copy.id;
     }
     return null;
@@ -417,20 +420,20 @@ export const useStore = create<State>((set, get) => ({
     const res = await api.db.deleteRoll(id).catch((e: Error) => ({ ok: false as const, error: e.message }));
     if (!res.ok) {
       set({ rolls: prevR, usage: prevU });
-      get().toast({ kind: 'error', title: 'No pude eliminar el rollo', body: res.error });
+      get().toast({ kind: 'error', title: message('index_could_not_delete_the_spool'), body: res.error });
       return;
     }
     const removedUsage = res.data;
     get().toast({
       kind: 'info',
-      title: `${roll.colorName} eliminado`,
-      body: '¿Fue sin querer? Tienes unos segundos.',
+      title: message('index_deleted', { v1: roll.colorName }),
+      body: message('index_was_that_accidental_you_have_a_few'),
       action: {
-        label: 'Deshacer',
+        label: message('index_undo'),
         run: async () => {
           set((st) => ({ rolls: [...st.rolls, roll], usage: [...st.usage, ...removedUsage].sort((a, b) => a.at.localeCompare(b.at)) }));
           const r = await api.db.restoreRoll(roll, removedUsage);
-          if (!r.ok) get().toast({ kind: 'error', title: 'No pude restaurarlo', body: r.error });
+          if (!r.ok) get().toast({ kind: 'error', title: message('index_could_not_restore_it'), body: r.error });
         },
       },
     });
@@ -439,7 +442,7 @@ export const useStore = create<State>((set, get) => ({
   async setSetting(k, v) {
     const prev = get().settings;
     set({ settings: { ...prev, [k]: v } });
-    await persist(api.db.setSetting(k, v), () => set({ settings: prev }), get().toast, 'guardar el ajuste');
+    await persist(api.db.setSetting(k, v), () => set({ settings: prev }), get().toast, message('index_save_the_setting'));
   },
 
   async replaceAll(d) {
@@ -463,7 +466,7 @@ export const useStore = create<State>((set, get) => ({
           gcodeJobs: prev.gcodeJobs,
         }),
       get().toast,
-      'importar los datos',
+      message('index_import_data'),
     );
   },
 
@@ -484,39 +487,39 @@ export const useStore = create<State>((set, get) => ({
       }),
       () => set({ rolls: prev.rolls, usage: prev.usage }),
       get().toast,
-      'importar los datos',
+      message('index_import_data'),
     );
   },
 
   async upsertShopping(item) {
     const prev = get().shopping;
     set({ shopping: [...prev.filter((x) => x.id !== item.id), item] });
-    await persist(api.db.upsertShopping(item), () => set({ shopping: prev }), get().toast, 'actualizar la lista');
+    await persist(api.db.upsertShopping(item), () => set({ shopping: prev }), get().toast, message('updateList'));
   },
 
   async deleteShopping(id) {
     const prev = get().shopping;
     set({ shopping: prev.filter((x) => x.id !== id) });
-    await persist(api.db.deleteShopping(id), () => set({ shopping: prev }), get().toast, 'actualizar la lista');
+    await persist(api.db.deleteShopping(id), () => set({ shopping: prev }), get().toast, message('updateList'));
   },
 
   async upsertOrder(order) {
     const prev = get().orders;
     set({ orders: [...prev.filter((o) => o.id !== order.id), order] });
-    await persist(api.db.upsertOrder(order), () => set({ orders: prev }), get().toast, 'guardar el pedido');
+    await persist(api.db.upsertOrder(order), () => set({ orders: prev }), get().toast, message('index_save_the_order'));
   },
 
   async deleteOrder(id) {
     const prev = get().orders;
     set({ orders: prev.filter((o) => o.id !== id) });
-    await persist(api.db.deleteOrder(id), () => set({ orders: prev }), get().toast, 'eliminar el pedido');
+    await persist(api.db.deleteOrder(id), () => set({ orders: prev }), get().toast, message('index_delete_the_order'));
   },
 
   async markOrderReceived(order) {
     const updatedOrder: ProductOrder = { ...order, received: true };
     await get().upsertOrder(updatedOrder);
 
-    // Crea automáticamente un nuevo rollo sellado
+    // Create a new sealed spool automatically.
     const newRoll: Roll = {
       id: uid(),
       brand: order.brand,
@@ -532,7 +535,7 @@ export const useStore = create<State>((set, get) => ({
       location: 'Estante A · 1',
       nozzleTemp: { min: 200, max: 220 },
       bedTemp: { min: 50, max: 60 },
-      notes: `Llegó de reabastecimiento pedido el ${order.orderedAt.slice(0, 10)}`,
+      notes: message('restockReceived', { date: fmtDate(order.orderedAt) }),
       status: 'sealed',
       createdAt: nowIso(),
       updatedAt: nowIso(),
@@ -541,15 +544,15 @@ export const useStore = create<State>((set, get) => ({
     await get().saveRoll(newRoll);
     get().toast({
       kind: 'success',
-      title: '¡Rollo recibido e ingresado al inventario!',
-      body: `Se creó "${newRoll.brand} ${newRoll.material} (${newRoll.colorName})" como rollo sellado.`,
+      title: message('index_spool_received_and_added_to_inventory'),
+      body: message('index_created_as_a_sealed_spool', { v1: newRoll.brand, v2: newRoll.material, v3: newRoll.colorName }),
     });
   },
 
   async upsertGcodeJob(job) {
     const prev = get().gcodeJobs;
     set({ gcodeJobs: [...prev.filter((j) => j.id !== job.id), job] });
-    await persist(api.db.upsertGcodeJob(job), () => set({ gcodeJobs: prev }), get().toast, 'guardar el trabajo');
+    await persist(api.db.upsertGcodeJob(job), () => set({ gcodeJobs: prev }), get().toast, message('index_save_the_job'));
   },
 
   async upsertGcodeJobs(jobs) {
@@ -565,7 +568,7 @@ export const useStore = create<State>((set, get) => ({
         api.db.upsertGcodeJob(job),
         () => set({ gcodeJobs: prev }),
         get().toast,
-        'guardar los trabajos',
+        message('index_save_the_jobs'),
       );
       if (!ok) return;
     }
@@ -574,7 +577,7 @@ export const useStore = create<State>((set, get) => ({
   async deleteGcodeJob(id) {
     const prev = get().gcodeJobs;
     set({ gcodeJobs: prev.filter((j) => j.id !== id) });
-    await persist(api.db.deleteGcodeJob(id), () => set({ gcodeJobs: prev }), get().toast, 'eliminar el trabajo');
+    await persist(api.db.deleteGcodeJob(id), () => set({ gcodeJobs: prev }), get().toast, message('index_delete_the_job'));
   },
 
   async applyGcodeJob(jobId, printedPercent = 100) {
@@ -606,7 +609,7 @@ export const useStore = create<State>((set, get) => ({
         rollId: roll.id,
         grams: gramsToDeduct,
         at: nowIso(),
-        note: `Impresión: ${job.jobName || job.filename}`,
+        note: translate('usagePrint', 'es', { name: job.jobName || job.filename }),
         origin: 'gcode',
         jobName: job.jobName || job.filename,
       };
@@ -623,7 +626,7 @@ export const useStore = create<State>((set, get) => ({
       nextRolls[rollIdx] = updatedRoll;
       newUsageEntries.push(entry);
 
-      // Recordar mapeo si el usuario lo confirmó
+      // Remember the mapping after user confirmation.
       if (fil.brand || fil.materialName || fil.colorHex) {
         const key = getSlotMappingKey(fil.brand, fil.materialName, fil.colorHex);
         nextMappings[key] = roll.id;
@@ -648,8 +651,8 @@ export const useStore = create<State>((set, get) => ({
     await get().upsertGcodeJob(updatedJob);
     get().toast({
       kind: 'success',
-      title: 'Impresión registrada',
-      body: `Se descontaron los gramos de "${job.jobName || job.filename}".`,
+      title: message('index_print_recorded'),
+      body: message('index_deducted_grams_for', { v1: jobDisplayName(job) || job.filename }),
     });
     api.companion?.closeIfFinished();
   },
@@ -661,8 +664,8 @@ export const useStore = create<State>((set, get) => ({
     }
     get().toast({
       kind: 'success',
-      title: 'Impresiones registradas',
-      body: `Se registraron ${jobIds.length} trabajos y se descontaron de las bobinas.`,
+      title: message('index_prints_recorded'),
+      body: message('index_recorded_jobs_and_deducted_filament_from_their', { v1: jobIds.length }),
     });
   },
 
@@ -690,7 +693,7 @@ export const useStore = create<State>((set, get) => ({
         rollId: roll.id,
         grams: gramsToDeduct,
         at: nowIso(),
-        note: `Impresión fallida/parcial (${percent}%): ${job.jobName || job.filename}`,
+        note: translate('usagePartial', 'es', { percent, name: job.jobName || job.filename }),
         origin: 'gcode',
         jobName: job.jobName || job.filename,
       };
@@ -721,8 +724,8 @@ export const useStore = create<State>((set, get) => ({
     await get().upsertGcodeJob(updatedJob);
     get().toast({
       kind: 'warn',
-      title: 'Impresión fallida registrada',
-      body: `Se descontaron los gramos proporcionales (${percent}%) de "${job.jobName || job.filename}".`,
+      title: message('index_failed_print_recorded'),
+      body: message('index_deducted_proportional_grams_for', { v1: percent, v2: job.jobName || job.filename }),
     });
     api.companion?.closeIfFinished();
   },
@@ -734,8 +737,8 @@ export const useStore = create<State>((set, get) => ({
     await get().upsertGcodeJob(updatedJob);
     get().toast({
       kind: 'info',
-      title: 'Trabajo descartado',
-      body: `"${job.jobName || job.filename}" se marcó como no impreso.`,
+      title: message('index_job_discarded'),
+      body: message('index_marked_as_not_printed', { v1: jobDisplayName(job) || job.filename }),
     });
     api.companion?.closeIfFinished();
   },
@@ -749,8 +752,8 @@ export const useStore = create<State>((set, get) => ({
     }
     get().toast({
       kind: 'info',
-      title: 'Trabajos descartados',
-      body: `Se descartaron ${jobIds.length} trabajos.`,
+      title: message('index_jobs_discarded'),
+      body: message('index_discarded_jobs', { v1: jobIds.length }),
     });
     api.companion?.closeIfFinished();
   },
@@ -820,5 +823,6 @@ export const useStore = create<State>((set, get) => ({
   },
 }));
 
+bindLanguage(() => useStore.getState().settings.language);
 export const useSelectedRoll = () => useStore((s) => s.rolls.find((r) => r.id === s.selectedId) ?? null);
 export const useUnreviewedGcodeCount = () => useStore((s) => s.gcodeJobs.filter((j) => j.status === 'unreviewed').length);

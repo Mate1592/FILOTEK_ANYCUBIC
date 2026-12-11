@@ -1,3 +1,5 @@
+import { jobDisplayName } from '../../lib/jobDisplayName';
+import { message } from '../../shared/messages';
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Check, X, Inbox, ArrowRight, Printer } from 'lucide-react';
@@ -21,7 +23,7 @@ export function CompanionPromptModal({
   const markJobPrinted = useStore((s) => s.markJobPrinted);
   const discardJob = useStore((s) => s.discardJob);
 
-  // Obtener los trabajos pendientes más recientes de la sesión
+  // Most recent pending jobs in this session
   const pendingJobs = gcodeJobs
     .filter((j) => (j.status || 'unreviewed') === 'unreviewed')
     .slice(0, 4);
@@ -39,16 +41,12 @@ export function CompanionPromptModal({
             <Printer size={20} />
           </div>
           <div>
-            <h3 className="font-display font-extrabold text-base text-text">
-              ¿Qué imprimiste en esta sesión?
-            </h3>
-            <p className="text-xs text-muted">
-              Detectamos que cerraste el laminador. Tienes {unreviewedCount} archivo(s) por revisar.
-            </p>
+            <h3 className="font-display font-extrabold text-base text-text">{message('index_what_did_you_print_in_this_session')}</h3>
+            <p className="text-xs text-muted">{message('index_we_detected_that_you_closed_the_slicer')}{message('filesToReview', { count: unreviewedCount })}</p>
           </div>
         </div>
 
-        {/* Lista de archivos laminados en la sesión */}
+        {/* Files sliced in this session */}
         <div className="space-y-2 max-h-60 overflow-y-auto">
           {pendingJobs.map((job) => (
             <div
@@ -56,8 +54,8 @@ export function CompanionPromptModal({
               className="p-3 rounded-xl bg-surface-2 border border-line flex items-center justify-between gap-3 text-xs"
             >
               <div className="min-w-0 flex-1">
-                <span className="font-semibold text-text truncate block">{job.jobName}</span>
-                <span className="text-[11px] text-muted font-mono">{fmtG(job.totalGrams)} • {job.filaments.length} color(es)</span>
+                <span className="font-semibold text-text truncate block">{jobDisplayName(job)}</span>
+                <span className="text-[11px] text-muted font-mono">{fmtG(job.totalGrams)} • {message('colorsUsed', { count: job.filaments.length })}</span>
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
@@ -69,7 +67,7 @@ export function CompanionPromptModal({
                   className="px-2.5 py-1 rounded-lg bg-accent text-accent-ink hover:bg-accent-strong text-xs font-bold flex items-center gap-1 shadow-xs transition-all active:scale-95 cursor-pointer"
                 >
                   <Check size={12} strokeWidth={3} />
-                  <span>Lo imprimí</span>
+                  <span>{message('InboxView_i_printed_it')}</span>
                 </button>
 
                 <button
@@ -78,7 +76,7 @@ export function CompanionPromptModal({
                     await discardJob(job.id);
                   }}
                   className="px-2 py-1 rounded-lg bg-surface-3 hover:bg-surface-3/80 text-muted hover:text-danger text-xs font-medium transition-all cursor-pointer"
-                  title="No se imprimió"
+                  title={message('index_not_printed')}
                 >
                   <X size={12} />
                 </button>
@@ -87,15 +85,13 @@ export function CompanionPromptModal({
           ))}
         </div>
 
-        {/* Acciones del pie */}
+        {/* Footer actions */}
         <div className="flex items-center justify-between pt-2 border-t border-line">
           <button
             type="button"
             onClick={onClose}
             className="text-xs text-muted hover:text-text cursor-pointer"
-          >
-            Revisar más tarde
-          </button>
+          >{message('index_review_later')}</button>
 
           <button
             type="button"
@@ -106,7 +102,7 @@ export function CompanionPromptModal({
             className="px-3.5 py-1.5 rounded-xl bg-surface-2 hover:bg-surface-3 border border-line text-xs font-semibold text-text flex items-center gap-1.5 transition-all cursor-pointer"
           >
             <Inbox size={14} className="text-accent-text" />
-            <span>Abrir Bandeja completa</span>
+            <span>{message('index_open_full_tray')}</span>
             <ArrowRight size={12} />
           </button>
         </div>

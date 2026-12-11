@@ -1,3 +1,4 @@
+import { message } from '../../shared/messages';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useStore } from '../../store/useStore';
@@ -60,7 +61,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
         transition={{ duration: 0.28, ease: 'easeOut' }}
         className="relative w-full max-w-xl rounded-3xl bg-surface-1 border border-line-strong shadow-2xl overflow-hidden flex flex-col"
       >
-        {/* Header con paso y botón omitir */}
+        {/* Step header and skip button */}
         <div className="flex items-center justify-between px-7 pt-6 pb-2 border-b border-line/40">
           <div className="flex items-center gap-2">
             <div className="w-2.5 h-2.5 rounded-full bg-accent" />
@@ -77,7 +78,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
           </button>
         </div>
 
-        {/* Contenido dinámico según el paso */}
+        {/* Current step */}
         <div className="p-7 min-h-[380px] flex flex-col justify-between">
           <AnimatePresence mode="wait">
             {step === 1 && (
@@ -102,7 +103,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 pt-2">
-                  {/* Español */}
+                  {/* Spanish */}
                   <button
                     type="button"
                     onClick={() => setLanguage('es')}
@@ -116,7 +117,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                       <span className="text-2xl">🇨🇴</span>
                       <div>
                         <div className="font-semibold text-text text-base">Español</div>
-                        <div className="text-xs text-muted">América Latina / España (COP nativo)</div>
+                        <div className="text-xs text-muted">{message('spanishRegion')}</div>
                       </div>
                     </div>
                     {lang === 'es' && <Check size={18} className="text-accent-text shrink-0" />}
@@ -136,13 +137,13 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                       <span className="text-2xl">🇺🇸</span>
                       <div>
                         <div className="font-semibold text-text text-base">English</div>
-                        <div className="text-xs text-muted">United States / Global Maker community</div>
+                        <div className="text-xs text-muted">{message('englishRegion')}</div>
                       </div>
                     </div>
                     {lang === 'en' && <Check size={18} className="text-accent-text shrink-0" />}
                   </button>
 
-                  {/* Português */}
+                  {/* Portuguese */}
                   <button
                     type="button"
                     onClick={() => setLanguage('pt')}
@@ -156,10 +157,29 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                       <span className="text-2xl">🇧🇷</span>
                       <div>
                         <div className="font-semibold text-text text-base">Português</div>
-                        <div className="text-xs text-muted">Brasil / Portugal</div>
+                        <div className="text-xs text-muted">{message('portugueseRegion')}</div>
                       </div>
                     </div>
                     {lang === 'pt' && <Check size={18} className="text-accent-text shrink-0" />}
+                  </button>
+                  {/* Italian */}
+                  <button
+                    type="button"
+                    onClick={() => setLanguage('it')}
+                    className={`flex items-center justify-between p-4 rounded-2xl border transition-all text-left ${
+                      lang === 'it'
+                        ? 'border-accent bg-accent/10 shadow-sm ring-1 ring-accent'
+                        : 'border-line hover:border-line-strong bg-surface-2/50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <span className="text-2xl">🇮🇹</span>
+                      <div>
+                        <div className="font-semibold text-text text-base">Italiano</div>
+                        <div className="text-xs text-muted">Italia</div>
+                      </div>
+                    </div>
+                    {lang === 'it' && <Check size={18} className="text-accent-text shrink-0" />}
                   </button>
                 </div>
               </motion.div>
@@ -283,9 +303,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
 
                 <div className="p-3 rounded-xl bg-accent/10 border border-accent/20 flex items-center gap-2 text-xs text-text">
                   <Sparkles size={16} className="text-accent-text shrink-0" />
-                  <span>
-                    Gira las bobinas con el cursor para apreciar el acabado, o haz clic en cualquier tarjeta para abrir el visor táctil 360°.
-                  </span>
+                  <span>{message('index_rotate_the_spools_with_your_cursor_to')}</span>
                 </div>
               </motion.div>
             )}
@@ -324,7 +342,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
 
                 <div className="p-3 rounded-xl bg-surface-2 border border-line flex items-center justify-between text-xs text-muted font-mono">
                   <span>Anycubic Slicer Next · OrcaSlicer</span>
-                  <span className="text-accent-text font-bold">100% Offline</span>
+                  <span className="text-accent-text font-bold">{message('offlineLabel')}</span>
                 </div>
               </motion.div>
             )}
@@ -369,7 +387,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                           {t('donateWompi')}
                         </div>
                         <div className="text-[11px] text-faint">
-                          Wompi · PSE · Nequi · Bancolombia · Tarjetas
+                          {message('paymentCards')}
                         </div>
                       </div>
                     </div>
@@ -405,9 +423,9 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
             )}
           </AnimatePresence>
 
-          {/* Barra inferior de navegación de pasos */}
+          {/* Step navigation */}
           <div className="flex items-center justify-between pt-6 border-t border-line/40 mt-4">
-            {/* Puntos de progreso */}
+            {/* Progress dots */}
             <div className="flex items-center gap-1.5">
               {[1, 2, 3, 4, 5].map((i) => (
                 <div
@@ -419,7 +437,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
               ))}
             </div>
 
-            {/* Botones atrás / siguiente / finalizar */}
+            {/* Back, next and finish controls */}
             <div className="flex items-center gap-2">
               {step > 1 && (
                 <button

@@ -1,4 +1,4 @@
-// Tipos compartidos entre el proceso main (Electron) y el renderer (React).
+// Shared Electron main and React renderer types.
 
 export const MATERIALS = [
   'PLA',
@@ -37,12 +37,12 @@ export interface Roll {
   colorName: string;
   colorHex: string;
   diameter: Diameter;
-  /** Peso neto inicial de filamento, en gramos. */
+  /** Initial net filament weight in grams. */
   initialWeight: number;
-  /** Peso de filamento restante, en gramos. */
+  /** Remaining filament weight in grams. */
   remainingWeight: number;
-  price: number; // en COP por defecto
-  /** Fecha ISO (yyyy-mm-dd). */
+  price: number; // Defaults to COP.
+  /** ISO date (yyyy-mm-dd). */
   purchaseDate: string;
   location: string;
   nozzleTemp: TempRange;
@@ -51,25 +51,25 @@ export interface Roll {
   status: RollStatus;
   createdAt: string;
   updatedAt: string;
-  /** true si proviene de los datos de ejemplo. */
+  /** True for sample data. */
   seed?: boolean;
 
-  // Nuevos campos iteración 2
-  store?: string; // Tienda o proveedor (ej. Amazon, MercadoLibre)
-  productUrl?: string; // Enlace directo al producto
-  shippingCost?: number; // Costo de envío (opcional, COP)
-  taxCost?: number; // Impuestos adicionales (opcional, COP)
-  deliveryDays?: number; // Tiempo estimado de entrega en días (6 por defecto)
+  // Second-generation fields
+  store?: string; // Store or supplier, e.g. Amazon or MercadoLibre.
+  productUrl?: string; // Product URL
+  shippingCost?: number; // Optional shipping cost in COP
+  taxCost?: number; // Optional additional taxes in COP
+  deliveryDays?: number; // Estimated delivery time in days (default 6)
 }
 
 export interface UsageEntry {
   id: string;
   rollId: string;
   grams: number;
-  /** Fecha/hora ISO. */
+  /** ISO timestamp. */
   at: string;
   note: string;
-  /** Origen del consumo: manual o gcode */
+  /** Manual or G-code usage source. */
   origin?: 'manual' | 'gcode';
   jobName?: string;
 }
@@ -83,12 +83,12 @@ export interface ShoppingItem {
   qty: number;
   done: boolean;
   createdAt: string;
-  /** Rollo del que se originó la sugerencia (si aplica). */
+  /** Spool that generated the suggestion, if any. */
   sourceRollId: string | null;
   estimatedPrice?: number;
 }
 
-/** Pedido de reabastecimiento en camino */
+/** Restock order in transit. */
 export interface ProductOrder {
   id: string;
   productKey: string; // brand:::material:::colorName
@@ -101,21 +101,21 @@ export interface ProductOrder {
   received: boolean;
 }
 
-/** Configuración de anulación por producto para reabastecimiento */
+/** Per-product restock overrides. */
 export interface ProductReplenishOverride {
   deliveryDays?: number;
   safetyMarginDays?: number;
-  manualWeeklyRate?: number; // g/semana estimado manualmente si faltan datos
+  manualWeeklyRate?: number; // Estimated weekly grams when history is insufficient.
 }
 
-/** Ranura de filamento detectada en el laminado */
+/** Filament slot detected in the sliced file. */
 export interface GcodeFilamentMatch {
   slotIndex: number;
   materialName: string;
   brand: string;
   finish: string;
   colorHex: string;
-  gcodeColorHex?: string; // Color original extraído del archivo G-code
+  gcodeColorHex?: string; // Original color from G-code.
   colorName?: string;
   grams: number;
   lengthMm?: number;
@@ -139,11 +139,11 @@ export interface GcodeJob {
   pid?: number;
   plateIndex: number;
   sessionKey: string;
-  jobName: string; // Nombre editable
+  jobName: string; // Editable name
   modelNames: string[];
   slicedAt: string;
   dimensions?: { x: number; y: number; z: number }; // model_size
-  printTimeSeconds: number; // Modo normal
+  printTimeSeconds: number; // Normal mode
   colorChangesCount: number;
   totalLayersCount: number;
   thumbnailSmallPath?: string; // 260x260
@@ -151,7 +151,7 @@ export interface GcodeJob {
   status: GcodeJobStatus;
   manualReviewRequired: boolean;
   manualReviewReason?: string;
-  printedPercent?: number; // 0 a 100 para fallidos/parciales
+  printedPercent?: number; // 0–100 for failed or partial prints.
   filaments: GcodeFilamentMatch[];
   totalGrams: number;
   createdAt: string;
@@ -174,7 +174,7 @@ export interface GcodeJob {
 export type ParsedGcodeFile = GcodeJob;
 
 export type ThemePref = 'system' | 'light' | 'dark';
-export type Language = 'es' | 'en' | 'pt';
+export type Language = 'es' | 'en' | 'pt' | 'it';
 
 export interface WorkshopPrefs {
   electricityRatePerKwh: number;
@@ -204,19 +204,19 @@ export interface Settings {
   onboardingCompleted: boolean;
   lowThreshold: number; // %
   criticalThreshold: number; // %
-  currency: string; // COP por defecto
+  currency: string; // Defaults to COP.
   trayEnabled: boolean;
   closeToTray: boolean;
   seeded: boolean;
 
-  // Reabastecimiento
-  defaultDeliveryDays: number; // 6 por defecto
-  defaultSafetyMarginDays: number; // 2 por defecto
+  // Restock
+  defaultDeliveryDays: number; // Default: 6
+  defaultSafetyMarginDays: number; // Default: 2
   productOverrides: Record<string, ProductReplenishOverride>;
 
-  // Anycubic Slicer Next / G-code / Modo acompañante
+  // Anycubic Slicer Next, G-code and companion mode.
   watchedGcodeFolder?: string;
-  autoLogGcode?: boolean; // false por defecto
+  autoLogGcode?: boolean; // Defaults to false.
   companionModeEnabled?: boolean;
   companionSlicerExe?: string;
   companionAutoOpen?: boolean;
@@ -225,7 +225,7 @@ export interface Settings {
   rememberedMappings?: Record<string, string>;
   slotRollMappings?: Record<string, string>;
 
-  // Herramientas de taller
+  // Workshop tools
   workshopPrefs?: WorkshopPrefs;
 }
 
@@ -281,7 +281,7 @@ export interface FileFilter {
   extensions: string[];
 }
 
-/** API expuesta por preload en window.filoteca */
+/** Preload API exposed as window.filoteca. */
 export interface FilotecaApi {
   isElectron: true;
   platform: string;

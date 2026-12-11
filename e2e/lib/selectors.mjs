@@ -54,6 +54,7 @@ export const SEL = {
         es: /Español/i,
         en: /English/i,
         pt: /Portugu[eê]s/i,
+        it: /Italiano/i,
       }[lang];
       if (!rx) throw new Error(`Unknown language: ${lang}`);
       return SEL.OnboardingModal.modal(page).getByRole('button', { name: rx });
@@ -341,11 +342,12 @@ export const SEL = {
         es: /Español/i,
         en: /English/i,
         pt: /Portugu[eê]s/i,
+        it: /Italiano/i,
       }[lang];
       if (!rx) throw new Error(`Unknown language: ${lang}`);
       return page
         .locator('div.rounded-2xl')
-        .filter({ hasText: /Idioma de la interfaz|Language/i })
+        .filter({ hasText: /Idioma de la interfaz|Language|Lingua dell.interfaccia|Idioma da interface/i })
         .getByRole('button', { name: rx });
     },
     repeatTourBtn: (page) =>

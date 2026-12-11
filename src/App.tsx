@@ -1,3 +1,5 @@
+import { jobDisplayName } from './lib/jobDisplayName';
+import { message } from './shared/messages';
 import React, { Suspense, lazy, useEffect, useState, useRef } from 'react';
 import { useStore, useSelectedRoll } from './store/useStore';
 import { TitleBar } from './components/layout/TitleBar';
@@ -44,6 +46,9 @@ export function App() {
   const openEditor = useStore((s) => s.openEditor);
   const focusSearch = useStore((s) => s.focusSearch);
   const settings = useStore((s) => s.settings);
+  useEffect(() => {
+    document.documentElement.lang = settings.language || 'es';
+  }, [settings.language]);
   const rolls = useStore((s) => s.rolls);
   const usage = useStore((s) => s.usage);
   const orders = useStore((s) => s.orders);
@@ -142,10 +147,10 @@ export function App() {
       await upsertGcodeJob(job);
       toast({
         kind: 'info',
-        title: 'Nuevo laminado en Bandeja',
-        body: `"${job.jobName || job.filename}" listo para revisar (${job.totalGrams} g).`,
+        title: message('index_new_sliced_job_in_tray'),
+        body: message('index_ready_for_review_g', { v1: jobDisplayName(job) || job.filename, v2: job.totalGrams }),
         action: {
-          label: 'Ver Bandeja',
+          label: message('index_view_tray'),
           run: () => setView('inbox'),
         },
       });
@@ -170,9 +175,9 @@ export function App() {
     for (const g of urgent) {
       if (!notifiedUrgentRef.current.has(g.productKey)) {
         notifiedUrgentRef.current.add(g.productKey);
-        const deadlineStr = g.orderDeadline ? fmtDate(g.orderDeadline.toISOString()) : 'hoy';
-        const msg = `⚠️ Filamento por agotarse: ${g.brand} ${g.material} ${g.colorName} — pide antes del ${deadlineStr}`;
-        api.win.showNotification('⚠️ Filamento por agotarse', msg);
+        const deadlineStr = g.orderDeadline ? fmtDate(g.orderDeadline.toISOString()) : message('todayLower');
+        const msg = message('urgentStock', { brand: g.brand, material: g.material, color: g.colorName, date: deadlineStr });
+        api.win.showNotification(message('index_filament_running_low'), msg);
       }
     }
 
@@ -226,8 +231,8 @@ export function App() {
     if (validFiles.length === 0) {
       toast({
         kind: 'warn',
-        title: 'Archivo no compatible',
-        body: 'Arrastra archivos .gcode o .3mf generados por tu laminador.',
+        title: message('index_unsupported_file'),
+        body: message('index_drop_gcode_or_3mf_files_generated_by'),
       });
       return;
     }
@@ -261,8 +266,8 @@ export function App() {
           } else {
             toast({
               kind: 'error',
-              title: 'Error al procesar archivo',
-              body: 'No se encontraron datos de consumo o peso en el archivo.',
+              title: message('index_file_processing_error'),
+              body: message('index_no_consumption_or_weight_data_found_in'),
             });
           }
           return;
@@ -284,8 +289,8 @@ export function App() {
         if (filePaths.length === 0 && batchJobs.length === 0) {
           toast({
             kind: 'error',
-            title: 'Error al procesar archivo',
-            body: 'No se pudieron leer los archivos arrastrados.',
+            title: message('index_file_processing_error'),
+            body: message('index_could_not_read_the_dropped_files'),
           });
           return;
         }
@@ -307,10 +312,10 @@ export function App() {
           await upsertGcodeJob(parsedJob);
           toast({
             kind: 'success',
-            title: 'Archivo añadido a la Bandeja',
-            body: `"${parsedJob.jobName || parsedJob.filename}" listo para revisar.`,
+            title: message('index_file_added_to_tray'),
+            body: message('index_ready_for_review', { v1: parsedJob.jobName || parsedJob.filename }),
             action: {
-              label: 'Ver Bandeja',
+              label: message('index_view_tray'),
               run: () => setView('inbox'),
             },
           });
@@ -318,8 +323,8 @@ export function App() {
         } else {
           toast({
             kind: 'error',
-            title: 'Error al procesar archivo',
-            body: 'No se encontraron datos de consumo o peso en el archivo.',
+            title: message('index_file_processing_error'),
+            body: message('index_no_consumption_or_weight_data_found_in'),
           });
         }
         return;
@@ -342,10 +347,10 @@ export function App() {
         await upsertGcodeJobs(parsedJobs);
         toast({
           kind: 'success',
-          title: `${parsedJobs.length} trabajos añadidos a la Bandeja`,
-          body: 'Listos para revisar o inspeccionar por lotes.',
+          title: message('index_jobs_added_to_tray', { v1: parsedJobs.length }),
+          body: message('index_ready_to_review_or_inspect_in_batch'),
           action: {
-            label: 'Abrir en Lotes',
+            label: message('index_open_batch_inspector'),
             run: () =>
               openToolsWithDraft({
                 tab: 'batch',
@@ -358,14 +363,14 @@ export function App() {
       } else {
         toast({
           kind: 'error',
-          title: 'Error al procesar archivos',
-          body: 'No se encontraron datos de consumo o peso en los archivos arrastrados.',
+          title: message('index_file_processing_error_278'),
+          body: message('index_no_consumption_or_weight_data_found_in_279'),
         });
       }
     } catch (err) {
       toast({
         kind: 'error',
-        title: 'Error al leer archivo',
+        title: message('index_file_reading_error'),
         body: (err as Error).message,
       });
     }
@@ -375,7 +380,7 @@ export function App() {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-bg text-text space-y-3">
         <div className="w-8 h-8 rounded-full border-2 border-line border-t-accent-text animate-spin" />
-        <span className="font-mono text-xs text-muted">Iniciando taller Filoteca...</span>
+        <span className="font-mono text-xs text-muted">{message('index_starting_filoteca_workshop')}</span>
       </div>
     );
   }
@@ -387,7 +392,7 @@ export function App() {
           <AlertCircle size={28} />
         </div>
         <div>
-          <h2 className="font-display font-bold text-lg">No se pudo cargar la base de datos</h2>
+          <h2 className="font-display font-bold text-lg">{message('index_could_not_load_the_database')}</h2>
           <p className="text-xs text-muted max-w-md mt-1">{loadError}</p>
         </div>
         <button
@@ -396,7 +401,7 @@ export function App() {
           className="px-4 py-2 rounded-xl bg-accent text-accent-ink font-semibold text-xs flex items-center gap-2 cursor-pointer shadow-sm"
         >
           <RefreshCw size={14} />
-          <span>Reintentar</span>
+          <span>{message('index_retry')}</span>
         </button>
       </div>
     );
@@ -434,10 +439,8 @@ export function App() {
               <Printer size={32} />
             </div>
             <div>
-              <h3 className="font-display font-bold text-lg text-text">Suelta tu archivo aquí</h3>
-              <p className="text-xs text-muted max-w-sm mt-1">
-                Detectaremos los gramos, tipo y color de filamento del archivo <span className="font-mono text-accent-text">.gcode</span> o <span className="font-mono text-accent-text">.3mf</span> al instante.
-              </p>
+              <h3 className="font-display font-bold text-lg text-text">{message('index_drop_your_file_here')}</h3>
+              <p className="text-xs text-muted max-w-sm mt-1">{message('index_we_will_detect_filament_weight_type_and')}<span className="font-mono text-accent-text">.gcode</span> o <span className="font-mono text-accent-text">.3mf</span>{message('index_instantly')}</p>
             </div>
           </div>
         </div>

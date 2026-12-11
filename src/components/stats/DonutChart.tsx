@@ -1,3 +1,4 @@
+import { message } from '../../shared/messages';
 import { motion, AnimatePresence } from 'motion/react';
 import React, { useState, useMemo } from 'react';
 import { pie, arc, type PieArcDatum } from 'd3-shape';
@@ -7,7 +8,7 @@ import { fmtG, fmtGRaw } from '../../lib/roll';
 export interface DonutSegment {
   id: string;
   label: string;
-  value: number; // gramos
+  value: number; // Grams
   color: string;
 }
 
@@ -56,9 +57,7 @@ export function DonutChart({
 
   if (total === 0) {
     return (
-      <div className="flex flex-col items-center justify-center p-6 text-center text-xs text-faint">
-        Sin datos para mostrar en este gráfico.
-      </div>
+      <div className="flex flex-col items-center justify-center p-6 text-center text-xs text-faint">{message('StatsView_no_data_to_display_in_this_chart')}</div>
     );
   }
 
@@ -101,8 +100,7 @@ export function DonutChart({
                 {fmtG(activeSegment.value)}
               </span>
               <span className="text-[10px] text-faint font-mono">
-                {Math.round((activeSegment.value / total) * 100)}% del total
-              </span>
+                {Math.round((activeSegment.value / total) * 100)}{message('StatsView_of_total')}</span>
             </motion.div>
           ) : (
             <div>
@@ -113,8 +111,7 @@ export function DonutChart({
                 <AnimatedNumber value={total} format={fmtG} />
               </span>
               <span className="text-[10px] text-faint font-mono">
-                {data.length} categorías
-              </span>
+                {data.length}{message('StatsView_categories')}</span>
             </div>
           )}
         </div>

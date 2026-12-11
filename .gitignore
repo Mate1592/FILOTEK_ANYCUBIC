@@ -1,30 +1,30 @@
-# Dependencias
+# Dependencies
 node_modules/
 .pnp
 .pnp.js
 
-# Compilación y ejecutables generados
+# Build output and generated executables
 dist/
 dist-electron/
 release/
 
-# Datos temporales de pruebas y profiling
+# Temporary test and profiling data
 .perf-userdata/
 /screenshots/
 *.log
 npm-debug.log*
 
-# Bases de datos SQLite locales de prueba
+# Local SQLite test databases
 *.db
 *.sqlite
 *.sqlite3
 
-# Entornos y secretos
+# Environment files and secrets
 .env
 .env.local
 .env.*.local
 
-# Sistema operativo y editores
+# Operating system and editor files
 .DS_Store
 Thumbs.db
 .idea/

@@ -29,14 +29,14 @@ async function verify3D() {
 
     console.log('Esperando carga de las bobinas...');
     await page.waitForSelector('[role="button"][aria-label*="Bobina"]', { timeout: 10000 });
-    await page.waitForTimeout(1000); // Dar 1s para que WebGL dibuje las bobinas 3D
+    await page.waitForTimeout(1000); // Allow one second for WebGL to draw the spools.
 
-    // Captura 1: Estantería principal con bobinas 3D
+    // Capture the main shelf with 3D spools.
     const shelfShot = path.join(screenshotDir, '01-shelf-3d.png');
     await page.screenshot({ path: shelfShot });
     console.log(`Captura 1 guardada: ${shelfShot}`);
 
-    // Probar hover en la primera bobina para activar tilt 3D y giro
+    // Hover over the first card to activate tilt and rotation.
     const firstCard = (await page.$$('[role="button"][aria-label*="Bobina"]'))[0];
     await firstCard.hover();
     await page.waitForTimeout(600);
@@ -45,7 +45,7 @@ async function verify3D() {
     await page.screenshot({ path: hoverShot });
     console.log(`Captura 2 guardada (Hover 3D): ${hoverShot}`);
 
-    // Clic en la bobina para abrir el modal de detalle con la bobina interactiva grande
+    // Click the spool to open the large interactive detail view.
     await firstCard.click();
     await page.waitForSelector('canvas', { timeout: 5000 });
     await page.waitForTimeout(800);
@@ -54,7 +54,7 @@ async function verify3D() {
     await page.screenshot({ path: modalShot });
     console.log(`Captura 3 guardada (Modal 3D interactivo): ${modalShot}`);
 
-    // Probar arrastrar la bobina 3D en el modal
+    // Drag the 3D spool in the dialog.
     const modalCanvas = await page.$('canvas.cursor-grab');
     if (modalCanvas) {
       const box = await modalCanvas.boundingBox();

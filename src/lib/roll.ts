@@ -1,3 +1,4 @@
+import { message, displayLocale } from '../shared/messages';
 import type { Finish, Roll, RollStatus, Settings } from '../shared/types';
 
 export const uid = () =>
@@ -23,10 +24,7 @@ export function stockLevel(r: Roll, s: Pick<Settings, 'lowThreshold' | 'critical
   return 'ok';
 }
 
-/**
- * Comprueba si un rollo que está en nivel bajo o crítico cuenta con otro rollo
- * en el inventario que lo supla/respalde (mismo material y color, con stock saludable).
- */
+/** Check whether healthy stock of the same material and color backs up a low or critical spool. */
 export function hasBackupStock(
   roll: Roll,
   allRolls: Roll[],
@@ -36,16 +34,16 @@ export function hasBackupStock(
     if (other.id === roll.id) return false;
     if (other.status === 'empty' || other.remainingWeight <= 0.5) return false;
 
-    // Mismo material (normalizado)
+    // Match normalized material.
     const sameMat = other.material.toLowerCase().trim() === roll.material.toLowerCase().trim();
     if (!sameMat) return false;
 
-    // Mismo color (por nombre normalizado o por código hexadecimal idéntico)
+    // Match normalized color name or identical hex color.
     const sameColorName = other.colorName.toLowerCase().trim() === roll.colorName.toLowerCase().trim();
     const sameColorHex = other.colorHex.toLowerCase().trim() === roll.colorHex.toLowerCase().trim();
     if (!sameColorName && !sameColorHex) return false;
 
-    // El otro rollo debe tener stock saludable (por encima del umbral de bajo stock)
+    // Backup stock must exceed the low-stock threshold.
     const otherPct = pctRemaining(other);
     return otherPct >= settings.lowThreshold && other.remainingWeight >= 150;
   });
@@ -53,13 +51,7 @@ export function hasBackupStock(
 
 const MULTI_ROLL = Symbol('multi');
 
-/**
- * Versión O(N) de `hasBackupStock` para grandes inventarios: devuelve el conjunto de IDs
- * de rollos que tienen al menos otro rollo saludable del mismo material y color (nombre o hex).
- *
- * Precondición: cada elemento de `rolls` debe poseer un `id` único (garantizado por la clave
- * primaria de almacenamiento); si se pasan IDs duplicados manualmente, sus entradas se fusionan por `id`.
- */
+/** Find backed-up spool IDs in O(N). Match material and color (name or hex). Storage guarantees unique IDs; duplicate input IDs collapse into one entry. */
 export function computeBackupRollIds(
   rolls: Roll[],
   settings: Pick<Settings, 'lowThreshold'>,
@@ -119,33 +111,46 @@ export function computeBackupRollIds(
 }
 
 export const LEVEL_LABEL: Record<StockLevel, string> = {
-  ok: 'Bien surtido',
-  low: 'Queda poco',
-  critical: 'Crítico',
-  empty: 'Agotado',
+  get ok() { return message('stockWell'); },
+  get low() { return message('stockLow'); },
+  get critical() { return message('stockCritical'); },
+  get empty() { return message('index_empty'); },
 };
 
 export const STATUS_LABEL: Record<RollStatus, string> = {
-  sealed: 'Sellado',
-  in_use: 'En uso',
-  dry: 'Seco',
-  empty: 'Agotado',
+  get sealed() { return message('common_sealed'); },
+  get in_use() { return message('common_in_use'); },
+  get dry() { return message('common_dry'); },
+  get empty() { return message('index_empty'); },
 };
 
 export const FINISH_LABEL: Record<Finish, string> = {
-  matte: 'Mate',
-  glossy: 'Brillante',
-  translucent: 'Translúcido',
-  silk: 'Seda',
-  glitter: 'Glitter',
+  get matte() { return message('common_matte'); },
+  get glossy() { return message('common_glossy'); },
+  get translucent() { return message('common_translucent'); },
+  get silk() { return message('common_silk'); },
+  get glitter() { return message('common_glitter'); },
 };
 
-// ------------------------------------------------------------------ formato
-const nf0 = new Intl.NumberFormat('es', { maximumFractionDigits: 0 });
-const nf1 = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
-const nf2 = new Intl.NumberFormat('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const nf3Co = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-const dfEs = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric' });
+// Formatting
+function formatters(lang: string, currencyLocale: string) {
+  return {
+    nf0: new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }),
+    nf1: new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }),
+    nf2: new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    nf3Co: new Intl.NumberFormat(currencyLocale, { minimumFractionDigits: 3, maximumFractionDigits: 3 }),
+    date: new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' }),
+  };
+}
+const formats = {
+  es: formatters('es', 'es-CO'),
+  'en-GB': formatters('en-GB', 'en-GB'),
+  'it-IT': formatters('it-IT', 'it-IT'),
+};
+function currentFormats() {
+  const locale = displayLocale('es');
+  return formats[locale === 'it-IT' || locale === 'en-GB' ? locale : 'es'];
+}
 const currencyFmtCache = new Map<string, Intl.NumberFormat | null>();
 
 function getCurrencyFormatter(
@@ -153,7 +158,8 @@ function getCurrencyFormatter(
   minDigits: number | undefined,
   maxDigits: number,
 ): Intl.NumberFormat | null {
-  const key = `${currency}:${minDigits ?? 'd'}:${maxDigits}`;
+  const locale = displayLocale('es-CO');
+  const key = `${locale}:${currency}:${minDigits ?? 'd'}:${maxDigits}`;
   if (currencyFmtCache.has(key)) {
     return currencyFmtCache.get(key) ?? null;
   }
@@ -164,7 +170,7 @@ function getCurrencyFormatter(
       maximumFractionDigits: maxDigits,
     };
     if (minDigits !== undefined) opts.minimumFractionDigits = minDigits;
-    const fmt = new Intl.NumberFormat('es-CO', opts);
+    const fmt = new Intl.NumberFormat(locale, opts);
     currencyFmtCache.set(key, fmt);
     return fmt;
   } catch {
@@ -173,45 +179,50 @@ function getCurrencyFormatter(
   }
 }
 
-export const fmtG = (g: number) => (Math.abs(g) >= 1000 ? `${nf1.format(g / 1000)} kg` : `${nf0.format(g)} g`);
-export const fmtGRaw = (g: number) => nf0.format(g);
-export const fmtNum = (n: number) => nf0.format(n);
+export const fmtG = (g: number) => (Math.abs(g) >= 1000 ? `${currentFormats().nf1.format(g / 1000)} kg` : `${currentFormats().nf0.format(g)} g`);
+export const fmtGRaw = (g: number) => currentFormats().nf0.format(g);
+export const fmtNum = (n: number) => currentFormats().nf0.format(n);
 
-/** Formatea dinero con soporte especial para COP ($ 89.900) y monedas configuradas */
+/** Format supported currencies, including whole Colombian pesos ($ 89.900). */
 export function fmtMoney(v: number, cur = 'COP') {
   const isCOP = cur === 'COP' || cur === '$';
   if (isCOP) {
     const fmt = getCurrencyFormatter('COP', undefined, 0);
-    return fmt ? fmt.format(v) : `$ ${nf0.format(v)}`;
+    return fmt ? fmt.format(v) : `$ ${currentFormats().nf0.format(v)}`;
   }
   if (/^[A-Z]{3}$/.test(cur)) {
     const fmt = getCurrencyFormatter(cur, undefined, 2);
     if (fmt) return fmt.format(v);
   }
-  return `${cur} ${nf2.format(v)}`;
+  return `${cur} ${currentFormats().nf2.format(v)}`;
 }
 
-/** Formatea costo por gramo con 1 decimal en COP ($ 89,9/g) */
+/** Format cost per gram with one decimal place for COP ($ 89,9/g). */
 export function fmtCostPerGram(v: number, cur = 'COP') {
   const isCOP = cur === 'COP' || cur === '$';
   if (isCOP) {
     const fmt = getCurrencyFormatter('COP', 1, 1);
-    return fmt ? `${fmt.format(v)}/g` : `$ ${nf1.format(v)}/g`;
+    return fmt ? `${fmt.format(v)}/g` : `$ ${currentFormats().nf1.format(v)}/g`;
   }
   if (/^[A-Z]{3}$/.test(cur)) {
     const fmt = getCurrencyFormatter(cur, 3, 3);
     if (fmt) return `${fmt.format(v)}/g`;
   }
-  return `${cur} ${nf3Co.format(v)}/g`;
+  return `${cur} ${currentFormats().nf3Co.format(v)}/g`;
 }
 
 export const fmtMoney4 = fmtCostPerGram;
 
-/** Tolera entradas como '89900', '89.900', '$ 89.900', '89.900,50' */
-export function parsePriceInput(val: string | number | undefined | null): number {
+/** Accept 89900, 89.900, $ 89.900 and 89.900,50. */
+export function parsePriceInput(val: string | number | undefined | null, locale?: string): number {
   if (typeof val === 'number') return Number.isFinite(val) ? Math.max(0, val) : 0;
   if (!val) return 0;
   let str = String(val).trim().replace(/[$ \s\u00a0]/g, '');
+  if (locale?.startsWith('en') && /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(str)) {
+    str = str.replace(/,/g, '');
+    const amount = Number(str);
+    return Number.isFinite(amount) ? Math.max(0, amount) : 0;
+  }
   if (str.includes(',')) {
     str = str.replace(/\./g, '').replace(',', '.');
   } else if ((str.match(/\./g) || []).length === 1) {
@@ -230,18 +241,18 @@ export function fmtDate(iso: string | undefined) {
   if (!iso) return '—';
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return dfEs.format(d);
+  return currentFormats().date.format(d);
 }
 
 export function fmtRelative(iso: string) {
   const d = new Date(iso).getTime();
   const diff = Date.now() - d;
   const day = 86400000;
-  if (diff < 60000) return 'hace un momento';
-  if (diff < 3600000) return `hace ${Math.round(diff / 60000)} min`;
-  if (diff < day) return `hace ${Math.round(diff / 3600000)} h`;
-  if (diff < day * 2) return 'ayer';
-  if (diff < day * 30) return `hace ${Math.round(diff / day)} días`;
+  if (diff < 60000) return message('common_just_now');
+  if (diff < 3600000) return message('common_min_ago', { v1: Math.round(diff / 60000) });
+  if (diff < day) return message('common_h_ago', { v1: Math.round(diff / 3600000) });
+  if (diff < day * 2) return message('common_yesterday');
+  if (diff < day * 30) return message('common_days_ago', { v1: Math.round(diff / day) });
   return fmtDate(iso);
 }
 
@@ -258,7 +269,7 @@ export function rgbToHex(r: number, g: number, b: number) {
   return `#${[r, g, b].map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** Mezcla un color con blanco (amt>0) o negro (amt<0). */
+/** Mix with white for positive amounts or black for negative amounts. */
 export function shade(hex: string, amt: number) {
   const [r, g, b] = hexToRgb(hex);
   const t = amt < 0 ? 0 : 255;
@@ -281,7 +292,7 @@ export const normHex = (h: string) => {
   return `#${x.toLowerCase()}`;
 };
 
-/** Generador pseudoaleatorio determinista (para glitter estable por rollo). */
+/** Use a deterministic generator for consistent glitter per spool. */
 export function seeded(seedStr: string) {
   let h = 2166136261;
   for (let i = 0; i < seedStr.length; i++) {
@@ -303,7 +314,7 @@ export function costPerGram(r: Roll) {
   return totalCost / r.initialWeight;
 }
 
-/** Normaliza/valida un rollo (import, formularios). Lanza Error con mensaje legible. */
+/** Normalize and validate imported or form-entered spools, with readable errors. */
 export function sanitizeRoll(raw: Partial<Roll>, fallbackId = uid()): Roll {
   const n = (v: unknown, d = 0) => {
     const x = typeof v === 'string' ? parseFloat(v.replace(',', '.')) : Number(v);
@@ -318,12 +329,12 @@ export function sanitizeRoll(raw: Partial<Roll>, fallbackId = uid()): Roll {
     : 'in_use';
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : fallbackId,
-    brand: String(raw.brand ?? '').trim() || 'Sin marca',
+    brand: String(raw.brand ?? '').trim() || message('unnamedBrand'),
     material: (raw.material as Roll['material']) || 'PLA',
     finish: (['matte', 'glossy', 'translucent', 'silk', 'glitter'] as const).includes(raw.finish as Finish)
       ? (raw.finish as Finish)
       : 'glossy',
-    colorName: String(raw.colorName ?? '').trim() || 'Sin nombre',
+    colorName: String(raw.colorName ?? '').trim() || message('unnamedColor'),
     colorHex: hex,
     diameter: n(raw.diameter, 1.75) >= 2.5 ? 2.85 : 1.75,
     initialWeight,
@@ -346,7 +357,7 @@ export function sanitizeRoll(raw: Partial<Roll>, fallbackId = uid()): Roll {
   };
 }
 
-/** Temperaturas típicas por material para autocompletar el formulario. */
+/** Typical material temperatures for form defaults. */
 export const MATERIAL_DEFAULTS: Record<string, { nozzle: [number, number]; bed: [number, number] }> = {
   PLA: { nozzle: [195, 220], bed: [50, 65] },
   'PLA+': { nozzle: [205, 230], bed: [55, 65] },

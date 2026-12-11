@@ -1,3 +1,5 @@
+import { message } from '../../shared/messages';
+import { jobDisplayName } from '../../lib/jobDisplayName';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -74,7 +76,7 @@ export function DetectedJobModal({ job, onClose }: DetectedJobModalProps) {
               <Printer size={18} />
             </div>
             <div>
-              <h3 className="font-display font-bold text-sm text-text">{job.jobName}</h3>
+              <h3 className="font-display font-bold text-sm text-text">{jobDisplayName(job)}</h3>
               <p className="text-xs text-muted font-mono">{job.filename}</p>
             </div>
           </div>
@@ -88,7 +90,7 @@ export function DetectedJobModal({ job, onClose }: DetectedJobModalProps) {
           <span>•</span>
           <span>{formatPrintTime(job.printTimeSeconds)}</span>
           <span>•</span>
-          <span>{job.filaments.length} filamento(s)</span>
+          <span>{message('filamentsUsed', { count: job.filaments.length })}</span>
         </div>
 
         <div className="space-y-2">
@@ -109,14 +111,14 @@ export function DetectedJobModal({ job, onClose }: DetectedJobModalProps) {
             onClick={handleDiscard}
             className="px-3 py-1.5 rounded-xl text-xs font-medium text-muted hover:text-danger cursor-pointer"
           >
-            Descartar
+            {message('discardJob')}
           </button>
           <button
             type="button"
             onClick={handleApplyNow}
             className="px-4 py-1.5 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong text-xs font-bold transition-all cursor-pointer"
           >
-            Registrar como impreso
+            {message('recordJob')}
           </button>
         </div>
       </motion.div>

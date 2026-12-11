@@ -1,3 +1,5 @@
+import { jobDisplayName } from '../src/lib/jobDisplayName';
+import { message, bindLanguage, installLanguagePack } from '../src/shared/messages';
 import {
   app,
   BrowserWindow,
@@ -40,16 +42,19 @@ let closeToTray = false;
 let quitting = false;
 let db: FilotecaDb;
 let cachedSettings: Partial<Settings> = {};
+bindLanguage(() => cachedSettings.language || 'es');
 function refreshSettingsCache() {
+  const previousLanguage = cachedSettings.language;
   cachedSettings = db.getSettings();
+  if (cachedSettings.language !== previousLanguage) updateTrayMenu();
 }
 let tempScanTimer: NodeJS.Timeout | null = null;
 let initialTempScanScheduled = false;
 let companionCheckInFlight = false;
 
-// ---------------------------------------------------------------- recursos
+// Resources
 function resource(...p: string[]) {
-  // build/ se copia como extraResources en producción
+  // Production builds copy build/ into extraResources.
   return app.isPackaged
     ? path.join(process.resourcesPath, ...p)
     : path.join(__dirname, '..', '..', 'build', ...p);
@@ -61,7 +66,7 @@ function appIcon() {
   return nativeImage.createFromPath(fs.existsSync(ico) ? ico : png);
 }
 
-// ---------------------------------------------------------- estado ventana
+// Window state
 interface WinState {
   x?: number;
   y?: number;
@@ -75,7 +80,7 @@ function readWinState(): WinState {
   const def: WinState = { width: 1360, height: 860, maximized: false };
   try {
     const s = JSON.parse(fs.readFileSync(stateFile(), 'utf8')) as WinState;
-    // Asegura que la ventana caiga dentro de algún monitor visible.
+    // Keep the window on a visible monitor.
     if (s.x !== undefined && s.y !== undefined) {
       const visible = screen.getAllDisplays().some((d) => {
         const b = d.workArea;
@@ -99,11 +104,11 @@ function saveWinState() {
   try {
     fs.writeFileSync(stateFile(), JSON.stringify({ ...b, maximized }));
   } catch {
-    /* no crítico */
+    /* Noncritical */
   }
 }
 
-// ------------------------------------------------------------------ ventana
+// Window
 function overlayColors(dark: boolean) {
   return dark
     ? { color: '#00000000', symbolColor: '#c9ccd1', height: TITLEBAR_HEIGHT }
@@ -163,7 +168,7 @@ function createWindow() {
   });
   win.on('closed', () => (win = null));
 
-  // Enlaces externos → navegador del sistema; nunca navegar la ventana.
+  // Open external links in the system browser and keep the app window in place.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -188,31 +193,38 @@ function setTray(enabled: boolean, toTray: boolean) {
   const img = appIcon().resize({ width: 16, height: 16 });
   tray = new Tray(img);
   tray.setToolTip('Filoteca');
-  const show = () => {
-    if (!win) createWindow();
-    win?.show();
-    win?.focus();
-  };
+  tray.on('click', showTrayWindow);
+  updateTrayMenu();
+}
+
+function showTrayWindow() {
+  if (!win) createWindow();
+  win?.show();
+  win?.focus();
+}
+
+function updateTrayMenu() {
+  if (!tray) return;
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Abrir Filoteca', click: show },
+      { label: message('common_open_filoteca'), click: showTrayWindow },
       {
-        label: 'Nuevo rollo…',
+        label: message('common_new_spool'),
         click: () => {
-          show();
+          showTrayWindow();
           win?.webContents.send('menu-action', 'new-roll');
         },
       },
       {
-        label: 'Lista de compras',
+        label: message('common_shopping_list'),
         click: () => {
-          show();
+          showTrayWindow();
           win?.webContents.send('menu-action', 'view-shopping');
         },
       },
       { type: 'separator' },
       {
-        label: 'Salir',
+        label: message('common_exit'),
         click: () => {
           quitting = true;
           app.quit();
@@ -220,7 +232,6 @@ function setTray(enabled: boolean, toTray: boolean) {
       },
     ]),
   );
-  tray.on('click', show);
 }
 
 // ---------------------------------------------------------------------- IPC
@@ -290,8 +301,8 @@ function handleIncomingGcodeFile(fullPath: string) {
           win.webContents.send('gcode-imported', job);
           if (Notification.isSupported()) {
             new Notification({
-              title: 'Laminado detectado',
-              body: `${job.jobName} (${job.totalGrams} g) listo en Bandeja.`,
+              title: message('common_sliced_job_detected'),
+              body: message('common_g_ready_in_tray', { v1: jobDisplayName(job), v2: job.totalGrams }),
               icon: appIcon(),
             }).show();
           }
@@ -434,7 +445,7 @@ function checkSlicerRunning(targetExe: string): Promise<boolean> {
     const cleanExe = (targetExe || '').trim().replace(/^"|"$/g, '');
     const isDefault = !cleanExe || cleanExe.toLowerCase() === 'anycubicslicernext.exe';
 
-    // Si es el valor por defecto, comprobar Anycubic u OrcaSlicer indistintamente
+    // With the default setting, check for either Anycubic or OrcaSlicer.
     const targets = isDefault
       ? ['anycubicslicernext.exe', 'orca-slicer.exe', 'orcaslicer.exe', 'bambustudio.exe']
       : [cleanExe.toLowerCase()];
@@ -465,7 +476,7 @@ function startCompanionWatcher() {
       const isNowRunning = await checkSlicerRunning(targetExe);
 
       if (!slicerRunning && isNowRunning) {
-        // Slicer acaba de abrirse
+        // Slicer just opened.
         slicerRunning = true;
         companionSessionCount = 0;
 
@@ -482,7 +493,7 @@ function startCompanionWatcher() {
           }
         }
       } else if (slicerRunning && !isNowRunning) {
-        // Slicer acaba de cerrarse
+        // Slicer just closed.
         slicerRunning = false;
 
         const unreviewedCount = db.countUnreviewedGcodeJobs();
@@ -507,6 +518,22 @@ function startCompanionWatcher() {
       companionCheckInFlight = false;
     }
   }, 5000);
+}
+
+function registerLanguagePack() {
+  let pack: unknown = null;
+  try {
+    const file = path.join(app.getPath('userData'), 'translations.v1.json');
+    if (fs.existsSync(file)) {
+      if (fs.statSync(file).size > 1024 * 1024) throw new Error('Language pack exceeds 1 MiB');
+      const data: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(file)));
+      if (!installLanguagePack(data)) throw new Error('Invalid language pack');
+      pack = data;
+    }
+  } catch {
+    console.warn('[localization] Using bundled catalogs because the language pack could not be loaded.');
+  }
+  ipcMain.on('locales:startup', event => { event.returnValue = pack; });
 }
 
 function registerIpc() {
@@ -536,9 +563,9 @@ function registerIpc() {
   handle('backup:create', async () => {
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
     const r = await dialog.showSaveDialog(win!, {
-      title: 'Guardar copia de seguridad',
+      title: message('common_save_backup'),
       defaultPath: path.join(app.getPath('documents'), `filoteca-backup-${stamp}.db`),
-      filters: [{ name: 'Backup de Filoteca', extensions: ['db'] }],
+      filters: [{ name: message('nativeBackup'), extensions: ['db'] }],
     });
     if (r.canceled || !r.filePath) return null;
     db.backupTo(r.filePath);
@@ -547,9 +574,9 @@ function registerIpc() {
 
   handle('backup:restore', async () => {
     const r = await dialog.showOpenDialog(win!, {
-      title: 'Restaurar copia de seguridad',
+      title: message('common_restore_backup'),
       properties: ['openFile'],
-      filters: [{ name: 'Backup de Filoteca', extensions: ['db'] }],
+      filters: [{ name: message('nativeBackup'), extensions: ['db'] }],
     });
     if (r.canceled || !r.filePaths[0]) return false;
     db.restoreFrom(r.filePaths[0]);
@@ -573,7 +600,7 @@ function registerIpc() {
     if (r.canceled || !r.filePaths[0]) return null;
     const p = r.filePaths[0];
     const stat = fs.statSync(p);
-    if (stat.size > 25 * 1024 * 1024) throw new Error('El archivo es demasiado grande (máx. 25 MB).');
+    if (stat.size > 25 * 1024 * 1024) throw new Error(message('common_file_is_too_large_max_25_mb'));
     return { name: path.basename(p), content: fs.readFileSync(p, 'utf8') };
   });
 
@@ -581,8 +608,8 @@ function registerIpc() {
     try {
       const activeWin = win && !win.isDestroyed() ? win : undefined;
       const defaultFilters: FileFilter[] = [
-        { name: 'Archivos de laminador (.gcode, .3mf, .metadata)', extensions: ['gcode', '3mf', 'metadata'] },
-        { name: 'Todos los archivos', extensions: ['*'] },
+        { name: message('common_slicer_files_gcode_3mf_metadata'), extensions: ['gcode', '3mf', 'metadata'] },
+        { name: message('common_all_files'), extensions: ['*'] },
       ];
       const opts: Electron.OpenDialogOptions = {
         properties: ['openFile', 'multiSelections'],
@@ -681,7 +708,7 @@ function registerIpc() {
     try {
       win.setTitleBarOverlay(overlayColors(dark));
     } catch {
-      /* plataformas sin overlay */
+      /* Platforms without overlay support */
     }
   });
   ipcMain.on('win:setTray', (_e, enabled: boolean, toTray: boolean) => setTray(enabled, toTray));
@@ -706,7 +733,7 @@ if (!app.requestSingleInstanceLock()) {
     win.show();
     win.focus();
 
-    // Comprueba argumento CLI: --importar-gcode <ruta> o archivo .gcode/.3mf
+    // Check for --importar-gcode <path> or a .gcode/.3mf file argument.
     const idx = argv.indexOf('--importar-gcode');
     let target = '';
     if (idx !== -1 && argv[idx + 1]) {
@@ -726,6 +753,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(async () => {
+    registerLanguagePack();
     const MEDIA_MIME: Record<string, string> = {
       '.png': 'image/png',
       '.jpg': 'image/jpeg',
@@ -783,13 +811,13 @@ if (!app.requestSingleInstanceLock()) {
     try {
       await db.init();
     } catch (err) {
-      dialog.showErrorBox('Filoteca', `No se pudo abrir la base de datos:\n${(err as Error).message}`);
+      dialog.showErrorBox('Filoteca', message('openDbError', { reason: (err as Error).message }));
     }
     refreshSettingsCache();
     registerIpc();
     createWindow();
 
-    // Activa carpeta vigilada si está configurada
+    // Enable the configured watch folder.
     try {
       if (cachedSettings.watchedGcodeFolder) {
         setupWatchedFolder(cachedSettings.watchedGcodeFolder);
@@ -798,11 +826,11 @@ if (!app.requestSingleInstanceLock()) {
       /* ignore */
     }
 
-    // Iniciar watchers e ingestión automática (escaneo inicial diferido post ready-to-show)
+    // Start watching and importing. Defer the initial scan until after ready-to-show.
     startTempDirWatcher();
     startCompanionWatcher();
 
-    // Comprueba argumento CLI en el primer arranque
+    // Check command-line arguments on first launch.
     const idx = process.argv.indexOf('--importar-gcode');
     let initialTarget = '';
     if (idx !== -1 && process.argv[idx + 1]) {

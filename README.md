@@ -160,7 +160,7 @@ Configure theme, language, alert thresholds, restock lead times, and slicer comp
 
 ## 🌍 Multi-Language, Currency & Themes
 
-- **3 Languages Built-In** — English, Español 🇨🇴, and Português 🇧🇷.
+- **4 Languages Built-In** — English, Español 🇨🇴, Português 🇧🇷, and Italiano 🇮🇹. [Updating translations](docs/localization.md).
 - **Local Currency Support** — COP (\$), USD (\$), EUR (€), BRL (R\$), and more.
 - **Dark & Light Modes** — A polished maker aesthetic designed for your workshop.
 

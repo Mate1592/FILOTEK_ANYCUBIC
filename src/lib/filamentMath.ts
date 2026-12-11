@@ -1,3 +1,4 @@
+import { localizedValues } from '../shared/messages';
 import type { Language, Material } from '../shared/types';
 import { MATERIALS } from '../shared/types';
 
@@ -46,11 +47,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
     requiresEnclosure: false,
     requiresHardenedNozzle: false,
     hygroscopicLevel: 'low',
-    notes: {
-      es: 'Fácil de imprimir con ventilación de capa al 100%. Almacenar seco si supera varios meses.',
-      en: 'Easy to print with 100% part cooling. Store dry for long-term shelf life.',
-      pt: 'Fácil de imprimir com ventilação de camada a 100%. Armazenar seco em longos períodos.',
-    },
+    notes: localizedValues('materialNote_PLA'),
   },
   'PLA+': {
     material: 'PLA+',
@@ -62,11 +59,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
     requiresEnclosure: false,
     requiresHardenedNozzle: false,
     hygroscopicLevel: 'low',
-    notes: {
-      es: 'Mayor tenacidad que el PLA estándar. Mantener buena ventilación de capa para voladizos.',
-      en: 'Higher toughness than standard PLA. Keep strong part cooling for overhangs.',
-      pt: 'Maior tenacidade que o PLA padrão. Manter boa ventilação de camada para balanços.',
-    },
+    notes: localizedValues('materialNote_PLA_plus'),
   },
   PETG: {
     material: 'PETG',
@@ -78,11 +71,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
     requiresEnclosure: false,
     requiresHardenedNozzle: false,
     hygroscopicLevel: 'medium',
-    notes: {
-      es: 'Secar ante aparición de hilos o burbujas. Usar laca o lámina texturizada para evitar sobre-adhesión en PEI liso.',
-      en: 'Dry if stringing or popping occurs. Use a textured sheet or release agent on smooth PEI.',
-      pt: 'Secar se surgirem fios ou bolhas. Usar chapa texturizada ou desmoldante em PEI liso.',
-    },
+    notes: localizedValues('materialNote_PETG'),
   },
   ABS: {
     material: 'ABS',
@@ -94,11 +83,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
     requiresEnclosure: true,
     requiresHardenedNozzle: false,
     hygroscopicLevel: 'low',
-    notes: {
-      es: 'Requiere cámara cerrada, mínima ventilación de capa y extracción/ventilación del área de trabajo.',
-      en: 'Requires an enclosure, minimal part cooling, and proper room ventilation.',
-      pt: 'Requer câmara fechada, ventilação mínima na peça e boa ventilação do ambiente.',
-    },
+    notes: localizedValues('materialNote_ABS'),
   },
   ASA: {
     material: 'ASA',
@@ -110,11 +95,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
     requiresEnclosure: true,
     requiresHardenedNozzle: false,
     hygroscopicLevel: 'low',
-    notes: {
-      es: 'Resistente a rayos UV y exterior. Imprimir en cámara cerrada y ventilar el recinto.',
-      en: 'UV- and weather-resistant for outdoor parts. Print enclosed with workspace ventilation.',
-      pt: 'Resistente a UV e intempéries. Imprimir em câmara fechada com ventilação do local.',
-    },
+    notes: localizedValues('materialNote_ASA'),
   },
   TPU: {
     material: 'TPU',
@@ -126,11 +107,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
     requiresEnclosure: false,
     requiresHardenedNozzle: false,
     hygroscopicLevel: 'high',
-    notes: {
-      es: 'Muy higroscópico; imprimir lento (20–40 mm/s) preferiblemente con extrusor directo y pocas retracciones.',
-      en: 'Highly hygroscopic; print slowly (20–40 mm/s), ideally on direct-drive with low retraction.',
-      pt: 'Muito higroscópico; imprimir devagar (20–40 mm/s), de preferência em extrusora direta.',
-    },
+    notes: localizedValues('materialNote_TPU'),
   },
   Nylon: {
     material: 'Nylon',
@@ -142,11 +119,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
     requiresEnclosure: true,
     requiresHardenedNozzle: false,
     hygroscopicLevel: 'high',
-    notes: {
-      es: 'Absorbe humedad rápidamente; imprimir directamente desde caja seca y guardar con desecante.',
-      en: 'Absorbs moisture rapidly; print directly from a dry box and store with desiccant.',
-      pt: 'Absorve umidade rápido; imprimir direto de caixa seca e guardar com sílica gel.',
-    },
+    notes: localizedValues('materialNote_Nylon'),
   },
   PC: {
     material: 'PC',
@@ -158,11 +131,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
     requiresEnclosure: true,
     requiresHardenedNozzle: false,
     hygroscopicLevel: 'high',
-    notes: {
-      es: 'Requiere hotend totalmente metálico, cámara caliente y adherente específico para evitar warping.',
-      en: 'Needs an all-metal hotend, heated enclosure, and bed adhesive to prevent warping.',
-      pt: 'Exige hotend totalmente metálico, câmara aquecida e adesivo de mesa contra empenamento.',
-    },
+    notes: localizedValues('materialNote_PC'),
   },
   HIPS: {
     material: 'HIPS',
@@ -174,11 +143,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
     requiresEnclosure: true,
     requiresHardenedNozzle: false,
     hygroscopicLevel: 'low',
-    notes: {
-      es: 'Útil como soporte soluble en D-limoneno para ABS. Imprimir en cámara cerrada con ventilación.',
-      en: 'Commonly used as D-limonene-soluble support for ABS. Print enclosed with ventilation.',
-      pt: 'Útil como suporte solúvel em D-limoneno para ABS. Imprimir em câmara fechada e ventilada.',
-    },
+    notes: localizedValues('materialNote_HIPS'),
   },
   PVA: {
     material: 'PVA',
@@ -190,11 +155,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
     requiresEnclosure: false,
     requiresHardenedNozzle: false,
     hygroscopicLevel: 'high',
-    notes: {
-      es: 'Soporte soluble en agua; muy sensible a la humedad. Sellar inmediatamente tras imprimir.',
-      en: 'Water-soluble support material; extremely moisture-sensitive. Seal right after printing.',
-      pt: 'Suporte solúvel em água; muito sensível à umidade. Selar imediatamente após o uso.',
-    },
+    notes: localizedValues('materialNote_PVA'),
   },
   'PLA-CF': {
     material: 'PLA-CF',
@@ -206,11 +167,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
     requiresEnclosure: false,
     requiresHardenedNozzle: true,
     hygroscopicLevel: 'medium',
-    notes: {
-      es: 'Abrasivo: usar boquilla de acero endurecido (>= 0.4 mm) para evitar desgaste y atascos.',
-      en: 'Abrasive: use a hardened steel nozzle (>= 0.4 mm) to prevent wear and clogs.',
-      pt: 'Abrasivo: usar bico de aço temperado (>= 0,4 mm) para evitar desgaste e entupimentos.',
-    },
+    notes: localizedValues('materialNote_PLA_CF'),
   },
   Otro: {
     material: 'Otro',
@@ -222,11 +179,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
     requiresEnclosure: false,
     requiresHardenedNozzle: false,
     hygroscopicLevel: 'low',
-    notes: {
-      es: 'Valores de referencia genéricos. Revisar la ficha técnica del fabricante antes de secar o laminar.',
-      en: 'Generic baseline values. Check the manufacturer datasheet before drying or slicing.',
-      pt: 'Valores de referência genéricos. Consulte a ficha técnica do fabricante antes de secar ou fatiar.',
-    },
+    notes: localizedValues('materialNote_Otro'),
   },
 };
 
@@ -237,11 +190,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
     spoolType: 'reusable',
     tareGrams: 250,
     capacityGrams: 1000,
-    label: {
-      es: 'Bambu Lab Reutilizable (~250 g)',
-      en: 'Bambu Lab Reusable (~250 g)',
-      pt: 'Bambu Lab Reutilizável (~250 g)',
-    },
+    label: localizedValues('tareLabel_bambu_reusable'),
   },
   {
     id: 'anycubic-plastic',
@@ -249,11 +198,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
     spoolType: 'plastic',
     tareGrams: 220,
     capacityGrams: 1000,
-    label: {
-      es: 'Anycubic Plástico (~220 g)',
-      en: 'Anycubic Plastic (~220 g)',
-      pt: 'Anycubic Plástico (~220 g)',
-    },
+    label: localizedValues('tareLabel_anycubic_plastic'),
   },
   {
     id: 'anycubic-cardboard',
@@ -261,11 +206,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
     spoolType: 'cardboard',
     tareGrams: 140,
     capacityGrams: 1000,
-    label: {
-      es: 'Anycubic Cartón (~140 g)',
-      en: 'Anycubic Cardboard (~140 g)',
-      pt: 'Anycubic Papelão (~140 g)',
-    },
+    label: localizedValues('tareLabel_anycubic_cardboard'),
   },
   {
     id: 'sunlu-plastic',
@@ -273,11 +214,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
     spoolType: 'plastic',
     tareGrams: 200,
     capacityGrams: 1000,
-    label: {
-      es: 'SUNLU Plástico (~200 g)',
-      en: 'SUNLU Plastic (~200 g)',
-      pt: 'SUNLU Plástico (~200 g)',
-    },
+    label: localizedValues('tareLabel_sunlu_plastic'),
   },
   {
     id: 'esun-plastic',
@@ -285,11 +222,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
     spoolType: 'plastic',
     tareGrams: 230,
     capacityGrams: 1000,
-    label: {
-      es: 'eSUN Plástico (~230 g)',
-      en: 'eSUN Plastic (~230 g)',
-      pt: 'eSUN Plástico (~230 g)',
-    },
+    label: localizedValues('tareLabel_esun_plastic'),
   },
   {
     id: 'esun-cardboard',
@@ -297,11 +230,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
     spoolType: 'cardboard',
     tareGrams: 150,
     capacityGrams: 1000,
-    label: {
-      es: 'eSUN Cartón (~150 g)',
-      en: 'eSUN Cardboard (~150 g)',
-      pt: 'eSUN Papelão (~150 g)',
-    },
+    label: localizedValues('tareLabel_esun_cardboard'),
   },
   {
     id: 'prusament',
@@ -309,11 +238,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
     spoolType: 'plastic',
     tareGrams: 201,
     capacityGrams: 1000,
-    label: {
-      es: 'Prusament (~201 g)',
-      en: 'Prusament (~201 g)',
-      pt: 'Prusament (~201 g)',
-    },
+    label: localizedValues('tareLabel_prusament'),
   },
   {
     id: 'polymaker-cardboard',
@@ -321,11 +246,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
     spoolType: 'cardboard',
     tareGrams: 140,
     capacityGrams: 1000,
-    label: {
-      es: 'Polymaker Cartón (~140 g)',
-      en: 'Polymaker Cardboard (~140 g)',
-      pt: 'Polymaker Papelão (~140 g)',
-    },
+    label: localizedValues('tareLabel_polymaker_cardboard'),
   },
   {
     id: 'elegoo-cardboard',
@@ -333,11 +254,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
     spoolType: 'cardboard',
     tareGrams: 165,
     capacityGrams: 1000,
-    label: {
-      es: 'Elegoo Cartón (~165 g)',
-      en: 'Elegoo Cardboard (~165 g)',
-      pt: 'Elegoo Papelão (~165 g)',
-    },
+    label: localizedValues('tareLabel_elegoo_cardboard'),
   },
   {
     id: 'generic-plastic-1kg',
@@ -345,11 +262,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
     spoolType: 'plastic',
     tareGrams: 220,
     capacityGrams: 1000,
-    label: {
-      es: 'Genérico 1 kg Plástico (~220 g)',
-      en: 'Generic 1 kg Plastic (~220 g)',
-      pt: 'Genérico 1 kg Plástico (~220 g)',
-    },
+    label: localizedValues('tareLabel_generic_plastic_1kg'),
   },
   {
     id: 'generic-cardboard-1kg',
@@ -357,11 +270,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
     spoolType: 'cardboard',
     tareGrams: 150,
     capacityGrams: 1000,
-    label: {
-      es: 'Genérico 1 kg Cartón (~150 g)',
-      en: 'Generic 1 kg Cardboard (~150 g)',
-      pt: 'Genérico 1 kg Papelão (~150 g)',
-    },
+    label: localizedValues('tareLabel_generic_cardboard_1kg'),
   },
 ];
 

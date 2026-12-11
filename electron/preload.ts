@@ -103,4 +103,7 @@ const api: FilotecaApi = {
   },
 };
 
+// The main process has already read and validated the file before creating the window.
+const pack: unknown = ipcRenderer.sendSync('locales:startup');
+if (pack) contextBridge.exposeInMainWorld('filotecaLanguagePack', pack);
 contextBridge.exposeInMainWorld('filoteca', api);

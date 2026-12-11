@@ -1,3 +1,4 @@
+import { message } from '../../shared/messages';
 import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from 'motion/react';
 import React, { memo, useCallback, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -90,7 +91,7 @@ function MotionCardShell({
     (e: React.MouseEvent<HTMLDivElement>) => {
       if (reduce) return;
       const now = performance.now();
-      // Throttle mousemove a ~30 fps (~33ms) para no saturar CPU con ratones de alto polling (500Hz/1000Hz)
+      // Limit mousemove to about 30 fps (33 ms) for high-polling-rate mice.
       if (now - lastMoveRef.current < 33) return;
       lastMoveRef.current = now;
 
@@ -153,6 +154,7 @@ export const SpoolCard = memo(function SpoolCard({
   isBackedUp = false,
   lightweight = false,
 }: SpoolCardProps) {
+  useStore((s) => s.settings.language);
   const select = useStore((s) => s.select);
   const openEditor = useStore((s) => s.openEditor);
   const duplicate = useStore((s) => s.duplicate);
@@ -232,7 +234,7 @@ export const SpoolCard = memo(function SpoolCard({
     [roll.id, select],
   );
 
-  const ariaLabel = `Bobina ${roll.colorName} de ${roll.brand} ${roll.material}, ${fmtG(roll.remainingWeight)} restantes`;
+  const ariaLabel = message('index_spool_by_remaining', { v1: roll.colorName, v2: roll.brand, v3: roll.material, v4: fmtG(roll.remainingWeight) });
   const shellClassName = `group relative rounded-2xl bg-surface-1 border border-line p-4 transition-all duration-300 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent-text flex flex-col justify-between select-none ${
     isHovered ? 'shadow-lg border-line-strong -translate-y-1' : 'shadow-sm cv-auto'
   }`;
@@ -279,15 +281,15 @@ export const SpoolCard = memo(function SpoolCard({
           {backedUp ? (
             <span
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-2 text-muted border border-line whitespace-nowrap"
-              title={`Rollo por terminar (${roll.remainingWeight}g restantes), pero respaldado por otro carrete de ${roll.material} ${roll.colorName} en inventario.`}
+              title={message('index_spool_running_low_g_remaining_backed_up', { v1: roll.remainingWeight, v2: roll.material, v3: roll.colorName })}
             >
               <CheckCircle2 size={11} className="text-ok shrink-0" />
-              <span>{Math.round(pct)}% · Respaldado</span>
+              <span>{Math.round(pct)}{message('index_backed_up')}</span>
             </span>
           ) : level === 'critical' ? (
             <span
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-crit-soft text-crit-text border border-crit/40 shadow-xs whitespace-nowrap"
-              title="Stock crítico (<10%)"
+              title={message('index_critical_stock_10')}
             >
               <Flame size={12} className="shrink-0" />
               <span>{Math.round(pct)}%</span>
@@ -295,15 +297,13 @@ export const SpoolCard = memo(function SpoolCard({
           ) : level === 'low' ? (
             <span
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-warn-soft text-warn-text border border-warn/20 whitespace-nowrap"
-              title="Stock bajo (<20%)"
+              title={message('index_low_stock_20')}
             >
               <AlertTriangle size={12} className="shrink-0" />
               <span>{Math.round(pct)}%</span>
             </span>
           ) : level === 'empty' ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-3 text-faint whitespace-nowrap">
-              Agotado
-            </span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-3 text-faint whitespace-nowrap">{message('index_empty')}</span>
           ) : (
             <span
               className="w-2.5 h-2.5 rounded-full border border-line shadow-xs shrink-0"
@@ -322,7 +322,7 @@ export const SpoolCard = memo(function SpoolCard({
                 setShowMenu(!showMenu);
               }}
               className="p-1 rounded-md text-faint hover:text-text hover:bg-surface-2 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
-              aria-label="Opciones rápidas"
+              aria-label={message('index_quick_actions')}
             >
               <MoreVertical size={15} />
             </button>
@@ -349,7 +349,7 @@ export const SpoolCard = memo(function SpoolCard({
                     className="w-full flex items-center gap-2 px-3 py-1.5 text-text hover:bg-surface-2 transition-colors text-left cursor-pointer"
                   >
                     <Edit2 size={13} className="text-muted" />
-                    <span>Editar</span>
+                    <span>{message('index_edit')}</span>
                   </button>
                   <button
                     type="button"
@@ -360,7 +360,7 @@ export const SpoolCard = memo(function SpoolCard({
                     className="w-full flex items-center gap-2 px-3 py-1.5 text-text hover:bg-surface-2 transition-colors text-left cursor-pointer"
                   >
                     <Copy size={13} className="text-muted" />
-                    <span>Duplicar rollo</span>
+                    <span>{message('index_duplicate_spool')}</span>
                   </button>
                   <button
                     type="button"
@@ -371,7 +371,7 @@ export const SpoolCard = memo(function SpoolCard({
                     className="w-full flex items-center gap-2 px-3 py-1.5 text-text hover:bg-surface-2 transition-colors text-left cursor-pointer"
                   >
                     <Check size={13} className="text-muted" />
-                    <span>Marcar agotado</span>
+                    <span>{message('index_mark_as_empty')}</span>
                   </button>
                   <div className="my-1 border-t border-line" />
                   <button
@@ -383,7 +383,7 @@ export const SpoolCard = memo(function SpoolCard({
                     className="w-full flex items-center gap-2 px-3 py-1.5 text-crit-text hover:bg-crit-soft transition-colors text-left cursor-pointer"
                   >
                     <Trash2 size={13} />
-                    <span>Eliminar</span>
+                    <span>{message('index_delete')}</span>
                   </button>
                 </div>,
                 document.body,
@@ -414,7 +414,7 @@ export const SpoolCard = memo(function SpoolCard({
           className={`absolute bottom-0 right-1 flex items-center justify-center rounded-full bg-surface-1 p-1 border border-line-strong shadow-md transition-transform duration-300 ${
             isHovered ? 'scale-110 shadow-lg' : ''
           }`}
-          title={`${Math.round(pct)}% restante (${fmtG(roll.remainingWeight)})`}
+          title={message('index_remaining_163', { v1: Math.round(pct), v2: fmtG(roll.remainingWeight) })}
         >
           <div className="relative w-12 h-12 flex items-center justify-center">
             <GaugeRing
@@ -442,9 +442,9 @@ export const SpoolCard = memo(function SpoolCard({
         />
 
         <div className="flex items-center justify-between text-xs text-muted pt-1 border-t border-line/60">
-          <div className="flex items-center gap-1 truncate max-w-[130px]" title={roll.location || 'Sin ubicación'}>
+          <div className="flex items-center gap-1 truncate max-w-[130px]" title={roll.location || message('index_no_location')}>
             <MapPin size={12} className="text-faint shrink-0" />
-            <span className="truncate text-[11px]">{roll.location || 'Sin ubicación'}</span>
+            <span className="truncate text-[11px]">{roll.location || message('index_no_location')}</span>
           </div>
 
           <div className="font-mono text-[11px] font-medium text-text">
@@ -456,25 +456,25 @@ export const SpoolCard = memo(function SpoolCard({
         <div className="grid grid-cols-4 gap-1 pt-1" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
-            onClick={() => logUse(roll.id, 10, 'Print rápido')}
+            onClick={() => logUse(roll.id, 10, message('usageQuick'))}
             className="px-1.5 py-1 rounded-lg bg-surface-2 hover:bg-surface-3 text-[10.5px] font-mono text-muted hover:text-text border border-line transition-all active:scale-95 text-center"
-            title="Descontar 10g"
+            title={message('index_deduct_10g')}
           >
             -10g
           </button>
           <button
             type="button"
-            onClick={() => logUse(roll.id, 25, 'Impresión estándar')}
+            onClick={() => logUse(roll.id, 25, message('usageStandard'))}
             className="px-1.5 py-1 rounded-lg bg-surface-2 hover:bg-surface-3 text-[10.5px] font-mono text-muted hover:text-text border border-line transition-all active:scale-95 text-center"
-            title="Descontar 25g"
+            title={message('index_deduct_25g')}
           >
             -25g
           </button>
           <button
             type="button"
-            onClick={() => logUse(roll.id, 50, 'Pieza mediana')}
+            onClick={() => logUse(roll.id, 50, message('usageMedium'))}
             className="px-1.5 py-1 rounded-lg bg-surface-2 hover:bg-surface-3 text-[10.5px] font-mono text-muted hover:text-text border border-line transition-all active:scale-95 text-center"
-            title="Descontar 50g"
+            title={message('index_deduct_50g')}
           >
             -50g
           </button>
@@ -482,10 +482,10 @@ export const SpoolCard = memo(function SpoolCard({
             type="button"
             onClick={() => onQuickUse(roll)}
             className="px-1.5 py-1 rounded-lg bg-accent/15 hover:bg-accent/25 text-accent-text text-[10.5px] font-medium border border-accent/20 transition-all active:scale-95 text-center flex items-center justify-center gap-0.5"
-            title="Descontar cantidad personalizada"
+            title={message('index_deduct_custom_amount')}
           >
             <Minus size={11} />
-            <span>Otro</span>
+            <span>{message('SettingsView_other')}</span>
           </button>
         </div>
       </div>

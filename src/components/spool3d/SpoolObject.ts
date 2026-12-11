@@ -35,30 +35,30 @@ export class SpoolObject extends THREE.Group {
     const flangeGeom = pool.getFlangeGeometry();
     const plasticMat = pool.getPlasticMaterial();
 
-    // Disco frontal
+    // Front flange
     this.frontFlange = new THREE.Mesh(flangeGeom, plasticMat);
     this.frontFlange.position.z = WIDTH / 2 + FLANGE_THICKNESS / 2;
     this.spoolCenter.add(this.frontFlange);
 
-    // Disco trasero
+    // Rear flange
     this.backFlange = new THREE.Mesh(flangeGeom, plasticMat);
     this.backFlange.position.z = -(WIDTH / 2 + FLANGE_THICKNESS / 2);
     this.spoolCenter.add(this.backFlange);
 
-    // Núcleo cilíndrico de cartón
+    // Cylindrical cardboard core
     const coreGeom = pool.getCoreGeometry();
     const coreMat = pool.getCoreMaterial();
     this.coreMesh = new THREE.Mesh(coreGeom, coreMat);
     this.spoolCenter.add(this.coreMesh);
 
-    // Sombra de contacto en el plano inferior
+    // Contact shadow on the floor
     const shadowGeom = pool.getContactShadowGeometry();
     const shadowMat = pool.getShadowMaterial();
     this.shadowMesh = new THREE.Mesh(shadowGeom, shadowMat);
     this.shadowMesh.position.y = -R_MAX - 0.04;
     this.add(this.shadowMesh);
 
-    // Aplicar ángulo de reposo de tres cuartos
+    // Set the three-quarter resting angle.
     this.spoolCenter.rotation.x = this.baseRotX;
     this.spoolCenter.rotation.y = this.baseRotY;
   }
@@ -77,7 +77,7 @@ export class SpoolObject extends THREE.Group {
     const f = Math.max(0, Math.min(1, fraction));
     const normColor = normalizeColorHex(colorHex);
 
-    // Cuantización del radio exterior en pasos de 0.01 (~54 geometrías máx.)
+    // Quantize outer radius in 0.01 increments (about 54 geometries).
     const rRaw = Math.sqrt(R_CORE * R_CORE + f * (R_MAX * 0.95 * R_MAX * 0.95 - R_CORE * R_CORE));
     const rClamped = Math.max(rRaw, R_CORE + 0.015);
     const rKey = f > 0.005 && level !== 'empty' ? Math.round(rClamped * 100) : 0;
@@ -113,7 +113,7 @@ export class SpoolObject extends THREE.Group {
       }
     }
 
-    // Anillo estático indicador de bajo stock / crítico (sin pulso continuo en WebGL)
+    // Static low-stock ring without a continuous WebGL pulse.
     if (level !== this.currentLevel) {
       this.currentLevel = level;
       if (level === 'low' || level === 'critical') {
@@ -131,11 +131,11 @@ export class SpoolObject extends THREE.Group {
       }
     }
 
-    // Orientación: ángulo de reposo de tres cuartos + tilt de cursor
+    // Combine resting angle with pointer tilt.
     this.spoolCenter.rotation.x = this.baseRotX + tiltX;
     this.spoolCenter.rotation.y = this.baseRotY + tiltY;
 
-    // Giro sobre el eje axial (Z)
+    // Rotate around the Z axis.
     this.frontFlange.rotation.z = spinAngle;
     this.backFlange.rotation.z = spinAngle;
     this.coreMesh.rotation.z = spinAngle;
@@ -145,7 +145,7 @@ export class SpoolObject extends THREE.Group {
   }
 
   public dispose() {
-    // Los recursos compartidos pertenecen al SpoolResourcePool y NO se destruyen por instancia.
+    // SpoolResourcePool owns shared resources; individual spools must not dispose them.
     if (this.filamentMesh) {
       this.spoolCenter.remove(this.filamentMesh);
       this.filamentMesh = null;

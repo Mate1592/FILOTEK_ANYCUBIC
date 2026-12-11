@@ -1,3 +1,4 @@
+import { message } from '../shared/messages';
 import type { DbSnapshot, FilotecaApi, Result } from '../shared/types';
 
 declare global {
@@ -6,10 +7,7 @@ declare global {
   }
 }
 
-/**
- * Fallback para ejecutar el renderer en un navegador (vite dev sin Electron):
- * guarda todo en localStorage. La app real usa SQLite vía preload.
- */
+/** Browser development fallback stores data in localStorage. Electron uses SQLite through the preload API. */
 function browserApi(): FilotecaApi {
   const KEY = 'filoteca:browser-db';
   const read = (): DbSnapshot => {
@@ -86,7 +84,7 @@ function browserApi(): FilotecaApi {
         download(localStorage.getItem(KEY) || '{}', 'filoteca-backup.json');
         return ok('descarga');
       },
-      restore: () => Promise.resolve({ ok: false, error: 'Restaurar solo está disponible en la app de escritorio.' }),
+      restore: () => Promise.resolve({ ok: false, error: message('index_restore_is_available_only_in_the_desktop') }),
     },
     file: {
       save: (c, n) => {

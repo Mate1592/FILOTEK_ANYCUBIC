@@ -1,3 +1,4 @@
+import { message } from '../../shared/messages';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -31,14 +32,12 @@ export function PendingJobsDrawer() {
         </div>
         <div>
           <span className="font-display font-bold text-xs text-text flex items-center gap-1.5">
-            <span>Bandeja de laminados</span>
+            <span>{message('InboxView_slicer_tray')}</span>
             <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-accent text-accent-ink">
-              {unreviewedJobs.length} {unreviewedJobs.length === 1 ? 'pendiente' : 'pendientes'}
+              {unreviewedJobs.length} {unreviewedJobs.length === 1 ? message('InboxView_pending') : message('InboxView_pending_7')}
             </span>
           </span>
-          <p className="text-[11px] text-muted">
-            Laminados listos para revisar y registrar consumo.
-          </p>
+          <p className="text-[11px] text-muted">{message('index_sliced_jobs_ready_to_review_and_log')}</p>
         </div>
       </div>
 
@@ -47,7 +46,7 @@ export function PendingJobsDrawer() {
         onClick={() => setView('inbox')}
         className="px-3 py-1.5 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer shrink-0 self-end sm:self-auto"
       >
-        <span>Revisar en Bandeja</span>
+        <span>{message('index_review_in_tray')}</span>
         <ArrowRight size={13} />
       </button>
     </div>

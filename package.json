@@ -16,6 +16,7 @@
     "start": "electron .",
     "dist": "npm run build && electron-builder --win --x64 --publish never",
     "dist:portable": "npm run build && electron-builder --win portable --x64 --publish never",
+    "test:localization": "node --import ./scripts/localization-test-loader.mjs scripts/test-localization.mjs",
     "test:gcode": "npx tsx scripts/test-gcode-advanced.mjs",
     "test:tools": "npx tsx scripts/test-workshop-tools.mjs",
     "test:e2e": "node e2e/run.mjs",
@@ -33,7 +34,8 @@
       "es",
       "en-US",
       "pt-BR",
-      "pt-PT"
+      "pt-PT",
+      "it"
     ],
     "files": [
       "dist/**/*",

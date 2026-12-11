@@ -1,3 +1,4 @@
+import { message } from '../../shared/messages';
 import { motion, AnimatePresence, LayoutGroup } from 'motion/react';
 import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -106,7 +107,7 @@ export function ShelfView() {
           return false;
         }
 
-        // Low stock only (excluye rollos suplidos por otro carrete en inventario)
+        // Exclude low-stock spools covered by another spool in inventory.
         if (lowOnly) {
           const lvl = stockLevel(roll, settings);
           if (lvl !== 'low' && lvl !== 'critical' && lvl !== 'empty') return false;
@@ -312,7 +313,7 @@ export function ShelfView() {
             }`}
           >
             <AlertTriangle size={13} className={filters.lowOnly ? 'text-warn' : 'text-faint'} />
-            <span>Bajo stock</span>
+            <span>{message('index_low_stock')}</span>
             {lowStockCount > 0 && (
               <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-warn text-surface-1 font-mono font-bold">
                 {lowStockCount}
@@ -331,7 +332,7 @@ export function ShelfView() {
             }`}
           >
             <SlidersHorizontal size={13} />
-            <span>Filtros {hasActiveFilters ? '•' : ''}</span>
+            <span>{message('index_filters')}{hasActiveFilters ? '•' : ''}</span>
           </button>
 
           {hasActiveFilters && (
@@ -341,7 +342,7 @@ export function ShelfView() {
               className="px-2.5 py-1.5 rounded-xl text-xs text-faint hover:text-text transition-colors flex items-center gap-1"
             >
               <RotateCcw size={12} />
-              <span>Restablecer</span>
+              <span>{message('index_reset')}</span>
             </button>
           )}
         </div>
@@ -349,17 +350,16 @@ export function ShelfView() {
         {/* Sort selector + Results count */}
         <div className="flex items-center gap-3">
           <span className="text-xs font-mono text-faint">
-            {filteredRolls.length} de {rolls.length} rollos
-          </span>
+            {filteredRolls.length}{message('InboxView_of')}{rolls.length}{message('index_spools')}</span>
 
           <div className="flex items-center gap-1 bg-surface-2 p-1 rounded-xl border border-line">
-            <span className="text-[11px] text-faint px-1.5 font-medium">Ordenar:</span>
+            <span className="text-[11px] text-faint px-1.5 font-medium">{message('index_sort_by')}</span>
             {(
               [
-                ['remaining', 'Restante'],
-                ['name', 'Nombre'],
-                ['price', 'Precio'],
-                ['date', 'Fecha'],
+                ['remaining', message('remaining')],
+                ['name', message('index_name')],
+                ['price', message('index_price')],
+                ['date', message('index_date')],
               ] as [SortKey, string][]
             ).map(([key, label]) => (
               <button
@@ -389,9 +389,7 @@ export function ShelfView() {
         >
           {/* Materials */}
           <div>
-            <span className="text-[11px] font-mono text-muted uppercase tracking-wider block mb-1.5">
-              Material:
-            </span>
+            <span className="text-[11px] font-mono text-muted uppercase tracking-wider block mb-1.5">{message('index_material')}</span>
             <div className="flex flex-wrap gap-1.5">
               {availableMaterials.map((m) => (
                 <button
@@ -413,9 +411,7 @@ export function ShelfView() {
           {/* Brands */}
           {availableBrands.length > 1 && (
             <div>
-              <span className="text-[11px] font-mono text-muted uppercase tracking-wider block mb-1.5">
-                Marca:
-              </span>
+              <span className="text-[11px] font-mono text-muted uppercase tracking-wider block mb-1.5">{message('index_brand')}</span>
               <div className="flex flex-wrap gap-1.5">
                 {availableBrands.map((b) => (
                   <button
@@ -448,13 +444,13 @@ export function ShelfView() {
             <div>
               <h3 className="font-display font-bold text-lg text-text">
                 {hasActiveFilters
-                  ? 'No hay bobinas con estos filtros'
-                  : 'Tu estantería está completamente vacía'}
+                  ? message('index_no_spools_match_these_filters')
+                  : message('index_your_shelf_is_completely_empty')}
               </h3>
               <p className="text-xs text-muted mt-1 leading-relaxed">
                 {hasActiveFilters
-                  ? 'Prueba a limpiar la búsqueda o relajar los filtros de material y marca.'
-                  : '¿Compraste rollos nuevos o quieres cargar el set de ejemplo para ver cómo se comportan las bobinas y gráficos?'}
+                  ? message('index_try_clearing_the_search_or_relaxing_the')
+                  : message('index_bought_new_spools_or_want_to_load')}
               </p>
             </div>
 
@@ -464,25 +460,19 @@ export function ShelfView() {
                   type="button"
                   onClick={resetFilters}
                   className="px-4 py-2 rounded-xl text-xs font-semibold bg-accent text-accent-ink hover:bg-accent-strong transition-all shadow-sm"
-                >
-                  Limpiar filtros
-                </button>
+                >{message('index_clear_filters')}</button>
               ) : (
                 <>
                   <button
                     type="button"
                     onClick={() => openEditor({ mode: 'new' })}
                     className="px-4 py-2 rounded-xl text-xs font-semibold bg-accent text-accent-ink hover:bg-accent-strong transition-all shadow-sm"
-                  >
-                    + Añadir mi primer rollo
-                  </button>
+                  >{message('index_add_my_first_spool')}</button>
                   <button
                     type="button"
                     onClick={() => loadSeed()}
                     className="px-4 py-2 rounded-xl text-xs font-medium bg-surface-2 text-text hover:bg-surface-3 border border-line transition-all"
-                  >
-                    Cargar 15 rollos de ejemplo
-                  </button>
+                  >{message('index_load_15_sample_spools')}</button>
                 </>
               )}
             </div>

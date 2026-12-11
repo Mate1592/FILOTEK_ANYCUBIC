@@ -4,6 +4,7 @@ import { useStore } from '../../store/useStore';
 import { useI18n } from '../../lib/i18n';
 import { api } from '../../lib/api';
 import { parseGcodeText } from '../../lib/gcodeParser';
+import { jobDisplayName, slicerBrand } from '../../lib/jobDisplayName';
 import { costPerGram, uid } from '../../lib/roll';
 import { DEFAULT_WORKSHOP_PREFS, type GcodeJob } from '../../shared/types';
 import {
@@ -77,7 +78,7 @@ export function ToolsView() {
                     rowId: uid(),
                     mode: 'manual',
                     rollId: '',
-                    name: `${slot.materialName || 'PLA'}${slot.brand ? ` (${slot.brand})` : ''}`,
+                    name: `${slot.materialName || 'PLA'}${slot.brand ? ` (${slicerBrand(slot.brand)})` : ''}`,
                     colorHex: slot.colorHex || '#888888',
                     grams: Math.max(0, Number(slot.grams.toFixed(1))),
                     wasteGrams: 0,
@@ -91,7 +92,7 @@ export function ToolsView() {
 
           setQuoteState((prev) => ({
             ...prev,
-            jobName: job.jobName || job.filename || prev.jobName,
+            jobName: jobDisplayName(job) || job.filename || prev.jobName,
             hours: hrs,
             minutes: mins,
             spools: rows,

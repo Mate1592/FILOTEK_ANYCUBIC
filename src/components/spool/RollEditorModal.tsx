@@ -1,3 +1,4 @@
+import { message, displayLocale } from '../../shared/messages';
 import { motion, AnimatePresence } from 'motion/react';
 import React, { useState, useEffect } from 'react';
 import { X, Check, Sparkles, RefreshCw } from 'lucide-react';
@@ -44,18 +45,18 @@ const BRAND_SUGGESTIONS = [
 ];
 
 const POPULAR_COLORS = [
-  { name: 'Negro carbón', hex: '#1f2023' },
-  { name: 'Blanco nieve', hex: '#f0f0ee' },
-  { name: 'Gris máquina', hex: '#5c6068' },
-  { name: 'Rojo lava', hex: '#c8372d' },
-  { name: 'Azul cobalto', hex: '#2255b4' },
-  { name: 'Verde neón', hex: '#55c93a' },
-  { name: 'Naranja fuego', hex: '#e8651a' },
-  { name: 'Amarillo sol', hex: '#e8b820' },
-  { name: 'Oro seda', hex: '#d6a93c' },
-  { name: 'Púrpura real', hex: '#7a3ebd' },
-  { name: 'Rosa pastel', hex: '#e89ebb' },
-  { name: 'Natural / Neutro', hex: '#dcd7c8' },
+  { get name() { return message('swatchCharcoalBlack'); }, hex: '#1f2023' },
+  { get name() { return message('swatchSnowWhite'); }, hex: '#f0f0ee' },
+  { get name() { return message('swatchMachineGray'); }, hex: '#5c6068' },
+  { get name() { return message('swatchLavaRed'); }, hex: '#c8372d' },
+  { get name() { return message('swatchCobaltBlue'); }, hex: '#2255b4' },
+  { get name() { return message('swatchNeonGreen'); }, hex: '#55c93a' },
+  { get name() { return message('swatchFireOrange'); }, hex: '#e8651a' },
+  { get name() { return message('swatchSunYellow'); }, hex: '#e8b820' },
+  { get name() { return message('swatchSilkGold'); }, hex: '#d6a93c' },
+  { get name() { return message('swatchRoyalPurple'); }, hex: '#7a3ebd' },
+  { get name() { return message('swatchPastelPink'); }, hex: '#e89ebb' },
+  { get name() { return message('swatchNaturalNeutral'); }, hex: '#dcd7c8' },
 ];
 
 const STORE_SUGGESTIONS = [
@@ -84,7 +85,7 @@ export function RollEditorModal() {
     brand: 'Anycubic',
     material: 'PLA',
     finish: 'glossy',
-    colorName: 'Negro carbón',
+    colorName: message('swatchCharcoalBlack'),
     colorHex: '#1f2023',
     diameter: 1.75,
     initialWeight: 1000,
@@ -132,7 +133,7 @@ export function RollEditorModal() {
         brand: 'Bambu Lab',
         material: 'PLA',
         finish: 'glossy',
-        colorName: 'Negro carbón',
+        colorName: message('swatchCharcoalBlack'),
         colorHex: '#1f2023',
         diameter: 1.75,
         initialWeight: 1000,
@@ -172,7 +173,7 @@ export function RollEditorModal() {
     setForm((f) => ({
       ...f,
       colorHex: p.hex,
-      colorName: f.colorName === '' || f.colorName === 'Negro carbón' ? p.name : f.colorName,
+      colorName: f.colorName === '' || f.colorName === message('swatchCharcoalBlack') ? p.name : f.colorName,
     }));
   };
 
@@ -211,13 +212,13 @@ export function RollEditorModal() {
             <div>
               <span className="font-mono text-xs uppercase tracking-wider text-muted font-semibold">
                 {editor.mode === 'new'
-                  ? 'Nuevo rollo'
+                  ? message('RollEditorModal_new_spool')
                   : editor.mode === 'clone'
-                  ? 'Duplicar rollo (recompra)'
-                  : 'Editar datos'}
+                  ? message('RollEditorModal_duplicate_spool_reorder')
+                  : message('RollEditorModal_edit_details')}
               </span>
               <h2 className="font-display font-bold text-xl text-text">
-                {form.colorName || 'Sin nombre'}
+                {form.colorName || message('RollEditorModal_unnamed')}
               </h2>
             </div>
             <button
@@ -243,12 +244,11 @@ export function RollEditorModal() {
                 />
               </div>
               <div className="space-y-1">
-                <span className="text-xs font-mono text-muted uppercase">Vista previa en tiempo real</span>
+                <span className="text-xs font-mono text-muted uppercase">{message('RollEditorModal_live_preview')}</span>
                 <div className="font-display font-bold text-base text-text">
-                  {form.brand || 'Marca'} {form.material} · {form.colorName || 'Color'}
+                  {form.brand || message('RollEditorModal_brand')} {form.material} · {form.colorName || message('RollEditorModal_color')}
                 </div>
-                <div className="text-xs text-muted">
-                  Acabado: {FINISH_LABEL[form.finish || 'glossy']} · {form.remainingWeight || 0}g /{' '}
+                <div className="text-xs text-muted">{message('RollDetailModal_finish')}{FINISH_LABEL[form.finish || 'glossy']} · {form.remainingWeight || 0}g /{' '}
                   {form.initialWeight || 1000}g ({Math.round(currentFrac * 100)}%)
                 </div>
               </div>
@@ -257,7 +257,7 @@ export function RollEditorModal() {
             {/* Brand & Material */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="label">Marca</label>
+                <label className="label">{message('RollEditorModal_brand')}</label>
                 <input
                   type="text"
                   required
@@ -265,7 +265,7 @@ export function RollEditorModal() {
                   value={form.brand || ''}
                   onChange={(e) => setForm({ ...form, brand: e.target.value })}
                   className="field"
-                  placeholder="Ej. Bambu Lab, Prusament..."
+                  placeholder={message('RollEditorModal_e_g_bambu_lab_prusament')}
                 />
                 <datalist id="brands-list">
                   {BRAND_SUGGESTIONS.map((b) => (
@@ -291,7 +291,7 @@ export function RollEditorModal() {
               </div>
 
               <div>
-                <label className="label">Material</label>
+                <label className="label">{message('dryingColMaterial')}</label>
                 <select
                   value={form.material || 'PLA'}
                   onChange={(e) => handleMaterialChange(e.target.value as Material)}
@@ -310,19 +310,19 @@ export function RollEditorModal() {
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="label">Nombre del color</label>
+                  <label className="label">{message('RollEditorModal_color_name')}</label>
                   <input
                     type="text"
                     required
                     value={form.colorName || ''}
                     onChange={(e) => setForm({ ...form, colorName: e.target.value })}
                     className="field"
-                    placeholder="Ej. Galaxy Black, Blanco seda..."
+                    placeholder={message('RollEditorModal_e_g_galaxy_black_silk_white')}
                   />
                 </div>
 
                 <div>
-                  <label className="label">Acabado del material</label>
+                  <label className="label">{message('RollEditorModal_material_finish')}</label>
                   <select
                     value={form.finish || 'glossy'}
                     onChange={(e) => setForm({ ...form, finish: e.target.value as Finish })}
@@ -339,14 +339,14 @@ export function RollEditorModal() {
 
               {/* Color picker + hex input + quick swatch palette */}
               <div>
-                <label className="label">Color (Hexadecimal)</label>
+                <label className="label">{message('RollEditorModal_color_hexadecimal')}</label>
                 <div className="flex items-center gap-2 mb-2">
                   <input
                     type="color"
                     value={form.colorHex || '#1f2023'}
                     onChange={(e) => setForm({ ...form, colorHex: e.target.value })}
                     className="swatch"
-                    title="Elegir con selector"
+                    title={message('RollEditorModal_choose_with_color_picker')}
                   />
                   <input
                     type="text"
@@ -378,7 +378,7 @@ export function RollEditorModal() {
             {/* Weights & Diameter */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="label">Diámetro</label>
+                <label className="label">{message('RollEditorModal_diameter')}</label>
                 <div className="grid grid-cols-2 gap-1 bg-surface-2 p-1 rounded-xl border border-line">
                   <button
                     type="button"
@@ -406,7 +406,7 @@ export function RollEditorModal() {
               </div>
 
               <div>
-                <label className="label">Peso inicial neto (g)</label>
+                <label className="label">{message('RollEditorModal_initial_net_weight_g')}</label>
                 <input
                   type="number"
                   min="50"
@@ -425,14 +425,12 @@ export function RollEditorModal() {
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="label mb-0">Peso restante (g)</label>
+                  <label className="label mb-0">{message('RollEditorModal_remaining_weight_g')}</label>
                   <button
                     type="button"
                     onClick={() => setForm({ ...form, remainingWeight: form.initialWeight || 1000 })}
                     className="text-[10px] text-accent-text hover:underline"
-                  >
-                    Lleno
-                  </button>
+                  >{message('RollEditorModal_full')}</button>
                 </div>
                 <input
                   type="number"
@@ -453,7 +451,7 @@ export function RollEditorModal() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="label mb-0">Precio ({settings.currency})</label>
+                    <label className="label mb-0">{message('RollEditorModal_price')}{settings.currency})</label>
                     {form.price ? (
                       <span className="text-[10px] font-mono text-accent-text font-semibold">
                         {fmtMoney(form.price, settings.currency)}
@@ -465,19 +463,17 @@ export function RollEditorModal() {
                     value={rawPrice}
                     onChange={(e) => {
                       setRawPrice(e.target.value);
-                      const parsed = parsePriceInput(e.target.value);
+                      const parsed = parsePriceInput(e.target.value, displayLocale('es'));
                       setForm((prev) => ({ ...prev, price: parsed }));
                     }}
                     className="field font-mono"
-                    placeholder="89900 o 89.900"
+                    placeholder={message('priceExample')}
                   />
-                  <span className="text-[10px] text-faint mt-1 block">
-                    Acepta &quot;89900&quot; y &quot;89.900&quot;
-                  </span>
+                  <span className="text-[10px] text-faint mt-1 block">{message('RollEditorModal_accepts_89900_and_89_900')}</span>
                 </div>
 
                 <div>
-                  <label className="label">Fecha de compra</label>
+                  <label className="label">{message('RollEditorModal_purchase_date')}</label>
                   <input
                     type="date"
                     value={form.purchaseDate || todayIso()}
@@ -487,13 +483,13 @@ export function RollEditorModal() {
                 </div>
 
                 <div>
-                  <label className="label">Ubicación / Estante</label>
+                  <label className="label">{message('RollEditorModal_location_shelf')}</label>
                   <input
                     type="text"
                     value={form.location || ''}
                     onChange={(e) => setForm({ ...form, location: e.target.value })}
                     className="field"
-                    placeholder="Ej. Estante A · 1, Caja seca"
+                    placeholder={message('RollEditorModal_e_g_shelf_a_1_dry_box')}
                   />
                 </div>
               </div>
@@ -501,13 +497,13 @@ export function RollEditorModal() {
               {/* Provider & Delivery Details */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-line/60">
                 <div>
-                  <label className="label">Tienda / Proveedor</label>
+                  <label className="label">{message('RollEditorModal_store_supplier')}</label>
                   <input
                     type="text"
                     value={form.store || ''}
                     onChange={(e) => setForm({ ...form, store: e.target.value })}
                     className="field"
-                    placeholder="Ej. Amazon, MercadoLibre..."
+                    placeholder={message('RollEditorModal_e_g_amazon_mercadolibre')}
                     list="store-suggestions"
                   />
                   <datalist id="store-suggestions">
@@ -518,7 +514,7 @@ export function RollEditorModal() {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="label">Enlace al producto (URL)</label>
+                  <label className="label">{message('RollEditorModal_product_link_url')}</label>
                   <input
                     type="url"
                     value={form.productUrl || ''}
@@ -531,13 +527,13 @@ export function RollEditorModal() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="label">Envío ({settings.currency})</label>
+                  <label className="label">{message('RollEditorModal_shipping')}{settings.currency})</label>
                   <input
                     type="text"
                     value={rawShipping}
                     onChange={(e) => {
                       setRawShipping(e.target.value);
-                      const parsed = parsePriceInput(e.target.value);
+                      const parsed = parsePriceInput(e.target.value, displayLocale('es'));
                       setForm((prev) => ({ ...prev, shippingCost: parsed }));
                     }}
                     className="field font-mono text-xs"
@@ -546,13 +542,13 @@ export function RollEditorModal() {
                 </div>
 
                 <div>
-                  <label className="label">Impuestos ({settings.currency})</label>
+                  <label className="label">{message('RollEditorModal_taxes')}{settings.currency})</label>
                   <input
                     type="text"
                     value={rawTax}
                     onChange={(e) => {
                       setRawTax(e.target.value);
-                      const parsed = parsePriceInput(e.target.value);
+                      const parsed = parsePriceInput(e.target.value, displayLocale('es'));
                       setForm((prev) => ({ ...prev, taxCost: parsed }));
                     }}
                     className="field font-mono text-xs"
@@ -561,7 +557,7 @@ export function RollEditorModal() {
                 </div>
 
                 <div>
-                  <label className="label">Tiempo entrega (días)</label>
+                  <label className="label">{message('RollEditorModal_delivery_time_days')}</label>
                   <input
                     type="number"
                     min="1"
@@ -576,7 +572,7 @@ export function RollEditorModal() {
 
               {/* Total & Cost per Gram summary banner */}
               <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-surface-2 border border-line/60 text-xs">
-                <span className="text-muted">Costo total por gramo (incluye envío e impuestos):</span>
+                <span className="text-muted">{message('RollEditorModal_total_cost_per_gram_including_shipping_and')}</span>
                 <span className="font-mono font-bold text-accent-text">
                   {fmtCostPerGram(
                     ((form.price || 0) + (form.shippingCost || 0) + (form.taxCost || 0)) /
@@ -590,7 +586,7 @@ export function RollEditorModal() {
             {/* Recommended Temps */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-surface-1 border border-line">
               <div>
-                <label className="label">Boquilla (°C)</label>
+                <label className="label">{message('RollEditorModal_nozzle_c')}</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
@@ -631,7 +627,7 @@ export function RollEditorModal() {
               </div>
 
               <div>
-                <label className="label">Cama caliente (°C)</label>
+                <label className="label">{message('RollEditorModal_heated_bed_c')}</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
@@ -675,7 +671,7 @@ export function RollEditorModal() {
             {/* Status & Notes */}
             <div className="space-y-4">
               <div>
-                <label className="label">Estado inicial</label>
+                <label className="label">{message('RollEditorModal_initial_status')}</label>
                 <div className="grid grid-cols-4 gap-2">
                   {STATUSES.map((st) => (
                     <button
@@ -695,13 +691,13 @@ export function RollEditorModal() {
               </div>
 
               <div>
-                <label className="label">Notas de taller</label>
+                <label className="label">{message('RollDetailModal_workshop_notes')}</label>
                 <textarea
                   rows={2}
                   value={form.notes || ''}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                   className="field"
-                  placeholder="Recomendaciones de retracción, flujo, proveedor, etc."
+                  placeholder={message('RollEditorModal_retraction_flow_supplier_recommendations_etc')}
                 />
               </div>
             </div>
@@ -712,9 +708,7 @@ export function RollEditorModal() {
                 type="button"
                 onClick={() => openEditor(null)}
                 className="px-4 py-2 rounded-xl text-xs font-medium text-muted hover:text-text hover:bg-surface-2 transition-colors"
-              >
-                Cancelar
-              </button>
+              >{message('InboxView_cancel')}</button>
               <button
                 type="submit"
                 className="px-6 py-2.5 rounded-xl text-xs font-semibold bg-accent text-accent-ink hover:bg-accent-strong shadow-sm transition-all flex items-center gap-2 cursor-pointer active:scale-95"
@@ -722,10 +716,10 @@ export function RollEditorModal() {
                 <Check size={16} />
                 <span>
                   {editor.mode === 'new'
-                    ? 'Crear rollo'
+                    ? message('RollEditorModal_create_spool')
                     : editor.mode === 'clone'
-                    ? 'Guardar recompra'
-                    : 'Guardar cambios'}
+                    ? message('RollEditorModal_save_reorder')
+                    : message('RollEditorModal_save_changes')}
                 </span>
               </button>
             </div>
