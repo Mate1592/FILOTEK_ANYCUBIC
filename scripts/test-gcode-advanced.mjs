@@ -27,7 +27,7 @@ console.log('🧪 Corriendo suite de pruebas avanzadas G-code / CIELAB / Anycubi
 const fixturesDir = path.resolve('test-fixtures');
 
 // -------------------------------------------------------------
-// Test 1: CIELAB Delta E y conversiones de color
+// Test 1: CIELAB Delta E and color conversions
 // -------------------------------------------------------------
 console.log('▶ Test 1: Delta E (CIELAB) y conversión de color...');
 {
@@ -54,7 +54,7 @@ console.log('▶ Test 1: Delta E (CIELAB) y conversión de color...');
 }
 
 // -------------------------------------------------------------
-// Test 2: matchSlotToRoll (prioridad de mapeo, coincidencia, stock)
+// Test 2: Slot matching prioritizes saved mapping, similarity and stock.
 // -------------------------------------------------------------
 console.log('▶ Test 2: Algoritmo de asignación de bobinas (matchSlotToRoll)...');
 {
@@ -94,7 +94,7 @@ console.log('▶ Test 2: Algoritmo de asignación de bobinas (matchSlotToRoll)..
     },
   ];
 
-  // Caso 1: Coincidencia exacta con stock suficiente
+  // Exact match with sufficient stock
   const match1 = matchSlotToRoll(
     { materialName: 'PLA', brand: 'Anycubic', finish: 'glossy', colorHex: '#F2754E', grams: 50 },
     mockRolls,
@@ -103,16 +103,16 @@ console.log('▶ Test 2: Algoritmo de asignación de bobinas (matchSlotToRoll)..
   assert(match1.confidence >= 80, `Confianza debe ser >= 80, obtenida: ${match1.confidence}`);
   assert.equal(match1.insufficientStock, false);
 
-  // Caso 2: Stock insuficiente cuando solo hay una bobina pequeña
+  // Insufficient stock with only a small spool available
   const matchLow = matchSlotToRoll(
     { materialName: 'PLA', brand: 'Anycubic', finish: 'glossy', colorHex: '#F2754E', grams: 50 },
-    [mockRolls[1]], // solo la de 20g
+    [mockRolls[1]], // Only the 20 g spool
   );
   assert.equal(matchLow.suggestedRollId, 'roll-orange-low');
   assert.equal(matchLow.insufficientStock, true);
   assert.equal(matchLow.missingGrams, 30);
 
-  // Caso 3: Mapeo recordado por usuario
+  // Previously saved user mapping
   const key = getSlotMappingKey('Anycubic', 'PLA', '#F2754E');
   const savedMappings = {
     [key]: 'roll-green-1',
@@ -129,7 +129,7 @@ console.log('▶ Test 2: Algoritmo de asignación de bobinas (matchSlotToRoll)..
 }
 
 // -------------------------------------------------------------
-// Test 3: Fixture 1 - multicolor_real.metadata (Anycubic Kobra X real)
+// Fixture 1: multicolor_real.metadata from an Anycubic Kobra X
 // -------------------------------------------------------------
 console.log('▶ Test 3: multicolor_real.metadata...');
 {
@@ -169,14 +169,14 @@ console.log('▶ Test 4: single_color_real.metadata...');
 }
 
 // -------------------------------------------------------------
-// Test 5: Fixture 3 - non_consecutive_slots.metadata (Ranuras no consecutivas)
+// Test 5: Nonconsecutive slots in non_consecutive_slots.metadata
 // -------------------------------------------------------------
 console.log('▶ Test 5: non_consecutive_slots.metadata...');
 {
   const raw = fs.readFileSync(path.join(fixturesDir, 'non_consecutive_slots.metadata'), 'utf8');
   const job = parseGcodeText(raw, '.21552.3.gcode.metadata');
 
-  // 5 slots configurados en el slicer, pero solo slot 1 y slot 4 tienen gramos > 0
+  // Five slots configured; only slots 1 and 4 have positive usage.
   assert.equal(job.filaments.length, 2, 'Solo debe incluir ranuras con gramos > 0');
   assert.equal(job.filaments[0].slotIndex, 1);
   assert.equal(job.filaments[0].grams, 15.2);
@@ -188,7 +188,7 @@ console.log('▶ Test 5: non_consecutive_slots.metadata...');
 }
 
 // -------------------------------------------------------------
-// Test 6: Fixture 4 - mismatched_lengths.metadata (Discrepancia de arrays)
+// Test 6: Array length mismatch in mismatched_lengths.metadata
 // -------------------------------------------------------------
 console.log('▶ Test 6: mismatched_lengths.metadata (manualReviewRequired)...');
 {
@@ -202,17 +202,17 @@ console.log('▶ Test 6: mismatched_lengths.metadata (manualReviewRequired)...')
 }
 
 // -------------------------------------------------------------
-// Test 7: Fixture 5 - missing_grams_fallback.metadata (Cálculo volumétrico)
+// Test 7: Volumetric fallback in missing_grams_fallback.metadata
 // -------------------------------------------------------------
 console.log('▶ Test 7: missing_grams_fallback.metadata (Fórmula volumétrica)...');
 {
   const raw = fs.readFileSync(path.join(fixturesDir, 'missing_grams_fallback.metadata'), 'utf8');
   const job = parseGcodeText(raw, 'fallback.gcode.metadata');
 
-  // mm = 15737.29, d = 1.75, densidad = 1.24
+  // 15,737.29 mm; diameter 1.75 mm; density 1.24
   // area = pi * (1.75/2)^2 = 2.40528
   // cm3 = 2.40528 * 15737.29 / 1000 = 37.8526
-  // g = 37.8526 * 1.24 = 46.937g -> redondeado a 46.9g
+  // 46.937 g rounds to 46.9 g.
   assert.equal(job.filaments.length, 2);
   assert(Math.abs(job.filaments[0].grams - 46.9) <= 0.2, `Ranura 0 gramos por volumen debe ser ~46.9g, obtenido: ${job.filaments[0].grams}`);
   assert(Math.abs(job.filaments[1].grams - 13.0) <= 0.2, `Ranura 1 gramos por volumen debe ser ~13.0g, obtenido: ${job.filaments[1].grams}`);
@@ -254,7 +254,7 @@ console.log('▶ Test 9: dot_filename_plate.metadata (.21552.58.gcode.metadata).
 }
 
 // -------------------------------------------------------------
-// Test 10: Resolución de color real cuando el slot es placeholder (#FFFFFFFF -> #3E55AB)
+// Test 10: Resolve placeholder slot color #FFFFFFFF to #3E55AB.
 // -------------------------------------------------------------
 console.log('▶ Test 10: Resolución de color real (placeholder blanco -> filament_colour_info azul)...');
 {
@@ -281,7 +281,7 @@ console.log('▶ Test 10: Resolución de color real (placeholder blanco -> filam
 }
 
 // -------------------------------------------------------------
-// Test 11: Descarte de archivos de proyecto vacíos / no laminados (0 capas, 0 seg)
+// Test 11: Skip empty or unsliced projects with zero layers and duration.
 // -------------------------------------------------------------
 console.log('▶ Test 11: Descarte de archivos dummy / no laminados (.3mf sin capas)...');
 {
@@ -296,7 +296,7 @@ console.log('▶ Test 11: Descarte de archivos dummy / no laminados (.3mf sin ca
 }
 
 // -------------------------------------------------------------
-// Test 12: Ingesta nativa de OrcaSlicer (300x300, EXCLUDE_OBJECT_DEFINE, filament slots)
+// Test 12: Native OrcaSlicer import (300×300, EXCLUDE_OBJECT_DEFINE, filament slots).
 // -------------------------------------------------------------
 console.log('▶ Test 12: Ingesta nativa de OrcaSlicer 2.x...');
 {
@@ -330,7 +330,7 @@ EXCLUDE_OBJECT_DEFINE NAME=Tea_Planter_id_0_copy_0 CENTER=112.5,112.5
 }
 
 // -------------------------------------------------------------
-// Test 13: extractGcodeText en .3mf con descriptores de datos bit-3 (compSize=0 en cabecera local)
+// Test 13: Read a 3MF with bit-3 data descriptors and zero local compressed size.
 // -------------------------------------------------------------
 console.log('▶ Test 13: extractGcodeText en multi_plate_bit3.3mf (bit-3 + omitir XML)...');
 {
@@ -342,7 +342,7 @@ console.log('▶ Test 13: extractGcodeText en multi_plate_bit3.3mf (bit-3 + omit
 }
 
 // -------------------------------------------------------------
-// Test 14: extractGcodePlatesFrom3mf + parseGcodePlatesFromDisk en .3mf multi-placa
+// Test 14: Extract multiple plates from a 3MF buffer and disk.
 // -------------------------------------------------------------
 console.log('▶ Test 14: Parseo multi-placa .3mf (placas, slice_info, json, miniaturas PNG)...');
 {
@@ -374,7 +374,7 @@ console.log('▶ Test 14: Parseo multi-placa .3mf (placas, slice_info, json, min
     const primary = parseGcodeFileFromDisk(archivePath, tmpThumbs);
     assert(primary !== null);
     assert.equal(primary.plates?.length, 2, 'parseGcodeFileFromDisk debe exponer .plates en .3mf multi-placa');
-    // Verificar que no hay referencias circulares al serializar
+    // Check that the result can be serialized without circular references.
     const serialized = JSON.stringify(primary);
     assert(serialized.includes('Gear_Lid'));
   } finally {
@@ -513,13 +513,13 @@ console.log('▶ Test 20: Klipper / Moonraker (klipper_macro_part.gcode)...');
   assert.equal(job.totalLayersCount, 160, 'Debe leer TOTAL_LAYER=160 e ignorar CURRENT_LAYER');
   assert.equal(job.jobName, 'Voron_Bracket');
   assert.equal(job.filaments[0].materialName, 'ASA');
-  // 11200 mm, d=1.75 => cm3 = 26.939, densidad ASA = 1.07 => 28.82g
+  // 11,200 mm at 1.75 mm diameter gives 26.939 cm³; ASA at 1.07 gives 28.82 g.
   assert(Math.abs(job.filaments[0].grams - 28.8) <= 0.2, `Esperado ~28.8g con densidad ASA 1.07, obtenido ${job.filaments[0].grams}`);
   console.log(`  ✓ Klipper parseado: ${job.totalLayersCount} capas, ${job.filaments[0].grams}g ASA.`);
 }
 
 // -------------------------------------------------------------
-// Test 21: Ventana head/tail (scanned) en archivo > 5,000 líneas
+// Test 21: Scan head and tail of a file longer than 5,000 lines.
 // -------------------------------------------------------------
 console.log('▶ Test 21: Ventana head/tail en archivo grande (> 5,000 líneas)...');
 {
@@ -545,7 +545,7 @@ ${filler}
 }
 
 // -------------------------------------------------------------
-// Test 22: Campos extendidos en multicolor_real.metadata
+// Test 22: Extended fields in multicolor_real.metadata
 // -------------------------------------------------------------
 console.log('▶ Test 22: Campos extendidos (silent/sport, slicer, lengthMm, volumeCm3) en multicolor_real.metadata...');
 {
@@ -563,11 +563,11 @@ console.log('▶ Test 22: Campos extendidos (silent/sport, slicer, lengthMm, vol
 }
 
 // -------------------------------------------------------------
-// Test 23: Regresión miniatura 512x512 en líneas 2450..3100 (5,001 líneas) + rechazo PNG truncado
+// Test 23: A 512×512 thumbnail on lines 2450–3100 of 5001; reject truncated PNGs.
 // -------------------------------------------------------------
 console.log('▶ Test 23: Miniatura 512x512 cruzando línea 3001 en 5,001 líneas + isValidPngBase64 estricto...');
 {
-  // Construir PNG base64 válido de ~650 líneas (2450..3100)
+  // Create a valid base64 PNG of roughly 650 lines.
   const rawPrefix = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAA';
   const fillerChunk = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'; // 72 chars = 54 bytes
   const thumbLines = [rawPrefix];
@@ -576,7 +576,7 @@ console.log('▶ Test 23: Miniatura 512x512 cruzando línea 3001 en 5,001 línea
   }
   thumbLines.push('AAAASUVORK5CYII=');
 
-  // Construir archivo de 5,001 líneas donde thumbnail begin está en la línea 2450 y end en 3100
+  // Place thumbnail begin on line 2450 and its end on line 3100 of 5001.
   const preLines = [
     '; generated by OrcaSlicer 2.3.0 on 2026-10-25 at 10:00:00',
     '; total layer number: 120',
@@ -608,14 +608,14 @@ console.log('▶ Test 23: Miniatura 512x512 cruzando línea 3001 en 5,001 línea
   assert.equal(job.totalLayersCount, 120);
   assert.equal(job.filaments[0].grams, 19.8);
 
-  // PNG truncado sin chunk IEND debe ser rechazado
+  // Reject truncated PNGs without IEND.
   assert.equal(isValidPngBase64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9Q'), false);
   assert.equal(isValidPngBase64('iVBORw0KGgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'), false);
   console.log('  ✓ Miniatura de 5,001 líneas conservada intacta y PNG truncado rechazado.');
 }
 
 // -------------------------------------------------------------
-// Test 24: Regresión IdeaMaker dual-extruder (footer Filament Used no sobreescribe Material#1/#2)
+// Test 24: IdeaMaker dual extruder; the Filament Used footer must preserve Material#1/#2.
 // -------------------------------------------------------------
 console.log('▶ Test 24: IdeaMaker dual-extruder preserva 2 ranuras tras footer ;Filament Used:...');
 {
@@ -644,7 +644,7 @@ G1 X10 Y10 E1.0
 }
 
 // -------------------------------------------------------------
-// Test 25: Regresión .3mf deduplicación plate_N.gcode + plate_N.gcode.metadata & XML atributos invertidos
+// Test 25: Deduplicate plate_N.gcode and its .metadata sidecar; accept reordered XML attributes.
 // -------------------------------------------------------------
 console.log('▶ Test 25: Deduplicación .3mf (.metadata preferido), slice_info invertido y corrupto .3mf...');
 {
@@ -726,7 +726,7 @@ console.log('▶ Test 25: Deduplicación .3mf (.metadata preferido), slice_info 
 }
 
 // -------------------------------------------------------------
-// Test 26: Regresión parseGcodeSettingsId (modificadores de acabado no son marcas)
+// Test 26: Finish modifiers in parseGcodeSettingsId are not brand names.
 // -------------------------------------------------------------
 console.log('▶ Test 26: parseGcodeSettingsId no promueve modificadores (Silk/Matte/CF) como marca...');
 {

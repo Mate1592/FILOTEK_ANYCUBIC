@@ -9,7 +9,7 @@ let shadowMaterial: THREE.MeshBasicMaterial | null = null;
 
 export function createPlasticMaterial(): THREE.MeshPhysicalMaterial {
   return new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#5c6676'), // Titanio técnico satinado para estructura delgada de panal
+    color: new THREE.Color('#5c6676'), // Satin titanium for the thin lattice.
     roughness: 0.30,
     metalness: 0.26,
     clearcoat: 0.85,
@@ -25,7 +25,7 @@ export function getPlasticMaterial(): THREE.MeshPhysicalMaterial {
 
 export function createCoreMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#c68b50'), // Cartón kraft marrón cálido visible por el centro
+    color: new THREE.Color('#c68b50'), // Warm kraft cardboard visible through the center.
     roughness: 0.78,
     metalness: 0.02,
   });
@@ -66,10 +66,7 @@ export function normalizeColorHex(colorHex: string): string {
   return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(trimmed) ? trimmed.toLowerCase() : '#5c6068';
 }
 
-/**
- * Crea o actualiza el material PBR del filamento enrollado
- * según el color hexadecimal y el acabado (mate, brillante, seda, translúcido, glitter).
- */
+/** Create or update the PBR winding material for its hex color and finish: matte, glossy, silk, translucent or glitter. */
 export function createFilamentMaterial(
   colorHex: string,
   finish: Finish,
@@ -80,7 +77,7 @@ export function createFilamentMaterial(
 
   const lum = color.r * 0.299 + color.g * 0.587 + color.b * 0.114;
   const isDark = lum < 0.18;
-  // Tinte emisivo sutil para realzar la saturación y fidelidad del color en modo oscuro
+  // A slight emissive tint preserves saturation in dark mode.
   const emissive = color.clone().multiplyScalar(isDark ? 0.04 : 0.13);
 
   switch (finish) {
@@ -108,8 +105,8 @@ export function createFilamentMaterial(
       });
 
     case 'translucent':
-      // Sin `transmission`: en three.js obliga a una pasada extra de render a pantalla completa
-      // por cada bobina. Transparencia alfa + clearcoat da un aspecto casi idéntico a este tamaño.
+      // Transmission requires an extra full-screen pass per spool.
+      // Alpha transparency and clearcoat look similar at this size.
       return new THREE.MeshPhysicalMaterial({
         color,
         emissive: color.clone().multiplyScalar(0.1),

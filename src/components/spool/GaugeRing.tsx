@@ -4,7 +4,7 @@ import { clamp, type StockLevel } from '../../lib/roll';
 import { spring } from '../../lib/motion';
 
 interface GaugeRingProps {
-  /** 0 a 100 */
+  /** Range: 0 to 100 */
   percent: number;
   level: StockLevel;
   size?: number;
@@ -26,7 +26,7 @@ export const GaugeRing = memo(function GaugeRing({
   const circumference = 2 * Math.PI * radius;
   const safePct = clamp(percent, 0, 100);
 
-  // Offset del stroke-dashoffset: 0% = circumference, 100% = 0
+  // Stroke dash offset ranges from circumference at 0% to zero at 100%.
   const targetOffset = circumference - (safePct / 100) * circumference;
 
   const animatedOffset = useSpring(circumference, spring.fill);

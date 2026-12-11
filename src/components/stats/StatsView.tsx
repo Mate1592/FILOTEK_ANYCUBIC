@@ -139,7 +139,7 @@ export function StatsView() {
       .filter((r) => r.remainingWeight > 0)
       .map((r) => {
         const gramsMonth = recentUsageByRoll.get(r.id) || 0;
-        const dailyRate = gramsMonth / 30; // g/día
+        const dailyRate = gramsMonth / 30; // g/day
         const daysLeft = dailyRate > 0 ? Math.round(r.remainingWeight / dailyRate) : null;
         return {
           roll: r,

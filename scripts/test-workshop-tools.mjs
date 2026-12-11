@@ -27,7 +27,7 @@ import { extractGcodeText, extractGcodePlatesFrom3mf } from '../electron/gcode.t
 console.log('🧪 Corriendo suite de herramientas de taller 3D (filamentMath, printCalculator, multi-slicer, .3mf)...\n');
 
 // -------------------------------------------------------------
-// Grupo 1: filamentMath.ts
+// Group 1: filamentMath.ts
 // -------------------------------------------------------------
 console.log('▶ Grupo 1: filamentMath.ts (presets, conversiones y tara)...');
 {
@@ -51,7 +51,7 @@ console.log('▶ Grupo 1: filamentMath.ts (presets, conversiones y tara)...');
   assert.equal(getMaterialDensity('ABS'), 1.04);
   assert.equal(getMaterialDensity('PLA-CF'), 1.29);
 
-  // Round-trip 1.75 mm y 2.85 mm
+  // Round trips at 1.75 mm and 2.85 mm
   const m175 = gramsToMeters(1000, 1.75, 1.24);
   assert(Math.abs(m175 - 335.28) < 0.2, `1000g PLA 1.75mm esperado ~335.28m, obtenido ${m175}`);
   assert(Math.abs(metersToGrams(m175, 1.75, 1.24) - 1000) < 1e-6);
@@ -76,7 +76,7 @@ console.log('▶ Grupo 1: filamentMath.ts (presets, conversiones y tara)...');
   assert.equal(gramsToMeters(100, 1e-200, 1.24), 0, 'Subnormal underflow debe retornar 0 finito');
   assert.equal(gramsToMeters(1e308, 1.75, 0.01), 0, 'Overflow debe retornar 0 finito');
 
-  // Tara
+  // Tare
   const normal = estimateNetFromTare(750, 250, 1000);
   assert.equal(normal.netGrams, 500);
   assert.equal(normal.remainingPct, 50);
@@ -101,7 +101,7 @@ console.log('▶ Grupo 1: filamentMath.ts (presets, conversiones y tara)...');
 }
 
 // -------------------------------------------------------------
-// Grupo 2: printCalculator.ts
+// Group 2: printCalculator.ts
 // -------------------------------------------------------------
 console.log('▶ Grupo 2: printCalculator.ts (costos, margen/markup, lote, override, ES/EN/PT, XSS)...');
 {
@@ -187,7 +187,7 @@ console.log('▶ Grupo 2: printCalculator.ts (costos, margen/markup, lote, overr
   assert.equal(belowCostRes.isPriceOverridden, true);
   assert.equal(belowCostRes.isBelowCost, true);
 
-  // Fallback printTimeSeconds negativo -> printHours & guarda overflow extremo 1e308
+  // Fall back to printHours for negative printTimeSeconds and guard against overflow at 1e308.
   const negTimeRes = calculatePrintQuote({
     materials: [{ name: 'PLA', grams: 100, costPerGram: 50 }],
     printTimeSeconds: -5,
@@ -239,7 +239,7 @@ console.log('▶ Grupo 2: printCalculator.ts (costos, margen/markup, lote, overr
 }
 
 // -------------------------------------------------------------
-// Grupo 3: Multi-Slicer & .3mf ZIP Central-Directory en memoria
+// Group 3: Multi-slicer input and in-memory 3MF central directory.
 // -------------------------------------------------------------
 console.log('▶ Grupo 3: Multi-slicer y .3mf Central-Directory en memoria...');
 {
@@ -258,7 +258,7 @@ console.log('▶ Grupo 3: Multi-slicer y .3mf Central-Directory en memoria...');
     assert(job.filaments.length >= 1 && job.totalGrams > 0, `Fixture ${fx} debe tener gramos > 0`);
   }
 
-  // Construcción sintética de .3mf con bit-3 (compSize=0 en cabecera local)
+  // Build a synthetic bit-3 3MF with zero compressed size in the local header.
   function buildSyntheticBit3Zip(entries) {
     const locals = [];
     const cds = [];

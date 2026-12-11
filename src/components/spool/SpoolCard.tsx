@@ -91,7 +91,7 @@ function MotionCardShell({
     (e: React.MouseEvent<HTMLDivElement>) => {
       if (reduce) return;
       const now = performance.now();
-      // Throttle mousemove a ~30 fps (~33ms) para no saturar CPU con ratones de alto polling (500Hz/1000Hz)
+      // Limit mousemove to about 30 fps (33 ms) for high-polling-rate mice.
       if (now - lastMoveRef.current < 33) return;
       lastMoveRef.current = now;
 

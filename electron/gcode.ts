@@ -41,7 +41,7 @@ function findZipEocd(buf: Buffer): number {
   return fallbackPos;
 }
 
-/** Lee el Directorio Central de un archivo ZIP/3MF sin dependencias externas */
+/** Read the ZIP/3MF central directory without external dependencies. */
 export function readZipCentralDirectory(buf: Buffer): ZipCdEntry[] {
   const eocdPos = findZipEocd(buf);
   if (eocdPos < 0) return [];
@@ -50,7 +50,7 @@ export function readZipCentralDirectory(buf: Buffer): ZipCdEntry[] {
   let cdSize = buf.readUInt32LE(eocdPos + 12);
   let cdOffset = buf.readUInt32LE(eocdPos + 16);
 
-  // Soporte básico de ZIP64 EOCD Locator (0x07064b50) y EOCD64 (0x06064b50)
+  // Handle ZIP64 EOCD Locator (0x07064b50) and EOCD64 (0x06064b50).
   if (cdOffset === 0xffffffff || cdSize === 0xffffffff || totalEntries === 0xffff) {
     const locPos = eocdPos - 20;
     if (locPos >= 0 && buf.readUInt32LE(locPos) === 0x07064b50) {
@@ -91,7 +91,7 @@ export function readZipCentralDirectory(buf: Buffer): ZipCdEntry[] {
     const nextCursor = cursor + 46 + nameLen + extraLen + commentLen;
     if (nextCursor > buf.length) break;
 
-    // Resolver campos ZIP64 en Extra Field (ID 0x0001) si aplica
+    // Read ZIP64 sizes from extra field 0x0001 when present.
     if (uncompSize === 0xffffffff || compSize === 0xffffffff || localHeaderOffset === 0xffffffff) {
       let exPos = cursor + 46 + nameLen;
       const exEnd = exPos + extraLen;
@@ -134,7 +134,7 @@ export function readZipCentralDirectory(buf: Buffer): ZipCdEntry[] {
   return entries;
 }
 
-/** Extrae e infla una entrada específica usando el offset del Directorio Central */
+/** Inflate a single entry at its central directory offset. */
 export function extractZipEntry(buf: Buffer, entry: ZipCdEntry): Buffer | null {
   const off = entry.localHeaderOffset;
   if (!Number.isSafeInteger(off) || off < 0 || off + 30 > buf.length) return null;
@@ -219,7 +219,7 @@ function parseSliceInfoXml(xml: string): Map<number, SliceInfoPlate> {
   return map;
 }
 
-/** Extrae todas las placas laminadas de un archivo .3mf usando el Directorio Central */
+/** Extract all sliced plates using the 3MF central directory. */
 export function extractGcodePlatesFrom3mf(buf: Buffer): Extracted3mfPlate[] {
   const entries = readZipCentralDirectory(buf);
   if (entries.length === 0) return [];
@@ -252,7 +252,7 @@ export function extractGcodePlatesFrom3mf(buf: Buffer): Extracted3mfPlate[] {
     ({ plateIndex, entry }) => ({ plateIndex, entry }),
   );
 
-  // Fallback a cualquier .gcode / .gcode.metadata si no sigue metadata/plate_N.gcode
+  // Fall back to any .gcode or .gcode.metadata entry if metadata/plate_N.gcode is absent.
   if (plateCandidates.length === 0) {
     const fallbackByIndex = new Map<number, { plateIndex: number; entry: ZipCdEntry; isMeta: boolean }>();
     const fallbackEntries = entries
@@ -325,7 +325,7 @@ function isZipBuffer(buf: Buffer): boolean {
   return findZipEocd(buf) >= 0;
 }
 
-/** Extrae texto de un buffer, soportando ZIP/3MF mediante Directorio Central sin dependencias */
+/** Read text from a buffer or ZIP/3MF central directory without dependencies. */
 export function extractGcodeText(buf: Buffer): string {
   if (isZipBuffer(buf)) {
     const plates = extractGcodePlatesFrom3mf(buf);
@@ -334,12 +334,9 @@ export function extractGcodeText(buf: Buffer): string {
   return buf.toString('utf8');
 }
 
-/**
- * Lee de forma segura un archivo .metadata, .3mf o .gcode desde el disco.
- * Para archivos .gcode planos grandes, lee los primeros 128 KB y los últimos 128 KB.
- */
+/** Read .metadata, .3mf or .gcode from disk. For large plain G-code files, read the first and last 128 KB. */
 export function safeReadGcodeFile(filePath: string): string {
-  // 1. Si existe un .metadata al lado, preferirlo siempre
+  // Prefer a sidecar .metadata file if present.
   if (!filePath.toLowerCase().endsWith('.metadata')) {
     const metaCandidate = `${filePath}.metadata`;
     if (fs.existsSync(metaCandidate)) {
@@ -368,7 +365,7 @@ export function safeReadGcodeFile(filePath: string): string {
       return extractGcodeText(fullBuf);
     }
 
-    // Es un G-code plano grande: leemos 128 KB del inicio y 128 KB del final
+    // Read the first and last 128 KB of large plain G-code files.
     const CHUNK_SIZE = 128 * 1024;
     const headBuf = Buffer.alloc(CHUNK_SIZE);
     const headBytes = fs.readSync(fd, headBuf, 0, CHUNK_SIZE, 0);
@@ -395,7 +392,7 @@ function persistThumbnailsForJob(
     fs.mkdirSync(thumbnailsDir, { recursive: true });
   }
 
-  // Miniatura pequeña (260x260)
+  // Small thumbnail (260×260)
   if (job.thumbnailSmallPath && job.thumbnailSmallPath.startsWith('data:image/png;base64,')) {
     const b64 = job.thumbnailSmallPath.replace('data:image/png;base64,', '');
     const p260 = path.join(thumbnailsDir, `${job.id}_260.png`);
@@ -420,7 +417,7 @@ function persistThumbnailsForJob(
     }
   }
 
-  // Miniatura grande (512x512)
+  // Large thumbnail (512×512)
   if (job.thumbnailLargePath && job.thumbnailLargePath.startsWith('data:image/png;base64,')) {
     const b64 = job.thumbnailLargePath.replace('data:image/png;base64,', '');
     const p512 = path.join(thumbnailsDir, `${job.id}_512.png`);
@@ -446,10 +443,7 @@ function persistThumbnailsForJob(
   }
 }
 
-/**
- * Parsea todas las placas de un archivo `.3mf`, `.gcode` o `.gcode.metadata` en disco.
- * Para `.3mf` multi-placa retorna un `GcodeJob` por cada placa laminada encontrada.
- */
+/** Read .3mf, .gcode or .gcode.metadata from disk. Return one GcodeJob per sliced plate in a multi-plate 3MF. */
 export function parseGcodePlatesFromDisk(
   filePath: string,
   thumbnailsDir?: string,
@@ -459,7 +453,7 @@ export function parseGcodePlatesFromDisk(
   try {
     if (!fs.existsSync(filePath)) return [];
 
-    // Si existe un .metadata al lado para un .gcode plano, preferirlo
+    // Prefer the .metadata sidecar for plain G-code.
     let targetPath = filePath;
     if (!filePath.toLowerCase().endsWith('.metadata') && !filePath.toLowerCase().endsWith('.3mf')) {
       const cand = `${filePath}.metadata`;
@@ -471,7 +465,7 @@ export function parseGcodePlatesFromDisk(
     const stat = fs.statSync(targetPath);
     const filename = path.basename(filePath);
 
-    // Detectar si el archivo es ZIP / .3mf
+    // Check for a ZIP or 3MF container.
     let isArchive = targetPath.toLowerCase().endsWith('.3mf');
     if (!isArchive && stat.size >= 4) {
       const fd = fs.openSync(targetPath, 'r');
@@ -507,7 +501,7 @@ export function parseGcodePlatesFromDisk(
           job.printTimeSeconds = sliceInfo.prediction;
         }
 
-        // Enriquecer nombres de modelos desde plate_N.json o slice_info.config si faltan
+        // Fill missing model names from plate_N.json or slice_info.config.
         if (!job.modelNames || job.modelNames.length === 0) {
           if (plate.plateJson) {
             try {
@@ -539,14 +533,14 @@ export function parseGcodePlatesFromDisk(
       return jobs;
     }
 
-    // Archivo plano .gcode / .metadata
+    // Plain .gcode or .metadata file
     const content = safeReadGcodeFile(targetPath);
     const job = parseGcodeText(content, filename, filePath, rolls, savedMappings);
     if (!job) return [];
 
     persistThumbnailsForJob(job, targetPath, thumbnailsDir);
 
-    // Si no se detectaron nombres de modelos en el gcode, buscar en plate_N.json o origin.txt
+    // Look for model names in plate_N.json or origin.txt when absent from G-code.
     if (!job.modelNames || job.modelNames.length === 0) {
       const dir = path.dirname(targetPath);
       const plateJsonPath = path.join(dir, `plate_${job.plateIndex}.json`);
@@ -593,11 +587,7 @@ export function parseGcodePlatesFromDisk(
   }
 }
 
-/**
- * Parsea un archivo de laminador (.gcode, .metadata, .3mf) desde el disco,
- * extrae y guarda miniaturas como archivos PNG en thumbnails/
- * y retorna el GcodeJob principal (con `plates` poblado si el .3mf tiene varias placas).
- */
+/** Read the slicer file, save PNGs in thumbnails/ and return the primary GcodeJob with plates populated for multi-plate 3MF files. */
 export function parseGcodeFileFromDisk(
   filePath: string,
   thumbnailsDir?: string,

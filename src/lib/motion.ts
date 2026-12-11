@@ -1,9 +1,6 @@
 import type { Transition } from 'motion/react';
 
-/**
- * Tokens de movimiento. Todas las animaciones de la app salen de aquí para
- * que el "carácter" del movimiento sea coherente.
- */
+/** Shared motion settings keep animation behavior consistent. */
 export const ease = {
   outSoft: [0.22, 1, 0.36, 1] as const,
   inOutSoft: [0.65, 0, 0.35, 1] as const,
@@ -19,17 +16,17 @@ export const dur = {
 };
 
 export const spring = {
-  /** Hover de la bobina: elástico pero contenido. */
+  /** Slight spring on spool hover. */
   lift: { type: 'spring', stiffness: 360, damping: 22, mass: 0.7 } satisfies Transition,
-  /** Layout (reordenar, shared element). Sin rebote apreciable. */
+  /** Layout and shared-element transitions with little bounce. */
   layout: { type: 'spring', stiffness: 420, damping: 38, mass: 0.9 } satisfies Transition,
-  /** Paneles y modales. */
+  /** Panels and dialogs. */
   panel: { type: 'spring', stiffness: 300, damping: 32 } satisfies Transition,
-  /** Micro-interacciones: botones, toggles. */
+  /** Button and toggle interactions. */
   press: { type: 'spring', stiffness: 600, damping: 30 } satisfies Transition,
-  /** Relleno de la bobina y contadores. */
+  /** Spool fill and counters. */
   fill: { type: 'spring', stiffness: 70, damping: 20, mass: 1 } satisfies Transition,
-  /** Inclinación 3D siguiendo el cursor. */
+  /** 3D tilt follows the pointer. */
   tilt: { stiffness: 260, damping: 20, mass: 0.5 },
 };
 

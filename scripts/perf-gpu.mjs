@@ -20,7 +20,7 @@ function gpuPercentForPids(pids) {
       const m = /pid_(\d+)_/.exec(r.InstanceName);
       if (m && pids.includes(Number(m[1]))) total += r.CookedValue;
     }
-    return total / 2; // 2 muestras
+    return total / 2; // Two samples
   } catch (e) {
     return NaN;
   }
@@ -32,7 +32,7 @@ try {
   await page.waitForSelector('[role="button"][aria-label*="Bobina"]', { timeout: 15000 });
   await page.setViewportSize?.({ width: 1600, height: 1000 }).catch(() => {});
 
-  // Instrumentar draw calls WebGL y frames de rAF
+  // Count WebGL draw calls and animation frames.
   await page.evaluate(() => {
     window.__draws = 0;
     window.__rafs = 0;
@@ -46,7 +46,7 @@ try {
     window.requestAnimationFrame = (cb) => origRaf((t) => { window.__rafs++; cb(t); });
   });
 
-  // Dejar asentar animaciones de entrada
+  // Wait for entrance animations to settle.
   await sleep(2500);
 
   const measure = async (label, ms) => {
@@ -64,11 +64,11 @@ try {
 
   await measure('Reposo (estantería)', 3000);
 
-  // Electron: PIDs de todos los procesos de la app
+  // Collect process IDs for all Electron app processes.
   const pids = await app.evaluate(({ app }) => app.getAppMetrics().map((m) => m.pid));
   console.log(`GPU 3D en reposo (contador Windows, todos los procesos Filoteca): ${gpuPercentForPids(pids).toFixed(1)} %`);
 
-  // Hover sobre una tarjeta
+  // Hover over a card.
   const card = (await page.$$('[role="button"][aria-label*="Bobina"]'))[1];
   await card.hover();
   await sleep(300);

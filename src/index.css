@@ -2,7 +2,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Subconjuntos de fuentes tipográficas (solo latin y latin-ext) */
+/* Font subsets (Latin and Latin Extended only) */
 /* bricolage-grotesque-latin-ext-wght-normal */
 @font-face {
   font-family: 'Bricolage Grotesque Variable';
@@ -64,8 +64,8 @@
 }
 
 /* ============================================================
-   Filoteca — tokens de diseño
-   Grafito + lima "boquilla caliente". Ámbar y coral solo para alertas.
+   Filoteca design tokens
+   Graphite and hot lime. Reserve amber and coral for warnings.
    ============================================================ */
 :root {
   --bg: #f3f2ee;
@@ -174,7 +174,7 @@
   --shadow-md: var(--shadow-md);
   --shadow-lg: var(--shadow-lg);
 
-  /* Curvas de animación (espejo de src/lib/motion.ts) */
+  /* Animation curves mirror src/lib/motion.ts */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-snap: cubic-bezier(0.3, 1.4, 0.5, 1);
@@ -225,13 +225,13 @@ textarea,
   border-radius: 8px;
 }
 
-/* scrollbars finas */
+/* Thin scrollbars */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--scroll-thumb) transparent;
 }
 
-/* región arrastrable de la barra de título */
+/* Draggable title bar region */
 .drag {
   -webkit-app-region: drag;
 }
@@ -239,7 +239,7 @@ textarea,
   -webkit-app-region: no-drag;
 }
 
-/* textura sutil del fondo: rejilla de taller */
+/* Subtle workshop grid texture */
 .workbench-bg {
   background-color: var(--bg);
   background-image:
@@ -247,7 +247,7 @@ textarea,
   background-size: 22px 22px;
 }
 
-/* Transición de tema con View Transitions (revelado circular) */
+/* Circular theme reveal using View Transitions */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -257,7 +257,7 @@ textarea,
   z-index: 2;
 }
 
-/* Transición de tema de respaldo */
+/* Fallback theme transition */
 .theme-fade,
 .theme-fade * {
   transition:
@@ -267,7 +267,7 @@ textarea,
     fill 380ms var(--ease-in-out-soft) !important;
 }
 
-/* Pulso de bajo stock: solo opacidad y escala (GPU) */
+/* Low-stock pulse uses GPU opacity and scale */
 @keyframes low-pulse {
   0%,
   100% {
@@ -290,7 +290,7 @@ textarea,
   transform-origin: center;
 }
 
-/* Brillo del acabado seda: barrido lento */
+/* Slow highlight sweep for the silk finish */
 @keyframes sheen-spin {
   to {
     transform: rotate(360deg);
@@ -378,7 +378,7 @@ input[type='number']::-webkit-inner-spin-button {
   background: var(--surface-2);
 }
 
-/* Las tarjetas fuera de pantalla no se pintan: clave con 200+ rollos */
+/* Skip painting off-screen cards for shelves with more than 200 spools */
 .cv-auto {
   content-visibility: auto;
   contain-intrinsic-size: auto 368px;

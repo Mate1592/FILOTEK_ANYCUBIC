@@ -52,9 +52,9 @@ let tempScanTimer: NodeJS.Timeout | null = null;
 let initialTempScanScheduled = false;
 let companionCheckInFlight = false;
 
-// ---------------------------------------------------------------- recursos
+// Resources
 function resource(...p: string[]) {
-  // build/ se copia como extraResources en producción
+  // Production builds copy build/ into extraResources.
   return app.isPackaged
     ? path.join(process.resourcesPath, ...p)
     : path.join(__dirname, '..', '..', 'build', ...p);
@@ -66,7 +66,7 @@ function appIcon() {
   return nativeImage.createFromPath(fs.existsSync(ico) ? ico : png);
 }
 
-// ---------------------------------------------------------- estado ventana
+// Window state
 interface WinState {
   x?: number;
   y?: number;
@@ -80,7 +80,7 @@ function readWinState(): WinState {
   const def: WinState = { width: 1360, height: 860, maximized: false };
   try {
     const s = JSON.parse(fs.readFileSync(stateFile(), 'utf8')) as WinState;
-    // Asegura que la ventana caiga dentro de algún monitor visible.
+    // Keep the window on a visible monitor.
     if (s.x !== undefined && s.y !== undefined) {
       const visible = screen.getAllDisplays().some((d) => {
         const b = d.workArea;
@@ -104,11 +104,11 @@ function saveWinState() {
   try {
     fs.writeFileSync(stateFile(), JSON.stringify({ ...b, maximized }));
   } catch {
-    /* no crítico */
+    /* Noncritical */
   }
 }
 
-// ------------------------------------------------------------------ ventana
+// Window
 function overlayColors(dark: boolean) {
   return dark
     ? { color: '#00000000', symbolColor: '#c9ccd1', height: TITLEBAR_HEIGHT }
@@ -168,7 +168,7 @@ function createWindow() {
   });
   win.on('closed', () => (win = null));
 
-  // Enlaces externos → navegador del sistema; nunca navegar la ventana.
+  // Open external links in the system browser and keep the app window in place.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -445,7 +445,7 @@ function checkSlicerRunning(targetExe: string): Promise<boolean> {
     const cleanExe = (targetExe || '').trim().replace(/^"|"$/g, '');
     const isDefault = !cleanExe || cleanExe.toLowerCase() === 'anycubicslicernext.exe';
 
-    // Si es el valor por defecto, comprobar Anycubic u OrcaSlicer indistintamente
+    // With the default setting, check for either Anycubic or OrcaSlicer.
     const targets = isDefault
       ? ['anycubicslicernext.exe', 'orca-slicer.exe', 'orcaslicer.exe', 'bambustudio.exe']
       : [cleanExe.toLowerCase()];
@@ -476,7 +476,7 @@ function startCompanionWatcher() {
       const isNowRunning = await checkSlicerRunning(targetExe);
 
       if (!slicerRunning && isNowRunning) {
-        // Slicer acaba de abrirse
+        // Slicer just opened.
         slicerRunning = true;
         companionSessionCount = 0;
 
@@ -493,7 +493,7 @@ function startCompanionWatcher() {
           }
         }
       } else if (slicerRunning && !isNowRunning) {
-        // Slicer acaba de cerrarse
+        // Slicer just closed.
         slicerRunning = false;
 
         const unreviewedCount = db.countUnreviewedGcodeJobs();
@@ -708,7 +708,7 @@ function registerIpc() {
     try {
       win.setTitleBarOverlay(overlayColors(dark));
     } catch {
-      /* plataformas sin overlay */
+      /* Platforms without overlay support */
     }
   });
   ipcMain.on('win:setTray', (_e, enabled: boolean, toTray: boolean) => setTray(enabled, toTray));
@@ -733,7 +733,7 @@ if (!app.requestSingleInstanceLock()) {
     win.show();
     win.focus();
 
-    // Comprueba argumento CLI: --importar-gcode <ruta> o archivo .gcode/.3mf
+    // Check for --importar-gcode <path> or a .gcode/.3mf file argument.
     const idx = argv.indexOf('--importar-gcode');
     let target = '';
     if (idx !== -1 && argv[idx + 1]) {
@@ -817,7 +817,7 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc();
     createWindow();
 
-    // Activa carpeta vigilada si está configurada
+    // Enable the configured watch folder.
     try {
       if (cachedSettings.watchedGcodeFolder) {
         setupWatchedFolder(cachedSettings.watchedGcodeFolder);
@@ -826,11 +826,11 @@ if (!app.requestSingleInstanceLock()) {
       /* ignore */
     }
 
-    // Iniciar watchers e ingestión automática (escaneo inicial diferido post ready-to-show)
+    // Start watching and importing. Defer the initial scan until after ready-to-show.
     startTempDirWatcher();
     startCompanionWatcher();
 
-    // Comprueba argumento CLI en el primer arranque
+    // Check command-line arguments on first launch.
     const idx = process.argv.indexOf('--importar-gcode');
     let initialTarget = '';
     if (idx !== -1 && process.argv[idx + 1]) {

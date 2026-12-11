@@ -26,14 +26,14 @@ async function runSmokeTest() {
     console.log('Ventana principal obtenida. Esperando carga...');
     await page.waitForLoadState('domcontentloaded');
 
-    // Comprobar título de ventana
+    // Check the window title.
     const title = await page.title();
     console.log(`Título de la ventana: "${title}"`);
     if (!title.includes('Filoteca')) {
       throw new Error(`Título inesperado: ${title}`);
     }
 
-    // Si aparece el modal de bienvenida (onboarding), completarlo
+    // Complete onboarding if the welcome dialog appears.
     await page.waitForTimeout(600);
     const onboardingBtn = await page.$('button:has-text("Siguiente")');
     if (onboardingBtn) {
@@ -53,7 +53,7 @@ async function runSmokeTest() {
       console.log('Modal de bienvenida completado con éxito.');
     }
 
-    // Esperar a que la estantería cargue las tarjetas
+    // Wait for the shelf cards to load.
     console.log('Esperando carga de las bobinas de taller...');
     await page.waitForSelector('[role="button"][aria-label*="Bobina"]', { timeout: 10000 });
     const cards = await page.$$('[role="button"][aria-label*="Bobina"]');
@@ -62,11 +62,11 @@ async function runSmokeTest() {
       throw new Error(`Se esperaban al menos 10 bobinas, pero hay ${cards.length}`);
     }
 
-    // Verificar presencia de bobinas SVG
+    // Check that SVG spools are present.
     const spools = await page.$$('svg[aria-label]');
     console.log(`Elementos SVG de bobinas encontrados: ${spools.length}`);
 
-    // Probar interacción: Menú desplegable (3 puntos) por encima del 3D
+    // Open the overflow menu above the 3D spool.
     console.log('Probando apertura del menú desplegable (3 puntos)...');
     await cards[0].hover();
     const menuBtn = await cards[0].$('button[aria-label="Opciones rápidas"]');
@@ -81,7 +81,7 @@ async function runSmokeTest() {
       await page.waitForTimeout(300);
     }
 
-    // Probar modal de añadir rollo con chips de Anycubic y Sunlu
+    // Test the add-spool dialog with Anycubic and Sunlu chips.
     console.log('Probando apertura de modal con fabricantes Anycubic y Sunlu...');
     const addRollBtn = await page.$('button:has-text("Añadir rollo")');
     if (addRollBtn) {
@@ -94,25 +94,25 @@ async function runSmokeTest() {
       await page.waitForTimeout(300);
     }
 
-    // Probar interacción: Clic en la primera bobina para abrir el detalle
+    // Click the first spool to open its details.
     console.log('Probando apertura de modal de detalle...');
     await cards[0].click();
     await page.waitForSelector('text=Historial de impresiones', { timeout: 5000 });
     console.log('Modal de detalle abierto correctamente con historial.');
 
-    // Cerrar modal con tecla Escape
+    // Press Escape to close the dialog.
     console.log('Probando cierre de modal con tecla Escape...');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
 
-    // Navegar a la pestaña de Estadísticas
+    // Open Statistics.
     console.log('Navegando a la vista de Estadísticas...');
     await page.click('text=Estadísticas');
     await page.waitForSelector('text=Distribución por Material', { timeout: 5000 });
     await page.waitForSelector('text=Treemap de inventario', { timeout: 5000 });
     console.log('Gráficos de estadísticas (Donuts y Treemap) renderizados correctamente.');
 
-    // Navegar a la pestaña de Reabastecimiento
+    // Open Restock.
     console.log('Navegando a la vista de Reabastecimiento...');
     await page.click('text=Reabastecimiento');
     await page.waitForSelector('text=Reabastecimiento predictivo', { timeout: 6000 });
@@ -121,13 +121,13 @@ async function runSmokeTest() {
     await page.screenshot({ path: 'screenshots/reabastecimiento.png' });
     console.log('Vista de reabastecimiento verificada y captura guardada.');
 
-    // Navegar a la pestaña de Compras
+    // Open Shopping.
     console.log('Navegando a la vista de Compras...');
     await page.click('text=Compras');
     await page.waitForSelector('text=Lista de Compras de Filamento', { timeout: 5000 });
     console.log('Vista de compras y sugerencias automáticas verificada.');
 
-    // Navegar a la pestaña de Bandeja
+    // Open Inbox.
     console.log('Navegando a la vista de Bandeja de laminados...');
     await page.click('text=Bandeja');
     await page.waitForSelector('text=Bandeja de laminados', { timeout: 5000 });
@@ -135,7 +135,7 @@ async function runSmokeTest() {
     await page.screenshot({ path: 'screenshots/bandeja-laminados.png' });
     console.log('Vista de Bandeja de laminados verificada y captura guardada.');
 
-    // Navegar a la pestaña de Herramientas
+    // Open Tools.
     console.log('Navegando a la vista de Herramientas de Taller 3D...');
     await page.click('[data-testid="tab-tools"]');
     await page.waitForSelector('text=Herramientas del Taller 3D', { timeout: 5000 });
@@ -144,7 +144,7 @@ async function runSmokeTest() {
     await page.screenshot({ path: 'screenshots/herramientas-taller.png' });
     console.log('Vista de Herramientas (Cotizador 3D, Lote, Matemática y Tara) verificada.');
 
-    // Navegar a la pestaña de Ajustes
+    // Open Settings.
     console.log('Navegando a la vista de Ajustes...');
     await page.click('text=Ajustes');
     await page.waitForSelector('text=Ajustes de Taller', { timeout: 5000 });
@@ -154,7 +154,7 @@ async function runSmokeTest() {
     await page.screenshot({ path: 'screenshots/settings-slicer.png' });
     console.log('Vista de configuración, reabastecimiento y Anycubic Slicer Next verificada.');
 
-    // Activar Modo Oscuro para verificar visibilidad nocturna
+    // Switch to dark mode and check visibility.
     const darkModeBtn = await page.$('button:has-text("Modo Oscuro")');
     if (darkModeBtn) {
       await darkModeBtn.click();
@@ -162,7 +162,7 @@ async function runSmokeTest() {
       console.log('Modo Oscuro activado para validación de contraste.');
     }
 
-    // Volver a la estantería en Modo Oscuro (versión nocturna)
+    // Return to the shelf in dark mode.
     await page.click('text=Estantería');
     await page.waitForSelector('[role="button"][aria-label*="Bobina"]', { timeout: 5000 });
     await page.waitForTimeout(600);
@@ -170,7 +170,7 @@ async function runSmokeTest() {
     console.log('Estantería 3D en versión nocturna guardada en screenshots/shelf-3d-nocturno.png.');
     await page.screenshot({ path: 'screenshots/shelf-3d-cop.png' });
 
-    // Probar descuento rápido (-10g)
+    // Test the quick 10 g deduction.
     console.log('Probando botón de descuento rápido (-10g)...');
     const quickMinusBtn = await page.$('button[title="Descontar 10g"]');
     if (quickMinusBtn) {

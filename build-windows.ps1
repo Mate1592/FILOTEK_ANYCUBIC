@@ -1,5 +1,5 @@
-﻿# Script de PowerShell para compilar Filoteca en Windows con un solo comando
-# Requiere Node.js 18+ (si no está instalado en PATH, busca en $env:LOCALAPPDATA\devtools\node-*)
+﻿# Build Filoteca on Windows with one command.
+# Requires Node.js 18+. If absent from PATH, look in $env:LOCALAPPDATA\devtools\node-*.
 
 $ErrorActionPreference = "Stop"
 
@@ -7,7 +7,7 @@ Write-Host "==============================================" -ForegroundColor Cya
 Write-Host "   Compilando Filoteca para Windows (x64)     " -ForegroundColor Cyan
 Write-Host "==============================================" -ForegroundColor Cyan
 
-# 1. Comprobar Node.js
+# 1. Check Node.js
 $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
 if (-not $nodeCmd) {
     $localNode = Get-ChildItem -Path "$env:LOCALAPPDATA\devtools" -Filter "node.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -24,19 +24,19 @@ Write-Host "[1/5] Verificando versión de Node..." -ForegroundColor Green
 node -v
 npm -v
 
-# 2. Instalar dependencias
+# 2. Install dependencies
 Write-Host "[2/5] Instalando dependencias del proyecto..." -ForegroundColor Green
 npm install
 
-# 3. Generar iconos
+# 3. Generate icons
 Write-Host "[3/5] Generando iconos de la aplicación..." -ForegroundColor Green
 node scripts/gen-icons.mjs
 
-# 4. Compilar Frontend y Electron
+# 4. Build the frontend and Electron main process
 Write-Host "[4/5] Compilando frontend y proceso principal..." -ForegroundColor Green
 npm run build
 
-# 5. Empaquetar ejecutable .exe con electron-builder
+# 5. Package the executable with electron-builder
 Write-Host "[5/5] Generando instalador y portable con electron-builder..." -ForegroundColor Green
 npx electron-builder --win --x64 --publish never
 

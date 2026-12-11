@@ -24,10 +24,7 @@ export function stockLevel(r: Roll, s: Pick<Settings, 'lowThreshold' | 'critical
   return 'ok';
 }
 
-/**
- * Comprueba si un rollo que está en nivel bajo o crítico cuenta con otro rollo
- * en el inventario que lo supla/respalde (mismo material y color, con stock saludable).
- */
+/** Check whether healthy stock of the same material and color backs up a low or critical spool. */
 export function hasBackupStock(
   roll: Roll,
   allRolls: Roll[],
@@ -37,16 +34,16 @@ export function hasBackupStock(
     if (other.id === roll.id) return false;
     if (other.status === 'empty' || other.remainingWeight <= 0.5) return false;
 
-    // Mismo material (normalizado)
+    // Match normalized material.
     const sameMat = other.material.toLowerCase().trim() === roll.material.toLowerCase().trim();
     if (!sameMat) return false;
 
-    // Mismo color (por nombre normalizado o por código hexadecimal idéntico)
+    // Match normalized color name or identical hex color.
     const sameColorName = other.colorName.toLowerCase().trim() === roll.colorName.toLowerCase().trim();
     const sameColorHex = other.colorHex.toLowerCase().trim() === roll.colorHex.toLowerCase().trim();
     if (!sameColorName && !sameColorHex) return false;
 
-    // El otro rollo debe tener stock saludable (por encima del umbral de bajo stock)
+    // Backup stock must exceed the low-stock threshold.
     const otherPct = pctRemaining(other);
     return otherPct >= settings.lowThreshold && other.remainingWeight >= 150;
   });
@@ -54,13 +51,7 @@ export function hasBackupStock(
 
 const MULTI_ROLL = Symbol('multi');
 
-/**
- * Versión O(N) de `hasBackupStock` para grandes inventarios: devuelve el conjunto de IDs
- * de rollos que tienen al menos otro rollo saludable del mismo material y color (nombre o hex).
- *
- * Precondición: cada elemento de `rolls` debe poseer un `id` único (garantizado por la clave
- * primaria de almacenamiento); si se pasan IDs duplicados manualmente, sus entradas se fusionan por `id`.
- */
+/** Find backed-up spool IDs in O(N). Match material and color (name or hex). Storage guarantees unique IDs; duplicate input IDs collapse into one entry. */
 export function computeBackupRollIds(
   rolls: Roll[],
   settings: Pick<Settings, 'lowThreshold'>,
@@ -141,7 +132,7 @@ export const FINISH_LABEL: Record<Finish, string> = {
   get glitter() { return message('common_glitter'); },
 };
 
-// ------------------------------------------------------------------ formato
+// Formatting
 function formatters(lang: string, currencyLocale: string) {
   return {
     nf0: new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }),
@@ -192,7 +183,7 @@ export const fmtG = (g: number) => (Math.abs(g) >= 1000 ? `${currentFormats().nf
 export const fmtGRaw = (g: number) => currentFormats().nf0.format(g);
 export const fmtNum = (n: number) => currentFormats().nf0.format(n);
 
-/** Formatea dinero con soporte especial para COP ($ 89.900) y monedas configuradas */
+/** Format supported currencies, including whole Colombian pesos ($ 89.900). */
 export function fmtMoney(v: number, cur = 'COP') {
   const isCOP = cur === 'COP' || cur === '$';
   if (isCOP) {
@@ -206,7 +197,7 @@ export function fmtMoney(v: number, cur = 'COP') {
   return `${cur} ${currentFormats().nf2.format(v)}`;
 }
 
-/** Formatea costo por gramo con 1 decimal en COP ($ 89,9/g) */
+/** Format cost per gram with one decimal place for COP ($ 89,9/g). */
 export function fmtCostPerGram(v: number, cur = 'COP') {
   const isCOP = cur === 'COP' || cur === '$';
   if (isCOP) {
@@ -222,7 +213,7 @@ export function fmtCostPerGram(v: number, cur = 'COP') {
 
 export const fmtMoney4 = fmtCostPerGram;
 
-/** Tolera entradas como '89900', '89.900', '$ 89.900', '89.900,50' */
+/** Accept 89900, 89.900, $ 89.900 and 89.900,50. */
 export function parsePriceInput(val: string | number | undefined | null, locale?: string): number {
   if (typeof val === 'number') return Number.isFinite(val) ? Math.max(0, val) : 0;
   if (!val) return 0;
@@ -278,7 +269,7 @@ export function rgbToHex(r: number, g: number, b: number) {
   return `#${[r, g, b].map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** Mezcla un color con blanco (amt>0) o negro (amt<0). */
+/** Mix with white for positive amounts or black for negative amounts. */
 export function shade(hex: string, amt: number) {
   const [r, g, b] = hexToRgb(hex);
   const t = amt < 0 ? 0 : 255;
@@ -301,7 +292,7 @@ export const normHex = (h: string) => {
   return `#${x.toLowerCase()}`;
 };
 
-/** Generador pseudoaleatorio determinista (para glitter estable por rollo). */
+/** Use a deterministic generator for consistent glitter per spool. */
 export function seeded(seedStr: string) {
   let h = 2166136261;
   for (let i = 0; i < seedStr.length; i++) {
@@ -323,7 +314,7 @@ export function costPerGram(r: Roll) {
   return totalCost / r.initialWeight;
 }
 
-/** Normaliza/valida un rollo (import, formularios). Lanza Error con mensaje legible. */
+/** Normalize and validate imported or form-entered spools, with readable errors. */
 export function sanitizeRoll(raw: Partial<Roll>, fallbackId = uid()): Roll {
   const n = (v: unknown, d = 0) => {
     const x = typeof v === 'string' ? parseFloat(v.replace(',', '.')) : Number(v);
@@ -366,7 +357,7 @@ export function sanitizeRoll(raw: Partial<Roll>, fallbackId = uid()): Roll {
   };
 }
 
-/** Temperaturas típicas por material para autocompletar el formulario. */
+/** Typical material temperatures for form defaults. */
 export const MATERIAL_DEFAULTS: Record<string, { nozzle: [number, number]; bed: [number, number] }> = {
   PLA: { nozzle: [195, 220], bed: [50, 65] },
   'PLA+': { nozzle: [205, 230], bed: [55, 65] },

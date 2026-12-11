@@ -18,9 +18,9 @@ export interface SpoolViewItem {
   isHovered: boolean;
   isVisible: boolean;
   spoolObject: SpoolObject;
-  /** Último rectángulo dibujado (coordenadas WebGL, px CSS). null = no dibujado. */
+  /** Last drawn WebGL rectangle in CSS pixels, or null if not drawn. */
   lastRect: ViewRect | null;
-  /** Mientras now < animUntil, la bobina se sigue redibujando (transiciones CSS de hover). */
+  /** Redraw during CSS hover transitions until animUntil. */
   animUntil: number;
 }
 
@@ -31,33 +31,19 @@ interface ViewRect {
   height: number;
 }
 
-/** Duración típica de las transiciones CSS / motion de las tarjetas. */
+/** Typical duration of card motion and CSS transitions. */
 const HOVER_SETTLE_MS = 450;
 const LAYOUT_SETTLE_MS = 480;
 const MAX_DPR = 1.5;
 
-/**
- * Tasa de refresco objetivo para animaciones continuas (giro en hover, transiciones): 30 fps (~33ms).
- * Esto evita saturar GPU y CPU en monitores de 120Hz, 144Hz o 240Hz, manteniendo una fluidez suave.
- */
+/** Cap ongoing animations at 30 fps (about 33 ms) to limit CPU and GPU load on high-refresh displays. */
 const TARGET_ANIM_FPS = 30;
 const MIN_FRAME_INTERVAL_MS = 1000 / TARGET_ANIM_FPS; // ~33.33ms
 
 const sameRect = (a: ViewRect | null, b: ViewRect | null) =>
   !!a && !!b && a.left === b.left && a.bottom === b.bottom && a.width === b.width && a.height === b.height;
 
-/**
- * Renderer WebGL único y compartido para todas las bobinas de la estantería.
- *
- * Render BAJO DEMANDA con límite de 30 FPS para animaciones:
- * no existe un bucle permanente. Solo se dibuja cuando algo cambia
- * (scroll, resize, layout, hover, props) o mientras hay una animación activa
- * (giro en hover limitado a 30 fps). En reposo la GPU queda completamente inactiva (0 draws/s).
- *
- * - Redibujado parcial: con preserveDrawingBuffer, una bobina en hover
- *   solo limpia y redibuja su propio rectángulo, no toda la pantalla.
- * - Redibujado completo: solo en scroll/resize/cambios de layout.
- */
+/** One shelf renderer draws on demand. Hover redraws only the affected rectangle using preserveDrawingBuffer. Scroll, resize or layout changes redraw the shelf. Animations run at up to 30 fps, with no draws while idle. */
 class SpoolViewerManager {
   private canvas: HTMLCanvasElement | null = null;
   private renderer: THREE.WebGLRenderer | null = null;
@@ -84,12 +70,12 @@ class SpoolViewerManager {
   constructor() {
     this.scene = new THREE.Scene();
 
-    // Cámara con ángulo y distancia óptima para encuadrar la bobina
+    // Frame the spool with the camera angle and distance.
     this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
     this.camera.position.set(0, 0.35, 4.4);
     this.camera.lookAt(0, -0.05, 0);
 
-    // Iluminación de estudio equilibrada de 3 puntos (menor costo de shaders por píxel)
+    // Three-point studio lighting limits per-pixel shader work.
     const hemiLight = new THREE.HemisphereLight(0xf4f7ff, 0x9aa3b2, 2.1);
     this.scene.add(hemiLight);
 
@@ -122,7 +108,7 @@ class SpoolViewerManager {
         canvas: this.canvas,
         alpha: true,
         antialias: true,
-        // Necesario para redibujar solo el rectángulo de una bobina sin borrar el resto.
+        // Redraw one spool rectangle without erasing others.
         preserveDrawingBuffer: true,
         powerPreference: 'default',
       });
@@ -174,7 +160,7 @@ class SpoolViewerManager {
     }
   }
 
-  // ------------------------------------------------------------------ eventos
+  // Events
 
   private onResize = () => {
     if (!this.renderer || !this.canvas) return;
@@ -184,7 +170,7 @@ class SpoolViewerManager {
   };
 
   private onScroll = () => {
-    // Al hacer scroll todas las bobinas se desplazan: redibujado completo en el próximo frame.
+    // Scrolling moves every spool; redraw the shelf next frame.
     this.requestFull(120);
   };
 
@@ -232,7 +218,7 @@ class SpoolViewerManager {
     }
   }
 
-  // ------------------------------------------------------------------ API pública
+  // Public API
 
   public notifyLayout(holdMs = 120) {
     if (!this.renderer || this.items.size === 0) return;
@@ -288,7 +274,7 @@ class SpoolViewerManager {
     if (this.canvas) this.canvas.style.display = 'block';
     this.dirtyItems.add(id);
     if (animateLayout && this.items.size <= 60) {
-      // Listas pequeñas usan transición de entrada Framer Motion
+      // Use a Framer Motion entrance transition for small lists.
       this.requestFull(LAYOUT_SETTLE_MS);
     } else {
       this.schedule(false);
@@ -319,7 +305,7 @@ class SpoolViewerManager {
     Object.assign(item, props);
     if (!visualChanged) return;
 
-    // Solo si el hover cambia de estado extendemos el settle time de transiciones CSS
+    // Extend the CSS settling time only when hover state changes.
     if (hoverChanged) {
       item.animUntil = performance.now() + HOVER_SETTLE_MS;
     }
@@ -342,14 +328,14 @@ class SpoolViewerManager {
     if (this.items.size === 0) {
       this.shutdown();
     } else if (wasAnimated && this.items.size <= 60) {
-      // Al desaparecer una tarjeta en listas con animación de layout, el resto se reacomoda.
+      // When a card leaves an animated list, neighboring cards move.
       this.requestFull(LAYOUT_SETTLE_MS);
     } else {
       this.requestFull(0);
     }
   }
 
-  // ------------------------------------------------------------------ planificación
+  // Scheduling
 
   private requestFull(holdMs = 0) {
     this.dirtyAll = true;
@@ -414,7 +400,7 @@ class SpoolViewerManager {
 
   // ------------------------------------------------------------------ render
 
-  /** Rectángulo visible de la bobina en coordenadas WebGL, o null si está fuera de pantalla / oculta. */
+  /** Visible spool rectangle in WebGL coordinates, or null when hidden or off-screen. */
   private computeRect(item: SpoolViewItem, winW: number, winH: number): ViewRect | null {
     if (!item.element.isConnected || item.element.offsetParent === null) return null;
     const r = item.element.getBoundingClientRect();
@@ -430,7 +416,7 @@ class SpoolViewerManager {
   }
 
   private clearRect(rect: ViewRect) {
-    // Margen de 1 px para no dejar restos del antialiasing en los bordes.
+    // Allow one extra pixel for antialiased edges.
     const x = rect.left - 1;
     const y = rect.bottom - 1;
     const w = rect.width + 2;
@@ -472,7 +458,7 @@ class SpoolViewerManager {
     }
     if (!this.renderer) return;
 
-    // Limpia elementos desmontados del DOM
+    // Drop unmounted DOM elements.
     for (const [id, item] of this.items) {
       if (!item.element.isConnected) {
         this.unobserveElement(item.element);
@@ -495,7 +481,7 @@ class SpoolViewerManager {
     const layoutAnimating = now < this.layoutAnimUntil;
     const full = this.dirtyAll || layoutAnimating;
 
-    let hasContinuous = false; // giro en hover o transición en curso
+    let hasContinuous = false; // Hover rotation or active transition
 
     if (full) {
       const r = this.renderer;
@@ -521,7 +507,7 @@ class SpoolViewerManager {
       const rect = this.computeRect(item, winW, winH);
 
       if (!full && item.lastRect && !sameRect(rect, item.lastRect)) {
-        // La tarjeta se movió (hover/tilt): borrar la posición anterior.
+        // Clear the previous rectangle if hover or tilt moved the card.
         this.clearRect(item.lastRect);
       }
 
@@ -542,7 +528,7 @@ class SpoolViewerManager {
     if (layoutAnimating || hasContinuous) {
       this.schedule(false);
     } else {
-      // Reposo total: sin frames pendientes, la GPU queda libre.
+      // No pending frames while idle.
       this.lastRenderTime = 0;
     }
   };

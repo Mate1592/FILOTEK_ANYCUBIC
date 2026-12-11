@@ -98,15 +98,15 @@ export function InboxView() {
     };
   }, [flushAllPendingGrams]);
 
-  // Estado para el modal de impresión parcial / fallida
+  // Partial or failed print dialog state
   const [failedModalJob, setFailedModalJob] = useState<GcodeJob | null>(null);
   const [failedPercent, setFailedPercent] = useState<number>(50);
   const [failedCustomGrams, setFailedCustomGrams] = useState<Record<number, number>>({});
 
-  // Agrupación por clave de sesión (sessionKey) para evitar duplicados en pantalla
+  // Group by sessionKey to avoid duplicate cards.
   const groupedJobs = useMemo(() => {
     const list = activeTab === 'all' ? gcodeJobs : gcodeJobs.filter((j) => (j.status || 'unreviewed') === activeTab);
-    // Ordenar de más reciente a más antiguo
+    // Newest first
     const sorted = [...list].sort((a, b) => new Date(b.slicedAt || b.createdAt).getTime() - new Date(a.slicedAt || a.createdAt).getTime());
 
     const groups: Array<{ key: string; primary: GcodeJob; versions: GcodeJob[] }> = [];
@@ -115,7 +115,7 @@ export function InboxView() {
     for (const job of sorted) {
       const sKey = job.sessionKey || job.id;
       if (seen.has(sKey)) {
-        // Añadir como versión secundaria del grupo
+        // Add a secondary version to this group.
         const g = groups.find((grp) => grp.key === sKey);
         if (g) g.versions.push(job);
       } else {
@@ -211,7 +211,7 @@ export function InboxView() {
     setFailedModalJob(null);
   };
 
-  // Convertidor de URL de miniaturas para Electron y Web
+  // Resolve thumbnail URLs in Electron and in the browser.
   const resolveThumbUrl = (url?: string) => {
     if (!url) return undefined;
     if (url.startsWith('data:image/') || url.startsWith('http')) return url;
@@ -221,7 +221,7 @@ export function InboxView() {
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden bg-background">
-      {/* Encabezado de la Bandeja */}
+      {/* Inbox header */}
       <div className="p-4 sm:p-6 border-b border-line bg-surface-1/60 backdrop-blur-md flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -241,7 +241,7 @@ export function InboxView() {
             </div>
           </div>
 
-          {/* Selector de pestañas de estado */}
+          {/* Status tabs */}
           <div className="flex items-center gap-1 bg-surface-2 p-1 rounded-xl border border-line text-xs font-medium self-start sm:self-auto overflow-x-auto">
             <button
               type="button"
@@ -310,7 +310,7 @@ export function InboxView() {
           </div>
         </div>
 
-        {/* Barra de herramientas para selección por lote (visible en tab 'unreviewed') */}
+        {/* Batch selection toolbar for unreviewed jobs */}
         {activeTab === 'unreviewed' && counts.unreviewed > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-line/60">
             <div className="flex items-center gap-2">
@@ -364,7 +364,7 @@ export function InboxView() {
         )}
       </div>
 
-      {/* Contenido principal: Lista de tarjetas */}
+      {/* Job cards */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
         {groupedJobs.length === 0 ? (
           <div className="h-64 rounded-2xl border-2 border-dashed border-line flex flex-col items-center justify-center text-center p-6 bg-surface-1/30">
@@ -381,7 +381,7 @@ export function InboxView() {
 
             return (
               <div key={key} className="space-y-2">
-                {/* Indicador de versiones agrupadas si hay más de 1 laminado repetido */}
+                {/* Show grouped versions when a job was sliced more than once. */}
                 {hasMultipleVersions && (
                   <div className="flex items-center justify-between px-2 text-[11px] text-muted">
                     <span className="font-medium flex items-center gap-1">
@@ -421,7 +421,7 @@ export function InboxView() {
                       }`}
                     >
                       <div className="p-4 sm:p-5 flex flex-col lg:flex-row gap-5 items-start">
-                        {/* Checkbox de selección + Miniatura 260x260 */}
+                        {/* Selection checkbox and 260×260 thumbnail */}
                         <div className="flex items-start gap-3 w-full lg:w-auto shrink-0">
                           {activeTab === 'unreviewed' && (
                             <button
@@ -441,7 +441,7 @@ export function InboxView() {
                             </button>
                           )}
 
-                          {/* Miniatura del modelo */}
+                          {/* Model thumbnail */}
                           <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-xl bg-surface-2 border border-line flex items-center justify-center overflow-hidden shrink-0 group">
                             {thumb ? (
                               <img
@@ -449,7 +449,7 @@ export function InboxView() {
                                 alt={jobDisplayName(job)}
                                 className="w-full h-full object-contain p-1"
                                 onError={(e) => {
-                                  // Fallback si la imagen no carga
+                                  // Hide the image if loading fails.
                                   (e.target as HTMLElement).style.display = 'none';
                                 }}
                               />
@@ -460,7 +460,7 @@ export function InboxView() {
                               </div>
                             )}
 
-                            {/* Badge de estado en la miniatura */}
+                            {/* Thumbnail status badge */}
                             <span
                               className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase shadow-xs ${
                                 job.status === 'printed'
@@ -483,7 +483,7 @@ export function InboxView() {
                           </div>
                         </div>
 
-                        {/* Información central del trabajo */}
+                        {/* Job details */}
                         <div className="flex-1 min-w-0 space-y-3 w-full">
                           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
                             <div>
@@ -497,7 +497,7 @@ export function InboxView() {
                               </p>
                             </div>
 
-                            {/* Gramos totales y tiempo */}
+                            {/* Total grams and print time */}
                             <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
                               <span className="font-display font-black text-sm text-text flex items-center gap-1">
                                 <Scale size={14} className="text-accent-text" />
@@ -510,7 +510,7 @@ export function InboxView() {
                             </div>
                           </div>
 
-                          {/* Chips de metadatos técnicos (capas, cambios de color, dimensiones) */}
+                          {/* Layer, color-change and dimension metadata */}
                           <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
                             {job.totalLayersCount > 0 && (
                               <span className="px-2 py-0.5 rounded-lg bg-surface-2 border border-line flex items-center gap-1">
@@ -533,7 +533,7 @@ export function InboxView() {
                             )}
                           </div>
 
-                          {/* Banner de Revisión Manual si hay discrepancia */}
+                          {/* Flag mismatched metadata for manual review. */}
                           {job.manualReviewRequired && (
                             <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2 text-xs text-amber-300">
                               <AlertTriangle size={15} className="shrink-0 mt-0.5 text-amber-400" />
@@ -544,7 +544,7 @@ export function InboxView() {
                             </div>
                           )}
 
-                          {/* Lista de filamentos / ranuras usadas */}
+                          {/* Filaments and active slots */}
                           <div className="space-y-2 pt-1 border-t border-line/60">
                             <span className="text-[11px] font-bold uppercase tracking-wider text-faint">{message('InboxView_filament_slots')}{job.filaments.length})
                             </span>
@@ -561,7 +561,7 @@ export function InboxView() {
                                     key={slot.slotIndex}
                                     className="p-3 rounded-xl bg-surface-2/80 border border-line/80 flex flex-col gap-2.5 text-xs shadow-xs"
                                   >
-                                    {/* Fila superior: Ranura, Material y Gramos */}
+                                    {/* Slot, material and grams */}
                                     <div className="flex items-center justify-between gap-2">
                                       <div className="flex items-center gap-1.5 min-w-0">
                                         <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-surface-3 text-muted shrink-0">
@@ -576,7 +576,7 @@ export function InboxView() {
                                         </span>
                                       </div>
 
-                                      {/* Gramos editables */}
+                                      {/* Editable weight */}
                                       <div className="flex items-center gap-1 shrink-0 font-mono">
                                         <input
                                           type="number"
@@ -604,10 +604,10 @@ export function InboxView() {
                                       </div>
                                     </div>
 
-                                    {/* Fila intermedia: Color en G-code (con selector interactivo y editable) */}
+                                    {/* G-code color picker */}
                                     <div className="p-2 rounded-lg bg-surface-1/90 border border-line/60 flex items-center justify-between gap-2">
                                       <div className="flex items-center gap-2 min-w-0">
-                                        {/* Swatch interactivo con input de color transparente encima */}
+                                        {/* Overlay a transparent color input on the swatch. */}
                                         <label
                                           className="relative w-6 h-6 rounded-md border border-line-strong shadow-xs cursor-pointer overflow-hidden group shrink-0"
                                           style={{ backgroundColor: slot.colorHex }}
@@ -664,7 +664,7 @@ export function InboxView() {
                                       </span>
                                     </div>
 
-                                    {/* Selector de bobina física sugerida / asignada */}
+                                    {/* Choose the suggested or assigned physical spool. */}
                                     <div className="flex flex-col gap-1">
                                       <div className="flex items-center justify-between text-[11px]">
                                         <span className="text-faint font-medium">{message('InboxView_assigned_spool')}</span>
@@ -700,7 +700,7 @@ export function InboxView() {
                                           ))}
                                       </select>
 
-                                      {/* Vista previa de la bobina física asignada */}
+                                      {/* Assigned spool preview */}
                                       {chosenRoll && (
                                         <div className="flex items-center justify-between text-[11px] px-1 py-0.5 rounded bg-surface-1/40 text-muted">
                                           <div className="flex items-center gap-1.5 min-w-0">
@@ -721,7 +721,7 @@ export function InboxView() {
                                         </div>
                                       )}
 
-                                      {/* Advertencia de stock insuficiente */}
+                                      {/* Insufficient stock warning */}
                                       {isInsufficient && chosenRoll && (
                                         <span className="text-[10px] text-danger font-medium flex items-center gap-1 mt-0.5">
                                           <AlertCircle size={10} />
@@ -736,7 +736,7 @@ export function InboxView() {
                           </div>
                         </div>
 
-                        {/* Botones de acción por tarjeta */}
+                        {/* Card actions */}
                         <div className="flex flex-row lg:flex-col items-center gap-2 w-full lg:w-36 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-line/60">
                           {job.status === 'unreviewed' ? (
                             <>
@@ -822,7 +822,7 @@ export function InboxView() {
         )}
       </div>
 
-      {/* Modal de Impresión Parcial / Fallida */}
+      {/* Failed or partial print dialog */}
       <AnimatePresence>
         {failedModalJob && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
@@ -851,7 +851,7 @@ export function InboxView() {
                 </button>
               </div>
 
-              {/* Slider de porcentaje completado */}
+              {/* Completion percentage slider */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-text">{message('InboxView_percentage_printed_before_failure')}</span>
@@ -876,7 +876,7 @@ export function InboxView() {
                 />
               </div>
 
-              {/* Desglose de gramos a descontar por ranura */}
+              {/* Grams to deduct per slot */}
               <div className="space-y-2 border-t border-line pt-3">
                 <span className="text-xs font-semibold text-text">{message('InboxView_calculated_grams_to_deduct')}</span>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto">
@@ -900,7 +900,7 @@ export function InboxView() {
                 </div>
               </div>
 
-              {/* Botones de acción */}
+              {/* Actions */}
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
                 <button
                   type="button"

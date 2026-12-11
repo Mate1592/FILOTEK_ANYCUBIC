@@ -22,10 +22,7 @@ export interface SpoolResourcePoolOptions {
   maxFilamentMaterials?: number;
 }
 
-/**
- * Pool de recursos Three.js aislado por contexto WebGLRenderer.
- * Evita fugas de listeners 'dispose' entre contextos y la eliminación cruzada de buffers GPU.
- */
+/** Isolate Three.js resources per renderer to prevent dispose-listener leaks and cross-context GPU buffer disposal. */
 export class SpoolResourcePool {
   private flangeGeometry: THREE.BufferGeometry | null = null;
   private coreGeometry: THREE.BufferGeometry | null = null;
@@ -124,7 +121,7 @@ export class SpoolResourcePool {
     const key = `${norm}:${finish}`;
     const existing = this.filamentMaterials.get(key);
     if (existing) {
-      // Actualizar orden LRU si hay límite de caché
+      // Refresh LRU order when the cache is bounded.
       if (Number.isFinite(this.maxFilamentMaterials)) {
         this.filamentMaterials.delete(key);
         this.filamentMaterials.set(key, existing);
@@ -199,5 +196,5 @@ export function createSpoolResourcePool(options?: SpoolResourcePoolOptions): Spo
   return new SpoolResourcePool(options);
 }
 
-/** Pool persistente para la estantería compartida (SpoolViewerManager) */
+/** Persistent resource pool for the shared shelf renderer. */
 export const shelfPool = createSpoolResourcePool();

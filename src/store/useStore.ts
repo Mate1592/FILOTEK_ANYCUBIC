@@ -105,7 +105,7 @@ interface State {
   toast(t: Omit<Toast, 'id'>): void;
   dismiss(id: string): void;
 
-  // datos
+  // Data
   load(): Promise<void>;
   saveRoll(r: Roll): Promise<boolean>;
   logUse(id: string, grams: number, note?: string): Promise<void>;
@@ -152,7 +152,7 @@ const USE_QUIPS = [
 ];
 const quip = () => USE_QUIPS[Math.floor(Math.random() * USE_QUIPS.length)]();
 
-/** Ejecuta una llamada al backend; si falla, revierte el estado y avisa. */
+/** Run a backend call; roll back state and notify on failure. */
 async function persist(
   call: Promise<Result<unknown>>,
   rollback: () => void,
@@ -519,7 +519,7 @@ export const useStore = create<State>((set, get) => ({
     const updatedOrder: ProductOrder = { ...order, received: true };
     await get().upsertOrder(updatedOrder);
 
-    // Crea automáticamente un nuevo rollo sellado
+    // Create a new sealed spool automatically.
     const newRoll: Roll = {
       id: uid(),
       brand: order.brand,
@@ -626,7 +626,7 @@ export const useStore = create<State>((set, get) => ({
       nextRolls[rollIdx] = updatedRoll;
       newUsageEntries.push(entry);
 
-      // Recordar mapeo si el usuario lo confirmó
+      // Remember the mapping after user confirmation.
       if (fil.brand || fil.materialName || fil.colorHex) {
         const key = getSlotMappingKey(fil.brand, fil.materialName, fil.colorHex);
         nextMappings[key] = roll.id;

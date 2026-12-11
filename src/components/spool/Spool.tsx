@@ -4,27 +4,26 @@ import type { Finish } from '../../shared/types';
 import { luminance, seeded, shade, type StockLevel } from '../../lib/roll';
 import { spring } from '../../lib/motion';
 
-/* Geometría (viewBox 200×200, centro 100,100) */
+/* Geometry for a 200×200 viewBox centered at (100, 100) */
 const C = 100;
-const R_FLANGE = 96; // borde exterior del disco lateral
-const R_MAX = 88; // radio del filamento con el rollo lleno (rozando el borde)
-const R_CORE = 35; // núcleo de cartón
-const R_HUB = 19; // buje de plástico
-const R_HOLE = 12; // agujero central
+const R_FLANGE = 96; // Outer flange rim
+const R_MAX = 88; // Full winding radius just inside the rim
+const R_CORE = 35; // Cardboard core
+const R_HUB = 19; // Plastic hub
+const R_HOLE = 12; // Center hole
 
-/** Radio del filamento según la fracción restante. El peso es proporcional al ÁREA del anillo,
- *  así que r = √(rc² + f·(R² − rc²)): a la mitad se ve un anillo medio, con 5 % una capa fina. */
+/** Weight is proportional to annular area. Remaining radius is √(rc² + f·(R² − rc²)). */
 export function fillRadius(fraction: number) {
   const f = Math.min(1, Math.max(0, fraction));
   if (f <= 0) return R_CORE;
   const r = Math.sqrt(R_CORE ** 2 + f * (R_MAX ** 2 - R_CORE ** 2));
-  return Math.max(r, R_CORE + 1.6); // capa mínima visible si queda algo
+  return Math.max(r, R_CORE + 1.6); // Keep a thin visible layer while filament remains.
 }
 
-// --- Geometría constante, generada una sola vez -------------------------
+// Generate static geometry once.
 const circlePath = (r: number) => `M${C - r},${C}a${r},${r} 0 1,0 ${r * 2},0a${r},${r} 0 1,0 ${-r * 2},0`;
 
-/** Líneas de bobinado: un único <path> con decenas de circunferencias (1 nodo DOM). */
+/** Draw all concentric winding lines as one SVG path. */
 const WINDING = (() => {
   let d = '';
   for (let r = R_MAX - 1.2; r > 8; r -= 2.1) d += circlePath(r);
@@ -36,15 +35,15 @@ const sector = (r1: number, r2: number, a0: number, a1: number) => {
   return `M${p(r1, a0)}L${p(r2, a0)}A${r2},${r2} 0 0,1 ${p(r2, a1)}L${p(r1, a1)}A${r1},${r1} 0 0,0 ${p(r1, a0)}Z`;
 };
 
-/** Rejilla hexagonal (panal / honeycomb) para el disco lateral en SVG */
+/** Hexagonal lattice for the SVG flange. */
 const HONEYCOMB_SVG = (() => {
   let d = '';
   const hexRadius = 7.8;
-  const holeRadius = 7.1; // Paredes delgadas para máxima transparencia y visibilidad del filamento
+  const holeRadius = 7.1; // Thin walls expose the filament underneath.
   const dx = Math.sqrt(3) * hexRadius;
   const dy = 1.5 * hexRadius;
-  const rIn = R_HUB + 2; // Buje fino pegado al centro
-  const rOut = R_MAX - 1.5; // Borde exterior fino
+  const rIn = R_HUB + 2; // Thin hub around the center.
+  const rOut = R_MAX - 1.5; // Narrow outer rim.
 
   const maxRow = Math.ceil(R_MAX / dy);
   const maxCol = Math.ceil(R_MAX / dx) + 1;
@@ -86,7 +85,7 @@ const HONEYCOMB_SVG = (() => {
 
 const RIDGES = [R_CORE + 5, 56, 72, R_MAX - 2].map(circlePath).join('');
 
-/** Brillo seda: "pajarita" de luz perpendicular a la fuente. */
+/** Silk highlight perpendicular to the light source. */
 const wedge = (spread: number, angle: number) => {
   const a0 = angle - spread;
   const a1 = angle + spread;
@@ -119,9 +118,9 @@ export interface SpoolProps {
   /** 0..1 */
   fraction: number;
   level: StockLevel;
-  /** Gira levemente el carrete (hover). */
+  /** Rotate the spool slightly on hover. */
   spin?: boolean;
-  /** Anima el llenado desde vacío al montar. */
+  /** Animate from empty on mount. */
   fillOnMount?: boolean;
   className?: string;
   title?: string;
@@ -145,7 +144,7 @@ export const Spool = memo(function Spool({
   const target = fillRadius(fraction) / R_MAX;
   const empty = level === 'empty';
 
-  // escala del disco de filamento (transform → barato)
+  // Scale the filament disk with a transform.
   const scale = useSpring(fillOnMount && !reduce ? R_CORE / R_MAX : target, spring.fill);
   useEffect(() => {
     if (reduce) scale.jump(target);
@@ -224,14 +223,14 @@ export const Spool = memo(function Spool({
         </clipPath>
       </defs>
 
-      {/* Disco lateral trasero con rejilla hexagonal panal */}
+      {/* Rear flange with hexagonal lattice. */}
       <motion.g style={{ rotate: rot, originX: '50%', originY: '50%' }}>
         <circle cx={C} cy={C} r={R_FLANGE} fill={`url(#${id}-plastic)`} />
         <path d={HONEYCOMB_SVG} fill="#14171e" opacity={0.65} />
         <path d={HONEYCOMB_SVG} fill="none" stroke="#525a68" strokeOpacity={0.4} strokeWidth={1} />
       </motion.g>
 
-      {/* Filamento enrollado: un disco escalado por debajo del núcleo */}
+      {/* Scale the winding disk beneath the core. */}
       <motion.g style={{ scale, originX: '50%', originY: '50%' }} opacity={empty ? 0 : 1}>
         <g clipPath={`url(#${id}-clip)`} opacity={filamentOpacity}>
           <motion.g style={{ rotate: rot, originX: '50%', originY: '50%' }}>
@@ -244,7 +243,7 @@ export const Spool = memo(function Spool({
               </>
             )}
           </motion.g>
-          {/* luz fija (no gira con el carrete) */}
+          {/* Fixed light independent of spool rotation. */}
           <circle cx={C} cy={C} r={R_MAX} fill={`url(#${id}-shade)`} />
           {finish === 'silk' &&
             SILK_LAYERS.map((d, i) => <path key={i} d={d} fill="#fff" opacity={0.1 + i * 0.05} style={{ mixBlendMode: 'soft-light' }} />)}
@@ -252,7 +251,7 @@ export const Spool = memo(function Spool({
           {(finish === 'glossy' || finish === 'glitter') && <circle cx={C} cy={C} r={R_MAX} fill={`url(#${id}-gloss)`} />}
           {translucent && <circle cx={C} cy={C} r={R_MAX} fill={`url(#${id}-glow)`} />}
         </g>
-        {/* borde nítido del bobinado a cualquier escala */}
+        {/* Keep the winding edge sharp at any scale. */}
         <circle
           cx={C}
           cy={C}
@@ -265,7 +264,7 @@ export const Spool = memo(function Spool({
         />
       </motion.g>
 
-      {/* Aviso de bajo stock: halo que pulsa alrededor del núcleo */}
+      {/* Pulse a halo around the low-stock core. */}
       {(level === 'low' || level === 'critical') && (
         <circle
           cx={C}
@@ -281,7 +280,7 @@ export const Spool = memo(function Spool({
         <circle cx={C} cy={C} r={R_CORE + 6} fill="none" stroke="var(--text-faint)" strokeOpacity={0.5} strokeWidth={1.2} strokeDasharray="3 4" />
       )}
 
-      {/* Núcleo de cartón + buje */}
+      {/* Cardboard core and hub. */}
       <motion.g style={{ rotate: rot, originX: '50%', originY: '50%' }}>
         <circle cx={C} cy={C} r={R_CORE} fill={`url(#${id}-kraft)`} />
         <circle cx={C} cy={C} r={R_CORE - 0.6} fill="none" stroke="#5a3d1c" strokeOpacity={0.35} strokeWidth={1.2} />
@@ -295,7 +294,7 @@ export const Spool = memo(function Spool({
         <circle cx={C} cy={C} r={R_HOLE} fill={`url(#${id}-hole)`} />
       </motion.g>
 
-      {/* Disco frontal: aro exterior, rejilla hexagonal panal y reflejo */}
+      {/* Front rim, hexagonal lattice and highlight. */}
       <circle
         cx={C}
         cy={C}

@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 
 export const SPOOL_CONSTANTS = {
-  R_MAX: 1.0, // Radio exterior del disco lateral
-  R_CORE: 0.40, // Radio del núcleo de cartón kraft
-  R_HUB: 0.20, // Buje / collar central sólido reducido para máxima visibilidad del núcleo y bobinado
-  R_HOLE: 0.15, // Agujero para portabobinas
-  WIDTH: 0.48, // Distancia entre discos laterales (ancho del bobinado)
-  FLANGE_THICKNESS: 0.034, // Grosor del disco de plástico
+  R_MAX: 1.0, // Outer flange radius
+  R_CORE: 0.40, // Kraft cardboard core radius
+  R_HUB: 0.20, // Narrow solid hub exposes the core and winding.
+  R_HOLE: 0.15, // Spool holder hole
+  WIDTH: 0.48, // Distance between flanges (winding width)
+  FLANGE_THICKNESS: 0.034, // Plastic flange thickness
 };
 
 let cachedFlangeGeometry: THREE.BufferGeometry | null = null;
@@ -14,33 +14,28 @@ let cachedCoreGeometry: THREE.BufferGeometry | null = null;
 let cachedContactShadowGeometry: THREE.BufferGeometry | null = null;
 let cachedContactShadowCanvas: HTMLCanvasElement | null = null;
 
-/**
- * Geometría de disco lateral con celosía hexagonal (panal / honeycomb)
- * inspirada en carretes ligeros reutilizables (Bambu Lab / MasterSpool).
- * Permite apreciar nítidamente el bobinado interior y el espacio restante
- * tanto en temas claros como en temas oscuros / modo nocturno.
- */
+/** Hexagonal flanges inspired by reusable Bambu Lab and MasterSpool spools expose the winding in both themes. */
 export function createFlangeGeometry(): THREE.BufferGeometry {
   const { R_MAX, R_HOLE, FLANGE_THICKNESS } = SPOOL_CONSTANTS;
   const shape = new THREE.Shape();
 
-  // Contorno exterior circular del disco
+  // Circular outer flange outline
   shape.absarc(0, 0, R_MAX, 0, Math.PI * 2, false);
 
-  // Agujero central para el eje portabobinas de la impresora
+  // Center hole for the spool holder shaft
   const centerHole = new THREE.Path();
   centerHole.absarc(0, 0, R_HOLE, 0, Math.PI * 2, true);
   shape.holes.push(centerHole);
 
-  // Red de celdas hexagonales (Honeycomb lattice) con paredes delgadas y área abierta maximizada
+  // Thin hexagonal cells maximize open area.
   const hexRadius = 0.078;
-  const wallThickness = 0.007; // Paredes muy finas para máxima visibilidad del color del filamento
+  const wallThickness = 0.007; // Thin walls reveal the filament color.
   const holeRadius = hexRadius - wallThickness / 2;
 
-  const dx = Math.sqrt(3) * hexRadius; // Paso horizontal
-  const dy = 1.5 * hexRadius; // Paso vertical
-  const rIn = 0.21; // Collar central fino pegado al agujero portabobinas (0.15)
-  const rOut = R_MAX - 0.024; // Borde circular exterior estrecho (panal hasta casi el borde exterior)
+  const dx = Math.sqrt(3) * hexRadius; // Horizontal pitch
+  const dy = 1.5 * hexRadius; // Vertical pitch
+  const rIn = 0.21; // Thin collar around the holder hole (0.15).
+  const rOut = R_MAX - 0.024; // Narrow outer rim keeps the lattice near the edge.
 
   const maxI = Math.ceil(R_MAX / dy);
   const maxJ = Math.ceil(R_MAX / dx) + 1;
@@ -53,10 +48,10 @@ export function createFlangeGeometry(): THREE.BufferGeometry {
       const cx = col * dx + xOffset;
       const distCenter = Math.sqrt(cx * cx + cy * cy);
 
-      // Descarte rápido fuera del anillo anular
+      // Skip cells outside the annulus.
       if (distCenter > rOut + hexRadius || distCenter < rIn - hexRadius) continue;
 
-      // Calcular los 6 vértices del hexágono regular
+      // Compute all six vertices.
       let allInside = true;
       const vertices: { x: number; y: number }[] = [];
 
@@ -73,7 +68,7 @@ export function createFlangeGeometry(): THREE.BufferGeometry {
         vertices.push({ x: vx, y: vy });
       }
 
-      // Si todos los vértices están dentro de la corona, crear el orificio hexagonal
+      // Cut the hexagonal hole only if all vertices lie inside the annulus.
       if (allInside && vertices.length === 6) {
         const hexPath = new THREE.Path();
         hexPath.moveTo(vertices[0].x, vertices[0].y);
@@ -94,7 +89,7 @@ export function createFlangeGeometry(): THREE.BufferGeometry {
   };
 
   const geom = new THREE.ExtrudeGeometry(shape, extrudeSettings);
-  geom.center(); // Centrar en Z para posicionamiento exacto
+  geom.center(); // Center on Z for precise placement.
   return geom;
 }
 
@@ -104,11 +99,11 @@ export function getFlangeGeometry(): THREE.BufferGeometry {
   return cachedFlangeGeometry;
 }
 
-/** Geometría del cilindro central de cartón kraft */
+/** Kraft cardboard cylinder */
 export function createCoreGeometry(): THREE.BufferGeometry {
   const { R_CORE, WIDTH } = SPOOL_CONSTANTS;
   const geom = new THREE.CylinderGeometry(R_CORE, R_CORE, WIDTH, 32, 1, true);
-  // Rotar el cilindro para que el eje axial coincida con Z
+  // Rotate the cylinder axis onto Z.
   geom.rotateX(Math.PI / 2);
   return geom;
 }
@@ -119,7 +114,7 @@ export function getCoreGeometry(): THREE.BufferGeometry {
   return cachedCoreGeometry;
 }
 
-/** Plano para sombra de contacto en el piso */
+/** Floor plane for the contact shadow. */
 export function createContactShadowGeometry(): THREE.BufferGeometry {
   const geom = new THREE.PlaneGeometry(2.4, 2.4);
   geom.rotateX(-Math.PI / 2);
@@ -132,7 +127,7 @@ export function getContactShadowGeometry(): THREE.BufferGeometry {
   return cachedContactShadowGeometry;
 }
 
-/** Geometría compartida para el anillo indicador de bajo stock / crítico */
+/** Shared geometry for low and critical stock rings. */
 export function createRimGlowGeometry(): THREE.BufferGeometry {
   const { R_MAX, WIDTH } = SPOOL_CONSTANTS;
   const pts: THREE.Vector3[] = [];
@@ -144,32 +139,29 @@ export function createRimGlowGeometry(): THREE.BufferGeometry {
   return new THREE.BufferGeometry().setFromPoints(pts);
 }
 
-/**
- * Genera la geometría del cilindro anular de filamento según el radio exterior actual.
- * El radio exterior se calcula por volumen cuadrático.
- */
+/** Build an annular filament cylinder using the outer radius derived from winding volume. */
 export function createFilamentGeometry(rFill: number): THREE.BufferGeometry {
   const { R_CORE, WIDTH } = SPOOL_CONSTANTS;
   const segments = 32;
-  const halfW = WIDTH * 0.495; // Ligeramente menor para no solapar con los discos
+  const halfW = WIDTH * 0.495; // Make it slightly narrower to avoid overlapping the flanges.
 
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
 
-  // Anillo exterior (superficie del bobinado visible)
+  // Outer winding surface
   for (let i = 0; i <= segments; i++) {
     const theta = (i / segments) * Math.PI * 2;
     const cos = Math.cos(theta);
     const sin = Math.sin(theta);
 
-    // Vértice frontal
+    // Front vertex
     positions.push(cos * rFill, sin * rFill, halfW);
     normals.push(cos, sin, 0);
     uvs.push(i / segments, 1);
 
-    // Vértice trasero
+    // Rear vertex
     positions.push(cos * rFill, sin * rFill, -halfW);
     normals.push(cos, sin, 0);
     uvs.push(i / segments, 0);
@@ -181,19 +173,19 @@ export function createFilamentGeometry(rFill: number): THREE.BufferGeometry {
     indices.push(i2 + 1, i2 + 3, i2 + 2);
   }
 
-  // Caras laterales visibles a través de las ventanas de los discos (Z = halfW y Z = -halfW)
+  // Side faces visible through flange openings at Z = ±halfW.
   const offsetFront = positions.length / 3;
   for (let i = 0; i <= segments; i++) {
     const theta = (i / segments) * Math.PI * 2;
     const cos = Math.cos(theta);
     const sin = Math.sin(theta);
 
-    // Borde exterior
+    // Outer edge
     positions.push(cos * rFill, sin * rFill, halfW);
     normals.push(0, 0, 1);
     uvs.push(0.5 + cos * 0.5, 0.5 + sin * 0.5);
 
-    // Borde interior
+    // Inner edge
     positions.push(cos * R_CORE, sin * R_CORE, halfW);
     normals.push(0, 0, 1);
     uvs.push(0.5 + cos * 0.5 * (R_CORE / rFill), 0.5 + sin * 0.5 * (R_CORE / rFill));
@@ -205,7 +197,7 @@ export function createFilamentGeometry(rFill: number): THREE.BufferGeometry {
     indices.push(i2 + 1, i2 + 2, i2 + 3);
   }
 
-  // Cara trasera
+  // Rear face
   const offsetBack = positions.length / 3;
   for (let i = 0; i <= segments; i++) {
     const theta = (i / segments) * Math.PI * 2;
@@ -235,7 +227,7 @@ export function createFilamentGeometry(rFill: number): THREE.BufferGeometry {
   return geom;
 }
 
-/** Canvas 2D cacheado globalmente para la sombra de contacto */
+/** Globally cached contact-shadow canvas. */
 export function getContactShadowCanvas(): HTMLCanvasElement {
   if (cachedContactShadowCanvas) return cachedContactShadowCanvas;
 
@@ -261,7 +253,7 @@ export function createContactShadowTexture(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(getContactShadowCanvas());
 }
 
-/** Textura suave para sombra de contacto en el piso */
+/** Soft floor contact-shadow texture. */
 let contactShadowTexture: THREE.CanvasTexture | null = null;
 export function getContactShadowTexture(): THREE.CanvasTexture {
   if (contactShadowTexture) return contactShadowTexture;

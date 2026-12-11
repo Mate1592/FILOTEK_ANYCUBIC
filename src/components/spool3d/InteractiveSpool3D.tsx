@@ -53,7 +53,7 @@ export function InteractiveSpool3D({
     camera.position.set(0, 0.25, 4.3);
     camera.lookAt(0, -0.05, 0);
 
-    // Iluminación de estudio equilibrada de 3 puntos
+    // Balanced three-point studio lighting.
     const hemiLight = new THREE.HemisphereLight(0xf4f7ff, 0x9aa3b2, 2.1);
     scene.add(hemiLight);
 
@@ -65,7 +65,7 @@ export function InteractiveSpool3D({
     rimFillLight.position.set(-3.5, 3.0, -2.5);
     scene.add(rimFillLight);
 
-    // Pool aislado para este WebGLRenderer (evita fugas de listeners 'dispose' con ShelfView)
+    // Isolate resources per WebGLRenderer to avoid leaking dispose listeners into ShelfView.
     const pool = createSpoolResourcePool({ maxFilamentMaterials: 24 });
     const spool = new SpoolObject(pool);
     scene.add(spool);
@@ -99,7 +99,7 @@ export function InteractiveSpool3D({
       if (!running) return;
       lastRenderTime = performance.now();
 
-      // Inercia si no se está arrastrando
+      // Apply inertia when the spool is not being dragged.
       if (!isDraggingRef.current) {
         rotCurrentRef.current.x += rotVelRef.current.x;
         rotCurrentRef.current.y += rotVelRef.current.y;
@@ -109,14 +109,14 @@ export function InteractiveSpool3D({
         if (Math.abs(rotVelRef.current.y) < 1e-4) rotVelRef.current.y = 0;
       }
 
-      // Actualizar el spool in-place con los props y ángulos actuales
+      // Update spool properties and angles in place.
       const { color: c, finish: f, fraction: fr, level: lv } = propsRef.current;
       spool.baseRotX = rotCurrentRef.current.x;
       spool.baseRotY = rotCurrentRef.current.y;
       spool.update(c, f, fr, lv, 0, 0, 0, 1.0);
       renderer.render(scene, camera);
 
-      // Render bajo demanda: continuar solo mientras haya movimiento por inercia
+      // Render on demand while inertia is active.
       const moving = !isDraggingRef.current && (rotVelRef.current.x !== 0 || rotVelRef.current.y !== 0);
       if (moving) {
         invalidate(false);
@@ -178,7 +178,7 @@ export function InteractiveSpool3D({
     };
   }, []);
 
-  // Actualizar apariencia del carrete in-place sin recrear el WebGLRenderer
+  // Update the spool appearance without recreating the WebGLRenderer.
   useEffect(() => {
     propsRef.current = { color, finish, fraction, level };
     invalidateRef.current(false);
@@ -211,9 +211,9 @@ export function InteractiveSpool3D({
     try {
       (e.target as HTMLElement).releasePointerCapture(e.pointerId);
     } catch {
-      // ignorar si se perdió captura
+      // Ignore lost pointer capture.
     }
-    invalidateRef.current(); // arranca la inercia
+    invalidateRef.current(); // Start inertial rotation.
   };
 
   const handleResetPose = () => {

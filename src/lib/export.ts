@@ -110,7 +110,7 @@ export function parseRollsCsv(csvText: string): Roll[] {
         }),
       );
     } catch {
-      // saltar fila malformada
+      // Skip malformed rows.
     }
   }
   return rolls;

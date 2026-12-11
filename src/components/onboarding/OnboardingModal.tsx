@@ -61,7 +61,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
         transition={{ duration: 0.28, ease: 'easeOut' }}
         className="relative w-full max-w-xl rounded-3xl bg-surface-1 border border-line-strong shadow-2xl overflow-hidden flex flex-col"
       >
-        {/* Header con paso y botón omitir */}
+        {/* Step header and skip button */}
         <div className="flex items-center justify-between px-7 pt-6 pb-2 border-b border-line/40">
           <div className="flex items-center gap-2">
             <div className="w-2.5 h-2.5 rounded-full bg-accent" />
@@ -78,7 +78,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
           </button>
         </div>
 
-        {/* Contenido dinámico según el paso */}
+        {/* Current step */}
         <div className="p-7 min-h-[380px] flex flex-col justify-between">
           <AnimatePresence mode="wait">
             {step === 1 && (
@@ -103,7 +103,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 pt-2">
-                  {/* Español */}
+                  {/* Spanish */}
                   <button
                     type="button"
                     onClick={() => setLanguage('es')}
@@ -143,7 +143,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                     {lang === 'en' && <Check size={18} className="text-accent-text shrink-0" />}
                   </button>
 
-                  {/* Português */}
+                  {/* Portuguese */}
                   <button
                     type="button"
                     onClick={() => setLanguage('pt')}
@@ -162,7 +162,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                     </div>
                     {lang === 'pt' && <Check size={18} className="text-accent-text shrink-0" />}
                   </button>
-                  {/* Italiano */}
+                  {/* Italian */}
                   <button
                     type="button"
                     onClick={() => setLanguage('it')}
@@ -423,9 +423,9 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
             )}
           </AnimatePresence>
 
-          {/* Barra inferior de navegación de pasos */}
+          {/* Step navigation */}
           <div className="flex items-center justify-between pt-6 border-t border-line/40 mt-4">
-            {/* Puntos de progreso */}
+            {/* Progress dots */}
             <div className="flex items-center gap-1.5">
               {[1, 2, 3, 4, 5].map((i) => (
                 <div
@@ -437,7 +437,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
               ))}
             </div>
 
-            {/* Botones atrás / siguiente / finalizar */}
+            {/* Back, next and finish controls */}
             <div className="flex items-center gap-2">
               {step > 1 && (
                 <button

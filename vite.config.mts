@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
-/** En desarrollo, el preámbulo de HMR usa scripts inline: quitamos la CSP solo en `serve`. */
+/** Only the dev server removes the CSP because the HMR preamble uses inline scripts. */
 const devCsp = (): Plugin => ({
   name: 'filoteca-dev-csp',
   apply: 'serve',

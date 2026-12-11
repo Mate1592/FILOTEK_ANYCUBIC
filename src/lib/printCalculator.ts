@@ -8,13 +8,13 @@ export interface PrintQuoteMaterialItem {
   name: string;
   rollId?: string;
   grams: number;
-  /** Costo directo por gramo; si se omite, se calcula con spoolPrice / spoolWeightGrams. */
+  /** Direct cost per gram; fall back to spoolPrice / spoolWeightGrams. */
   costPerGram?: number;
   spoolPrice?: number;
   spoolWeightGrams?: number;
-  /** Gramos planos adicionales de purga/desperdicio. */
+  /** Additional fixed purge or waste in grams. */
   wasteGrams?: number;
-  /** Porcentaje adicional de purga/desperdicio sobre `grams` (ej. 5 = +5%). */
+  /** Additional purge or waste as a percentage of grams (5 means 5%). */
   wastePct?: number;
 }
 
@@ -22,29 +22,29 @@ export interface PrintQuoteInput {
   jobName?: string;
   materials: PrintQuoteMaterialItem[];
 
-  // Tiempo (prefiere printTimeSeconds si es finito >= 0; fallback a printHours)
+  // Prefer finite nonnegative printTimeSeconds; otherwise use printHours.
   printTimeSeconds?: number;
   printHours?: number;
 
-  // Energía
+  // Energy
   printerWattage: number;
   electricityRatePerKwh: number;
 
-  // Costo de máquina: tarifa por hora directa o amortización
+  // Machine cost from an hourly rate or depreciation.
   machineHourlyRate?: number;
   machinePrice?: number;
   machineLifespanHours?: number;
   maintenancePerHour?: number;
   preferMachineAmortization?: boolean;
 
-  // Mano de obra y costos fijos
+  // Labor and fixed costs
   laborHourlyRate?: number;
   setupMinutes?: number;
   postProcessMinutes?: number;
   postProcessPerUnit?: boolean;
   flatFee?: number;
 
-  // Riesgo, ganancia, impuestos, lote y precio objetivo
+  // Risk, profit, taxes, batch size and target price
   failurePct?: number;
   profitPct?: number;
   pricingMode?: PricingMode;
@@ -137,7 +137,7 @@ export function calculatePrintQuote(input: PrintQuoteInput): PrintQuoteResult {
       ? input.printTimeSeconds / 3600
       : nn(input.printHours);
 
-  // Materiales
+  // Materials
   const materialBreakdown: PrintQuoteMaterialBreakdown[] = [];
   let baseMaterialGrams = 0;
   let wasteMaterialGrams = 0;
@@ -174,11 +174,11 @@ export function calculatePrintQuote(input: PrintQuoteInput): PrintQuoteResult {
     materialCost = fin(materialCost + cost, 0);
   }
 
-  // Energía eléctrica
+  // Electricity
   const energyKwh = fin((nn(input.printerWattage) * printHours) / 1000, 0);
   const electricityCost = fin(energyKwh * nn(input.electricityRatePerKwh), 0);
 
-  // Máquina (tarifa por hora o amortización)
+  // Machine hourly rate or depreciation
   const hasAmortization = nn(input.machinePrice) > 0 && nn(input.machineLifespanHours) > 0;
   let effectiveMachineHourlyRate = 0;
   if ((input.preferMachineAmortization === true || input.machineHourlyRate === undefined) && hasAmortization) {
@@ -191,18 +191,18 @@ export function calculatePrintQuote(input: PrintQuoteInput): PrintQuoteResult {
   }
   const machineCost = fin(effectiveMachineHourlyRate * printHours, 0);
 
-  // Mano de obra y cargos fijos
+  // Labor and fixed fees
   const setupMinutes = nn(input.setupMinutes);
   const postMinutes = fin(nn(input.postProcessMinutes) * (input.postProcessPerUnit ? batchUnits : 1), 0);
   const laborCost = fin(((setupMinutes + postMinutes) / 60) * nn(input.laborHourlyRate), 0);
   const flatFeeCost = nn(input.flatFee);
 
-  // Costos directos y de producción
+  // Direct and production costs
   const directCost = fin(materialCost + electricityCost + machineCost + laborCost + flatFeeCost, 0);
   const failureBufferCost = fin(directCost * (nn(input.failurePct) / 100), 0);
   const productionCost = fin(directCost + failureBufferCost, 0);
 
-  // Utilidad, override e impuestos
+  // Profit, overrides and taxes
   const pricingMode: PricingMode = input.pricingMode === 'margin' ? 'margin' : 'markup';
   const taxRate = nn(input.taxPct) / 100;
 

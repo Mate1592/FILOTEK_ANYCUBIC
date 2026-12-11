@@ -30,11 +30,7 @@ CREATE TABLE IF NOT EXISTS gcode_jobs (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
-/**
- * Almacén SQLite (sql.js / WASM). La BD vive en memoria y se vuelca a disco
- * de forma atómica (archivo temporal + rename) tras cada cambio, con un
- * pequeño debounce para agrupar ráfagas.
- */
+/** SQLite lives in memory. Debounce writes and rename a temporary file to save changes atomically. */
 export class FilotecaDb {
   private SQL!: SqlJsStatic;
   private db!: Database;
@@ -57,7 +53,7 @@ export class FilotecaDb {
         this.db = new this.SQL.Database(fs.readFileSync(this.file));
         this.db.exec('SELECT count(*) FROM sqlite_master');
       } catch (err) {
-        // BD corrupta: la apartamos y empezamos limpia, sin cerrar la app.
+        // Move the corrupt database aside and start fresh without closing the app.
         const broken = `${this.file}.corrupt-${Date.now()}`;
         fs.renameSync(this.file, broken);
         console.error('[db] BD corrupta, movida a', broken, err);
@@ -81,13 +77,13 @@ export class FilotecaDb {
       this.db.exec("ALTER TABLE usage ADD COLUMN origin TEXT DEFAULT 'manual'");
       needsFlush = true;
     } catch {
-      /* columna ya existe */
+      /* Column already exists. */
     }
     try {
       this.db.exec("ALTER TABLE usage ADD COLUMN job_name TEXT DEFAULT ''");
       needsFlush = true;
     } catch {
-      /* columna ya existe */
+      /* Column already exists. */
     }
     if (needsFlush || prevSchema < SCHEMA_VERSION) {
       this.db.run('INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)', ['schema', String(SCHEMA_VERSION)]);
@@ -98,7 +94,7 @@ export class FilotecaDb {
     }
   }
 
-  // ---------- persistencia ----------
+  // Persistence
   private scheduleFlush() {
     if (this.flushTimer) clearTimeout(this.flushTimer);
     this.flushTimer = setTimeout(() => this.flushNow(), 150);
@@ -136,14 +132,14 @@ export class FilotecaDb {
     return out;
   }
 
-  // ---------- lectura ----------
+  // Read operations
   getSettings(): Partial<Settings> {
     const settings: Partial<Settings> = {};
     for (const s of this.all<{ key: string; value: string }>('SELECT key, value FROM settings')) {
       try {
         (settings as Record<string, unknown>)[s.key] = JSON.parse(s.value);
       } catch {
-        /* ignorar valor corrupto */
+        /* Skip corrupt values. */
       }
     }
     return settings;
@@ -190,7 +186,7 @@ export class FilotecaDb {
     return { rolls, usage, shopping, orders, gcodeJobs, settings };
   }
 
-  // ---------- escritura ----------
+  // Write operations
   private putRoll(roll: Roll) {
     this.db.run('INSERT OR REPLACE INTO rolls(id, data, updated_at) VALUES (?,?,?)', [
       roll.id,
@@ -301,7 +297,7 @@ export class FilotecaDb {
     fs.copyFileSync(this.file, target);
   }
 
-  /** Valida un archivo de backup y, si es correcto, sustituye la BD actual. */
+  /** Validate the backup before replacing the current database. */
   restoreFrom(source: string) {
     const buf = fs.readFileSync(source);
     let candidate: Database;
@@ -317,7 +313,7 @@ export class FilotecaDb {
     } catch (e) {
       throw new Error(message('dbInvalidBackup', { reason: (e as Error).message }));
     }
-    // Guardamos copia de seguridad de lo actual antes de sustituir.
+    // Back up the current database before replacing it.
     this.flushNow();
     fs.copyFileSync(this.file, `${this.file}.before-restore`);
     this.db.close();

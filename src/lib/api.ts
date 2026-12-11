@@ -7,10 +7,7 @@ declare global {
   }
 }
 
-/**
- * Fallback para ejecutar el renderer en un navegador (vite dev sin Electron):
- * guarda todo en localStorage. La app real usa SQLite vía preload.
- */
+/** Browser development fallback stores data in localStorage. Electron uses SQLite through the preload API. */
 function browserApi(): FilotecaApi {
   const KEY = 'filoteca:browser-db';
   const read = (): DbSnapshot => {

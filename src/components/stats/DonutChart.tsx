@@ -8,7 +8,7 @@ import { fmtG, fmtGRaw } from '../../lib/roll';
 export interface DonutSegment {
   id: string;
   label: string;
-  value: number; // gramos
+  value: number; // Grams
   color: string;
 }
 

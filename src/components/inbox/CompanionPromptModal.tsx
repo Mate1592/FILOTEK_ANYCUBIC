@@ -23,7 +23,7 @@ export function CompanionPromptModal({
   const markJobPrinted = useStore((s) => s.markJobPrinted);
   const discardJob = useStore((s) => s.discardJob);
 
-  // Obtener los trabajos pendientes más recientes de la sesión
+  // Most recent pending jobs in this session
   const pendingJobs = gcodeJobs
     .filter((j) => (j.status || 'unreviewed') === 'unreviewed')
     .slice(0, 4);
@@ -46,7 +46,7 @@ export function CompanionPromptModal({
           </div>
         </div>
 
-        {/* Lista de archivos laminados en la sesión */}
+        {/* Files sliced in this session */}
         <div className="space-y-2 max-h-60 overflow-y-auto">
           {pendingJobs.map((job) => (
             <div
@@ -85,7 +85,7 @@ export function CompanionPromptModal({
           ))}
         </div>
 
-        {/* Acciones del pie */}
+        {/* Footer actions */}
         <div className="flex items-center justify-between pt-2 border-t border-line">
           <button
             type="button"

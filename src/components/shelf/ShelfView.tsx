@@ -107,7 +107,7 @@ export function ShelfView() {
           return false;
         }
 
-        // Low stock only (excluye rollos suplidos por otro carrete en inventario)
+        // Exclude low-stock spools covered by another spool in inventory.
         if (lowOnly) {
           const lvl = stockLevel(roll, settings);
           if (lvl !== 'low' && lvl !== 'critical' && lvl !== 'empty') return false;

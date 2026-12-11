@@ -10,7 +10,7 @@ interface Props {
   duration?: number;
 }
 
-/** Número que "rueda" hasta su nuevo valor. Anima solo el texto, sin re-render de React. */
+/** Animate the displayed value without re-rendering the React component. */
 export function AnimatedNumber({ value, decimals = 0, className, format, duration = 0.9 }: Props) {
   const reduce = useReducedMotion();
   const mv = useMotionValue(value);

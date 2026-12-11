@@ -226,7 +226,7 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* Idioma y Tour de bienvenida */}
+      {/* Interface language and welcome tour */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
         <div>
           <label className="label flex items-center gap-1.5">
@@ -332,7 +332,7 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* Reabastecimiento */}
+      {/* Restock */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
         <div className="flex items-center gap-2 text-text font-bold text-sm">
           <Truck size={16} className="text-accent-text" />
@@ -398,7 +398,7 @@ export function SettingsView() {
 
         <p className="text-xs text-muted leading-relaxed">{message('SettingsView_automatically_capture_filament_usage_from_the_slicer')}</p>
 
-        {/* Modo Acompañante */}
+        {/* Companion mode */}
         <div className="p-4 rounded-xl bg-surface-2/60 border border-line space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -496,7 +496,7 @@ export function SettingsView() {
               )}
             </div>
 
-            {/* Opciones del modo acompañante */}
+            {/* Companion mode options */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <label className="flex items-start gap-2.5 cursor-pointer text-xs">
                 <input
@@ -527,7 +527,7 @@ export function SettingsView() {
           </div>
         </div>
 
-        {/* Ingestión nativa y carpeta vigilada */}
+        {/* Native import and watched folder */}
         <div className="p-4 rounded-xl bg-surface-2/60 border border-line space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-text flex items-center gap-1.5">

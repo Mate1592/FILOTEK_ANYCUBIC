@@ -27,7 +27,7 @@ export function ShoppingView() {
   const [material, setMaterial] = useState<Material>('PLA');
   const [brand, setBrand] = useState('Anycubic');
 
-  // Auto-suggestions: rolls in low or critical stock or empty not yet added (excluyendo los suplidos)
+  // Suggest low, critical or empty spools that have no backup and are not already listed.
   const suggestions = useMemo(() => {
     const existingRollIds = new Set(shopping.map((s) => s.sourceRollId).filter(Boolean));
     return rolls.filter((r) => {
