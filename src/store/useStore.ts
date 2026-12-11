@@ -5,6 +5,7 @@ import {
   type CustomColor,
   type DbSnapshot,
   type GcodeJob,
+  type Language,
   type Material,
   type ProductOrder,
   type ProductReplenishOverride,
@@ -16,12 +17,13 @@ import {
   type UsageEntry,
 } from '../shared/types';
 import { api } from '../lib/api';
+import { installLanguagePack, t, type TranslationKey } from '../lib/i18n';
 import { buildSeed } from '../lib/seed';
-import { nowIso, pctRemaining, stockLevel, uid, fmtG, todayIso, normHex, MATERIAL_DEFAULTS } from '../lib/roll';
+import { nowIso, pctRemaining, stockLevel, uid, fmtG, todayIso, normHex, MATERIAL_DEFAULTS, getMaterialLabel } from '../lib/roll';
 import { getSlotMappingKey, matchSlotToRoll } from '../lib/colorMath';
 
-export type View = 'shelf' | 'stats' | 'replenish' | 'shopping' | 'inbox' | 'tools' | 'settings';
-export type ToolTab = 'quote' | 'batch' | 'math';
+export type View = 'shelf' | 'stats' | 'replenish' | 'shopping' | 'inbox' | 'tools' | 'settings' | 'opportunities';
+export type ToolTab = 'quote' | 'batch' | 'math' | 'slice';
 
 export interface ToolDraftMaterial {
   name: string;
@@ -79,6 +81,7 @@ interface State {
 
   view: View;
   toolsTab: ToolTab;
+  sliceSelection: import('../shared/slicing').SliceSelection | null;
   toolDraft: ToolDraft | null;
   selectedId: string | null;
   editor: { mode: 'new' } | { mode: 'edit'; id: string } | { mode: 'clone'; id: string } | null;
@@ -91,6 +94,7 @@ interface State {
   // ui
   setView(v: View): void;
   setToolsTab(tab: ToolTab): void;
+  setSliceSelection(selection: import('../shared/slicing').SliceSelection): void;
   setToolDraft(draft: ToolDraft | null): void;
   openToolsWithDraft(draft: Omit<ToolDraft, 'id'>): void;
   clearToolDraft(): void;
@@ -145,31 +149,32 @@ interface State {
 
 const EMPTY_FILTERS: Filters = { materials: [], brands: [], statuses: [], lowOnly: false };
 
-const USE_QUIPS = [
-  'Ese print quedó precioso.',
-  'Que no se te despegue de la cama.',
-  'Capa a capa, como debe ser.',
-  'Anotado. La bobina lo agradece.',
-  'Otro gramo convertido en algo útil.',
-  'Sin spaghetti, esperamos.',
+const USE_QUIP_KEYS: readonly TranslationKey[] = [
+  'useQuip1',
+  'useQuip2',
+  'useQuip3',
+  'useQuip4',
+  'useQuip5',
+  'useQuip6',
 ];
-const quip = () => USE_QUIPS[Math.floor(Math.random() * USE_QUIPS.length)];
+const quip = (lang: Language) => t(USE_QUIP_KEYS[Math.floor(Math.random() * USE_QUIP_KEYS.length)], lang);
 
 /** Ejecuta una llamada al backend; si falla, revierte el estado y avisa. */
 async function persist(
   call: Promise<Result<unknown>>,
   rollback: () => void,
   toast: State['toast'],
-  what = 'guardar el cambio',
+  lang: Language,
+  actionKey: TranslationKey = 'errActSaveChange',
 ): Promise<boolean> {
   try {
     const r = await call;
     if (r.ok) return true;
     rollback();
-    toast({ kind: 'error', title: `No pude ${what}`, body: r.error });
+    toast({ kind: 'error', title: t('errCannotAction', lang, { action: t(actionKey, lang) }), body: r.error });
   } catch (e) {
     rollback();
-    toast({ kind: 'error', title: `No pude ${what}`, body: (e as Error).message });
+    toast({ kind: 'error', title: t('errCannotAction', lang, { action: t(actionKey, lang) }), body: (e as Error).message });
   }
   return false;
 }
@@ -186,6 +191,8 @@ export const useStore = create<State>((set, get) => ({
 
   view: 'shelf',
   toolsTab: 'quote',
+  sliceSelection: null,
+  setSliceSelection: (sliceSelection) => set({ sliceSelection }),
   toolDraft: null,
   selectedId: null,
   editor: null,
@@ -228,6 +235,9 @@ export const useStore = create<State>((set, get) => ({
     try {
       const r = await api.db.load();
       if (!r.ok) throw new Error(r.error);
+      if (r.data.languagePack) {
+        installLanguagePack(r.data.languagePack);
+      }
       const settings = { ...DEFAULT_SETTINGS, ...r.data.settings };
       set({
         rolls: r.data.rolls,
@@ -250,6 +260,7 @@ export const useStore = create<State>((set, get) => ({
   async loadSeed() {
     const seed = buildSeed();
     const prev = get();
+    const lang: Language = prev.settings.language || 'es';
     const rolls = [...prev.rolls.filter((r) => !r.seed), ...seed.rolls];
     const usage = [...prev.usage.filter((u) => !u.rollId.startsWith('seed-')), ...seed.usage];
     const gcodeJobs = seed.gcodeJobs ? [...prev.gcodeJobs.filter((j) => !j.id.startsWith('seed-')), ...seed.gcodeJobs] : prev.gcodeJobs;
@@ -258,13 +269,15 @@ export const useStore = create<State>((set, get) => ({
       api.db.replaceAll({ rolls, usage, shopping: prev.shopping, orders: prev.orders, gcodeJobs }),
       () => set({ rolls: prev.rolls, usage: prev.usage, gcodeJobs: prev.gcodeJobs }),
       get().toast,
-      'cargar los datos de ejemplo',
+      lang,
+      'errActLoadSeed',
     );
     if (ok) await get().setSetting('seeded', true);
   },
 
   async clearSeed() {
     const prev = get();
+    const lang: Language = prev.settings.language || 'es';
     const rolls = prev.rolls.filter((r) => !r.seed);
     const ids = new Set(rolls.map((r) => r.id));
     const usage = prev.usage.filter((u) => ids.has(u.rollId));
@@ -273,15 +286,16 @@ export const useStore = create<State>((set, get) => ({
       api.db.replaceAll({ rolls, usage, shopping: prev.shopping, orders: prev.orders, gcodeJobs: prev.gcodeJobs }),
       () => set({ rolls: prev.rolls, usage: prev.usage }),
       get().toast,
-      'borrar los datos de ejemplo',
+      lang,
+      'errActClearSeed',
     );
     if (ok) {
       get().toast({
         kind: 'success',
-        title: 'Datos de ejemplo borrados',
-        body: 'Estantería limpia. Es tu turno.',
+        title: t('toastSeedClearedTitle', lang),
+        body: t('toastSeedClearedBody', lang),
         action: {
-          label: 'Deshacer',
+          label: t('commonUndo', lang),
           run: () => {
             set({ rolls: prev.rolls, usage: prev.usage });
             api.db.replaceAll({
@@ -299,16 +313,18 @@ export const useStore = create<State>((set, get) => ({
 
   // ----------------------------------------------------------------- rolls
   async saveRoll(roll) {
+    const lang: Language = get().settings.language || 'es';
     const prev = get().rolls;
     const r = { ...roll, updatedAt: nowIso() };
     if (r.remainingWeight <= 0 && r.status !== 'empty') r.status = 'empty';
     const exists = prev.some((x) => x.id === r.id);
     set({ rolls: exists ? prev.map((x) => (x.id === r.id ? r : x)) : [...prev, r] });
-    return persist(api.db.upsertRoll(r), () => set({ rolls: prev }), get().toast, 'guardar el rollo');
+    return persist(api.db.upsertRoll(r), () => set({ rolls: prev }), get().toast, lang, 'errActSaveRoll');
   },
 
   async logUse(id, grams, note = '') {
     const s = get();
+    const lang: Language = s.settings.language || 'es';
     const roll = s.rolls.find((r) => r.id === id);
     if (!roll || !(grams > 0)) return;
     const used = Math.min(grams, roll.remainingWeight);
@@ -328,27 +344,45 @@ export const useStore = create<State>((set, get) => ({
       api.db.logUsage(entry, updated),
       () => set({ rolls: prevRolls, usage: prevUsage }),
       get().toast,
-      'registrar el consumo',
+      lang,
+      'errActLogUse',
     );
     if (!ok) return;
     const after = stockLevel(updated, s.settings);
-    const undo = { label: 'Deshacer', run: () => get().undoUse(entry.id) };
+    const undo = { label: t('commonUndo', lang), run: () => get().undoUse(entry.id) };
     if (after === 'empty') {
-      get().toast({ kind: 'warn', title: `${roll.colorName}: carrete vacío`, body: 'Un minuto de silencio. ¿Lo añadimos a la lista de compras?', action: undo });
+      get().toast({
+        kind: 'warn',
+        title: t('toastSpoolEmptyTitle', lang, { color: roll.colorName }),
+        body: t('toastSpoolEmptyBody', lang),
+        action: undo,
+      });
     } else if (after !== before && (after === 'low' || after === 'critical')) {
       get().toast({
         kind: 'warn',
-        title: after === 'critical' ? `${roll.colorName} entra en zona crítica` : `${roll.colorName} entra en reserva`,
-        body: `Quedan ${fmtG(remainingWeight)} (${Math.round(pctRemaining(updated))} %). Ojo con ese print largo.`,
+        title:
+          after === 'critical'
+            ? t('toastSpoolCriticalTitle', lang, { color: roll.colorName })
+            : t('toastSpoolLowTitle', lang, { color: roll.colorName }),
+        body: t('toastSpoolLowBody', lang, {
+          grams: fmtG(remainingWeight, lang),
+          pct: Math.round(pctRemaining(updated)),
+        }),
         action: undo,
       });
     } else {
-      get().toast({ kind: 'success', title: `−${fmtG(used)} de ${roll.colorName}`, body: quip(), action: undo });
+      get().toast({
+        kind: 'success',
+        title: t('toastUsedGramsTitle', lang, { grams: fmtG(used, lang), color: roll.colorName }),
+        body: quip(lang),
+        action: undo,
+      });
     }
   },
 
   async undoUse(entryId) {
     const s = get();
+    const lang: Language = s.settings.language || 'es';
     const entry = s.usage.find((u) => u.id === entryId);
     if (!entry) return;
     const roll = s.rolls.find((r) => r.id === entry.rollId);
@@ -362,14 +396,16 @@ export const useStore = create<State>((set, get) => ({
     const prevR = s.rolls;
     const prevU = s.usage;
     set({ rolls: prevR.map((r) => (r.id === roll.id ? updated : r)), usage: prevU.filter((u) => u.id !== entryId) });
-    await persist(api.db.deleteUsage(entryId, updated), () => set({ rolls: prevR, usage: prevU }), get().toast, 'deshacer');
+    await persist(api.db.deleteUsage(entryId, updated), () => set({ rolls: prevR, usage: prevU }), get().toast, lang, 'errActUndo');
   },
 
   async markEmpty(id) {
-    const roll = get().rolls.find((r) => r.id === id);
+    const s = get();
+    const lang: Language = s.settings.language || 'es';
+    const roll = s.rolls.find((r) => r.id === id);
     if (!roll) return;
     if (roll.remainingWeight > 0) {
-      await get().logUse(id, roll.remainingWeight, 'Marcado como terminado');
+      await get().logUse(id, roll.remainingWeight, t('noteMarkedFinished', lang));
     } else {
       await get().saveRoll({ ...roll, status: 'empty' });
     }
@@ -381,15 +417,26 @@ export const useStore = create<State>((set, get) => ({
   },
 
   async moveRoll(id, location) {
-    const roll = get().rolls.find((r) => r.id === id);
+    const s = get();
+    const lang: Language = s.settings.language || 'es';
+    const roll = s.rolls.find((r) => r.id === id);
     if (!roll) return;
     if (await get().saveRoll({ ...roll, location })) {
-      get().toast({ kind: 'info', title: 'Mudanza completada', body: `${roll.colorName} ahora vive en «${location || 'sin ubicación'}».` });
+      get().toast({
+        kind: 'info',
+        title: t('toastRollMovedTitle', lang),
+        body: t('toastRollMovedBody', lang, {
+          color: roll.colorName,
+          location: location || t('commonNoLocation', lang),
+        }),
+      });
     }
   },
 
   async duplicate(id) {
-    const roll = get().rolls.find((r) => r.id === id);
+    const s = get();
+    const lang: Language = s.settings.language || 'es';
+    const roll = s.rolls.find((r) => r.id === id);
     if (!roll) return null;
     const now = nowIso();
     const copy: Roll = {
@@ -403,7 +450,11 @@ export const useStore = create<State>((set, get) => ({
       seed: undefined,
     };
     if (await get().saveRoll(copy)) {
-      get().toast({ kind: 'success', title: 'Recompra añadida', body: `${roll.colorName} vuelve a la estantería, sellado y reluciente.` });
+      get().toast({
+        kind: 'success',
+        title: t('toastRestockAddedTitle', lang),
+        body: t('toastRestockAddedBody', lang, { color: roll.colorName }),
+      });
       return copy.id;
     }
     return null;
@@ -411,6 +462,7 @@ export const useStore = create<State>((set, get) => ({
 
   async deleteRoll(id) {
     const s = get();
+    const lang: Language = s.settings.language || 'es';
     const roll = s.rolls.find((r) => r.id === id);
     if (!roll) return;
     const prevR = s.rolls;
@@ -423,20 +475,21 @@ export const useStore = create<State>((set, get) => ({
     const res = await api.db.deleteRoll(id).catch((e: Error) => ({ ok: false as const, error: e.message }));
     if (!res.ok) {
       set({ rolls: prevR, usage: prevU });
-      get().toast({ kind: 'error', title: 'No pude eliminar el rollo', body: res.error });
+      get().toast({ kind: 'error', title: t('errDeleteRollTitle', lang), body: res.error });
       return;
     }
     const removedUsage = res.data;
     get().toast({
       kind: 'info',
-      title: `${roll.colorName} eliminado`,
-      body: '¿Fue sin querer? Tienes unos segundos.',
+      title: t('toastRollDeletedTitle', lang, { color: roll.colorName }),
+      body: t('toastRollDeletedBody', lang),
       action: {
-        label: 'Deshacer',
+        label: t('commonUndo', lang),
         run: async () => {
           set((st) => ({ rolls: [...st.rolls, roll], usage: [...st.usage, ...removedUsage].sort((a, b) => a.at.localeCompare(b.at)) }));
           const r = await api.db.restoreRoll(roll, removedUsage);
-          if (!r.ok) get().toast({ kind: 'error', title: 'No pude restaurarlo', body: r.error });
+          const currentLang: Language = get().settings.language || 'es';
+          if (!r.ok) get().toast({ kind: 'error', title: t('errRestoreRollTitle', currentLang), body: r.error });
         },
       },
     });
@@ -444,12 +497,15 @@ export const useStore = create<State>((set, get) => ({
 
   async setSetting(k, v) {
     const prev = get().settings;
-    set({ settings: { ...prev, [k]: v } });
-    await persist(api.db.setSetting(k, v), () => set({ settings: prev }), get().toast, 'guardar el ajuste');
+    const nextSettings = { ...prev, [k]: v };
+    const lang: Language = nextSettings.language || 'es';
+    set({ settings: nextSettings });
+    await persist(api.db.setSetting(k, v), () => set({ settings: prev }), get().toast, lang, 'errActSaveSetting');
   },
 
   async replaceAll(d) {
     const prev = get();
+    const lang: Language = prev.settings.language || 'es';
     set({
       rolls: d.rolls,
       usage: d.usage,
@@ -469,12 +525,14 @@ export const useStore = create<State>((set, get) => ({
           gcodeJobs: prev.gcodeJobs,
         }),
       get().toast,
-      'importar los datos',
+      lang,
+      'errActImportData',
     );
   },
 
   async mergeRolls(rolls, usage) {
     const prev = get();
+    const lang: Language = prev.settings.language || 'es';
     const ids = new Set(rolls.map((r) => r.id));
     const uids = new Set(usage.map((u) => u.id));
     const nextR = [...prev.rolls.filter((r) => !ids.has(r.id)), ...rolls];
@@ -490,35 +548,45 @@ export const useStore = create<State>((set, get) => ({
       }),
       () => set({ rolls: prev.rolls, usage: prev.usage }),
       get().toast,
-      'importar los datos',
+      lang,
+      'errActImportData',
     );
   },
 
   async upsertShopping(item) {
-    const prev = get().shopping;
+    const s = get();
+    const lang: Language = s.settings.language || 'es';
+    const prev = s.shopping;
     set({ shopping: [...prev.filter((x) => x.id !== item.id), item] });
-    await persist(api.db.upsertShopping(item), () => set({ shopping: prev }), get().toast, 'actualizar la lista');
+    await persist(api.db.upsertShopping(item), () => set({ shopping: prev }), get().toast, lang, 'errActUpdateList');
   },
 
   async deleteShopping(id) {
-    const prev = get().shopping;
+    const s = get();
+    const lang: Language = s.settings.language || 'es';
+    const prev = s.shopping;
     set({ shopping: prev.filter((x) => x.id !== id) });
-    await persist(api.db.deleteShopping(id), () => set({ shopping: prev }), get().toast, 'actualizar la lista');
+    await persist(api.db.deleteShopping(id), () => set({ shopping: prev }), get().toast, lang, 'errActUpdateList');
   },
 
   async upsertOrder(order) {
-    const prev = get().orders;
+    const s = get();
+    const lang: Language = s.settings.language || 'es';
+    const prev = s.orders;
     set({ orders: [...prev.filter((o) => o.id !== order.id), order] });
-    await persist(api.db.upsertOrder(order), () => set({ orders: prev }), get().toast, 'guardar el pedido');
+    await persist(api.db.upsertOrder(order), () => set({ orders: prev }), get().toast, lang, 'errActSaveOrder');
   },
 
   async deleteOrder(id) {
-    const prev = get().orders;
+    const s = get();
+    const lang: Language = s.settings.language || 'es';
+    const prev = s.orders;
     set({ orders: prev.filter((o) => o.id !== id) });
-    await persist(api.db.deleteOrder(id), () => set({ orders: prev }), get().toast, 'eliminar el pedido');
+    await persist(api.db.deleteOrder(id), () => set({ orders: prev }), get().toast, lang, 'errActDeleteOrder');
   },
 
   async markOrderReceived(order) {
+    const lang: Language = get().settings.language || 'es';
     const updatedOrder: ProductOrder = { ...order, received: true };
     await get().upsertOrder(updatedOrder);
 
@@ -535,10 +603,10 @@ export const useStore = create<State>((set, get) => ({
       remainingWeight: 1000,
       price: 89900,
       purchaseDate: todayIso(),
-      location: 'Estante A · 1',
+      location: t('defaultShelfLocation', lang),
       nozzleTemp: { min: 200, max: 220 },
       bedTemp: { min: 50, max: 60 },
-      notes: `Llegó de reabastecimiento pedido el ${order.orderedAt.slice(0, 10)}`,
+      notes: t('noteArrivedFromRestock', lang, { date: order.orderedAt.slice(0, 10) }),
       status: 'sealed',
       createdAt: nowIso(),
       updatedAt: nowIso(),
@@ -547,12 +615,17 @@ export const useStore = create<State>((set, get) => ({
     await get().saveRoll(newRoll);
     get().toast({
       kind: 'success',
-      title: '¡Rollo recibido e ingresado al inventario!',
-      body: `Se creó "${newRoll.brand} ${newRoll.material} (${newRoll.colorName})" como rollo sellado.`,
+      title: t('toastOrderReceivedTitle', lang),
+      body: t('toastOrderReceivedBody', lang, {
+        brand: newRoll.brand,
+        material: getMaterialLabel(newRoll.material, lang),
+        color: newRoll.colorName,
+      }),
     });
   },
 
   async convertShoppingToRoll(item) {
+    const lang: Language = get().settings.language || 'es';
     if (item.sourceRollId) {
       const copyId = await get().duplicate(item.sourceRollId);
       await get().deleteShopping(item.id);
@@ -561,20 +634,20 @@ export const useStore = create<State>((set, get) => ({
     const temps = (item.material && MATERIAL_DEFAULTS[item.material]) || { nozzle: [200, 220], bed: [50, 60] };
     const newRoll: Roll = {
       id: uid(),
-      brand: item.brand || 'Genérico',
+      brand: item.brand || t('commonGenericBrand', lang),
       material: item.material || 'PLA',
       finish: 'glossy',
-      colorName: item.label || 'Filamento',
+      colorName: item.label || t('commonFilamentFallback', lang),
       colorHex: item.colorHex ? normHex(item.colorHex) : '#1f2023',
       diameter: 1.75,
       initialWeight: 1000,
       remainingWeight: 1000,
       price: item.estimatedPrice || (get().settings.currency === 'COP' ? 68900 : 20),
       purchaseDate: todayIso(),
-      location: 'Estante A · 1',
+      location: t('defaultShelfLocation', lang),
       nozzleTemp: { min: temps.nozzle[0], max: temps.nozzle[1] },
       bedTemp: { min: temps.bed[0], max: temps.bed[1] },
-      notes: 'Ingresado desde la lista de compras del taller',
+      notes: t('noteAddedFromShopping', lang),
       status: 'sealed',
       createdAt: nowIso(),
       updatedAt: nowIso(),
@@ -584,46 +657,66 @@ export const useStore = create<State>((set, get) => ({
     await get().deleteShopping(item.id);
     get().toast({
       kind: 'success',
-      title: '¡Bobina ingresada al inventario!',
-      body: `"${newRoll.brand} ${newRoll.material} (${newRoll.colorName})" se añadió a tu estantería como bobina sellada.`,
+      title: t('toastShoppingConvertedTitle', lang),
+      body: t('toastShoppingConvertedBody', lang, {
+        brand: newRoll.brand,
+        material: getMaterialLabel(newRoll.material, lang),
+        color: newRoll.colorName,
+      }),
     });
     return newRoll.id;
   },
 
   async addCustomColor(color) {
+    const lang: Language = get().settings.language || 'es';
     const prev = get().settings.customColors || DEFAULT_CUSTOM_COLORS;
     const norm = normHex(color.hex);
     const existing = prev.find((c) => normHex(c.hex).toLowerCase() === norm.toLowerCase());
     if (existing) {
-      get().toast({ kind: 'info', title: 'Color ya existente', body: `"${existing.name}" ya está en tu paleta.` });
+      get().toast({
+        kind: 'info',
+        title: t('toastColorExistsTitle', lang),
+        body: t('toastColorExistsBody', lang, { name: existing.name }),
+      });
       return;
     }
-    const next = [...prev, { id: uid(), name: color.name.trim() || 'Color personalizado', hex: norm }];
+    const colorName = color.name.trim() || t('commonCustomColorName', lang);
+    const next = [...prev, { id: uid(), name: colorName, hex: norm }];
     await get().setSetting('customColors', next);
-    get().toast({ kind: 'success', title: 'Color guardado', body: `"${color.name}" añadido a tu paleta de taller.` });
+    get().toast({
+      kind: 'success',
+      title: t('toastColorSavedTitle', lang),
+      body: t('toastColorSavedBody', lang, { name: colorName }),
+    });
   },
 
   async deleteCustomColor(id) {
+    const lang: Language = get().settings.language || 'es';
     const prev = get().settings.customColors || DEFAULT_CUSTOM_COLORS;
     const next = prev.filter((c) => c.id !== id);
     await get().setSetting('customColors', next);
-    get().toast({ kind: 'info', title: 'Color eliminado de la paleta' });
+    get().toast({ kind: 'info', title: t('toastColorDeletedTitle', lang) });
   },
 
   async resetCustomColors() {
+    const lang: Language = get().settings.language || 'es';
     await get().setSetting('customColors', DEFAULT_CUSTOM_COLORS);
-    get().toast({ kind: 'success', title: 'Paleta restablecida a los valores iniciales' });
+    get().toast({ kind: 'success', title: t('toastPaletteResetTitle', lang) });
   },
 
   async upsertGcodeJob(job) {
-    const prev = get().gcodeJobs;
+    const s = get();
+    const lang: Language = s.settings.language || 'es';
+    const prev = s.gcodeJobs;
     set({ gcodeJobs: [...prev.filter((j) => j.id !== job.id), job] });
-    await persist(api.db.upsertGcodeJob(job), () => set({ gcodeJobs: prev }), get().toast, 'guardar el trabajo');
+    await persist(api.db.upsertGcodeJob(job), () => set({ gcodeJobs: prev }), get().toast, lang, 'errActSaveJob');
   },
 
   async upsertGcodeJobs(jobs) {
     if (!jobs.length) return;
-    const prev = get().gcodeJobs;
+    const s = get();
+    const lang: Language = s.settings.language || 'es';
+    const prev = s.gcodeJobs;
     const byId = new Map<string, GcodeJob>();
     for (const j of prev) byId.set(j.id, j);
     for (const j of jobs) byId.set(j.id, j);
@@ -634,16 +727,19 @@ export const useStore = create<State>((set, get) => ({
         api.db.upsertGcodeJob(job),
         () => set({ gcodeJobs: prev }),
         get().toast,
-        'guardar los trabajos',
+        lang,
+        'errActSaveJobs',
       );
       if (!ok) return;
     }
   },
 
   async deleteGcodeJob(id) {
-    const prev = get().gcodeJobs;
+    const s = get();
+    const lang: Language = s.settings.language || 'es';
+    const prev = s.gcodeJobs;
     set({ gcodeJobs: prev.filter((j) => j.id !== id) });
-    await persist(api.db.deleteGcodeJob(id), () => set({ gcodeJobs: prev }), get().toast, 'eliminar el trabajo');
+    await persist(api.db.deleteGcodeJob(id), () => set({ gcodeJobs: prev }), get().toast, lang, 'errActDeleteJob');
   },
 
   async applyGcodeJob(jobId, printedPercent = 100) {
@@ -651,6 +747,7 @@ export const useStore = create<State>((set, get) => ({
   },
 
   async markJobPrinted(jobId, filamentRollOverrides) {
+    const lang: Language = get().settings.language || 'es';
     const job = get().gcodeJobs.find((j) => j.id === jobId);
     if (!job) return;
 
@@ -675,7 +772,7 @@ export const useStore = create<State>((set, get) => ({
         rollId: roll.id,
         grams: gramsToDeduct,
         at: nowIso(),
-        note: `Impresión: ${job.jobName || job.filename}`,
+        note: t('notePrintPrefix', lang, { name: job.jobName || job.filename }),
         origin: 'gcode',
         jobName: job.jobName || job.filename,
       };
@@ -717,25 +814,27 @@ export const useStore = create<State>((set, get) => ({
     await get().upsertGcodeJob(updatedJob);
     get().toast({
       kind: 'success',
-      title: 'Impresión registrada',
-      body: `Se descontaron los gramos de "${job.jobName || job.filename}".`,
+      title: t('toastJobPrintedTitle', lang),
+      body: t('toastJobPrintedBody', lang, { name: job.jobName || job.filename }),
     });
     api.companion?.closeIfFinished();
   },
 
   async markJobsPrinted(jobIds) {
     if (!jobIds.length) return;
+    const lang: Language = get().settings.language || 'es';
     for (const id of jobIds) {
       await get().markJobPrinted(id);
     }
     get().toast({
       kind: 'success',
-      title: 'Impresiones registradas',
-      body: `Se registraron ${jobIds.length} trabajos y se descontaron de las bobinas.`,
+      title: t('toastJobsPrintedTitle', lang),
+      body: t('toastJobsPrintedBody', lang, { count: jobIds.length }),
     });
   },
 
   async markJobFailed(jobId, percent, customGrams) {
+    const lang: Language = get().settings.language || 'es';
     const job = get().gcodeJobs.find((j) => j.id === jobId);
     if (!job) return;
     const factor = Math.max(0, Math.min(100, percent)) / 100;
@@ -759,7 +858,7 @@ export const useStore = create<State>((set, get) => ({
         rollId: roll.id,
         grams: gramsToDeduct,
         at: nowIso(),
-        note: `Impresión fallida/parcial (${percent}%): ${job.jobName || job.filename}`,
+        note: t('noteFailedPrintPrefix', lang, { pct: percent, name: job.jobName || job.filename }),
         origin: 'gcode',
         jobName: job.jobName || job.filename,
       };
@@ -790,26 +889,28 @@ export const useStore = create<State>((set, get) => ({
     await get().upsertGcodeJob(updatedJob);
     get().toast({
       kind: 'warn',
-      title: 'Impresión fallida registrada',
-      body: `Se descontaron los gramos proporcionales (${percent}%) de "${job.jobName || job.filename}".`,
+      title: t('toastJobFailedTitle', lang),
+      body: t('toastJobFailedBody', lang, { pct: percent, name: job.jobName || job.filename }),
     });
     api.companion?.closeIfFinished();
   },
 
   async discardJob(jobId) {
+    const lang: Language = get().settings.language || 'es';
     const job = get().gcodeJobs.find((j) => j.id === jobId);
     if (!job) return;
     const updatedJob: GcodeJob = { ...job, status: 'discarded' };
     await get().upsertGcodeJob(updatedJob);
     get().toast({
       kind: 'info',
-      title: 'Trabajo descartado',
-      body: `"${job.jobName || job.filename}" se marcó como no impreso.`,
+      title: t('toastJobDiscardedTitle', lang),
+      body: t('toastJobDiscardedBody', lang, { name: job.jobName || job.filename }),
     });
     api.companion?.closeIfFinished();
   },
 
   async discardJobs(jobIds) {
+    const lang: Language = get().settings.language || 'es';
     for (const id of jobIds) {
       const job = get().gcodeJobs.find((j) => j.id === id);
       if (job) {
@@ -818,8 +919,8 @@ export const useStore = create<State>((set, get) => ({
     }
     get().toast({
       kind: 'info',
-      title: 'Trabajos descartados',
-      body: `Se descartaron ${jobIds.length} trabajos.`,
+      title: t('toastJobsDiscardedTitle', lang),
+      body: t('toastJobsDiscardedBody', lang, { count: jobIds.length }),
     });
     api.companion?.closeIfFinished();
   },

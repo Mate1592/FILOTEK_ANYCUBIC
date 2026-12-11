@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { hierarchy, treemap, type HierarchyRectangularNode } from 'd3-hierarchy';
 import type { Roll } from '../../shared/types';
-import { fmtG } from '../../lib/roll';
+import { useI18n } from '../../lib/i18n';
+import { fmtG, getMaterialLabel } from '../../lib/roll';
 
 interface TreemapProps {
   rolls: Roll[];
@@ -20,6 +21,7 @@ interface TreeNode {
 }
 
 export function TreemapChart({ rolls, width = 700, height = 340 }: TreemapProps) {
+  const { lang, t } = useI18n();
   const [hoveredNode, setHoveredNode] = useState<HierarchyRectangularNode<TreeNode> | null>(null);
 
   const rootData = useMemo(() => {
@@ -82,7 +84,7 @@ export function TreemapChart({ rolls, width = 700, height = 340 }: TreemapProps)
   if (nodes.length === 0) {
     return (
       <div className="flex items-center justify-center h-48 text-xs text-faint">
-        Sin bobinas con filamento disponible para el mapa de inventario.
+        {t('chartTreemapEmpty')}
       </div>
     );
   }
@@ -91,12 +93,12 @@ export function TreemapChart({ rolls, width = 700, height = 340 }: TreemapProps)
     <div className="relative w-full overflow-hidden rounded-2xl border border-line bg-surface-1 p-3">
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-mono text-muted uppercase tracking-wider">
-          Treemap de inventario (Material → Marca → Rollo)
+          {t('chartTreemapTitle')}
         </span>
         {hoveredNode && (
           <span className="text-xs font-mono text-text font-bold">
-            {hoveredNode.data.material} · {hoveredNode.data.brand} · {hoveredNode.data.name} (
-            {fmtG(hoveredNode.data.value || 0)})
+            {getMaterialLabel(hoveredNode.data.material || '', lang)} · {hoveredNode.data.brand} · {hoveredNode.data.name} (
+            {fmtG(hoveredNode.data.value || 0, lang)})
           </span>
         )}
       </div>
@@ -153,7 +155,7 @@ export function TreemapChart({ rolls, width = 700, height = 340 }: TreemapProps)
                     style={{ textShadow: '0 1px 2px rgba(0,0,0,0.85)' }}
                     className="pointer-events-none"
                   >
-                    {fmtG(node.data.value || 0)}
+                    {fmtG(node.data.value || 0, lang)}
                   </text>
                 )}
               </g>

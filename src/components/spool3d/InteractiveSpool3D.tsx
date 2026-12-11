@@ -4,6 +4,7 @@ import { SpoolObject } from './SpoolObject';
 import { createSpoolResourcePool } from './resources';
 import type { Finish } from '../../shared/types';
 import type { StockLevel } from '../../lib/roll';
+import { useI18n } from '../../lib/i18n';
 
 interface InteractiveSpool3DProps {
   color: string;
@@ -20,6 +21,7 @@ export function InteractiveSpool3D({
   level,
   className = '',
 }: InteractiveSpool3DProps) {
+  const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const propsRef = useRef({ color, finish, fraction, level });
   const isDraggingRef = useRef(false);
@@ -244,13 +246,13 @@ export function InteractiveSpool3D({
         className="w-full h-full cursor-grab active:cursor-grabbing touch-none block"
       />
       <div className="absolute bottom-1 right-2 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none text-[10px] text-faint font-mono bg-surface-1/80 px-2 py-0.5 rounded-full border border-line">
-        <span>Arrastra para girar 3D</span>
+        <span>{t('spool3dDragHint')}</span>
         <button
           type="button"
           onClick={handleResetPose}
           className="pointer-events-auto text-accent-text hover:underline ml-1"
         >
-          Reiniciar
+          {t('spool3dResetBtn')}
         </button>
       </div>
     </div>

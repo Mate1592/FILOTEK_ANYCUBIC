@@ -1,7 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { area, line, curveMonotoneX } from 'd3-shape';
 import type { UsageEntry } from '../../shared/types';
+import { useI18n } from '../../lib/i18n';
 import { fmtDate, fmtG } from '../../lib/roll';
+
+const CHART_WIDTH = 640;
+const PADDING = { top: 20, right: 20, bottom: 30, left: 40 } as const;
 
 interface ConsumptionChartProps {
   usage: UsageEntry[];
@@ -9,6 +13,7 @@ interface ConsumptionChartProps {
 }
 
 export function ConsumptionChart({ usage, height = 220 }: ConsumptionChartProps) {
+  const { lang, t } = useI18n();
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   // Group usage by date (YYYY-MM-DD)
@@ -25,26 +30,23 @@ export function ConsumptionChart({ usage, height = 220 }: ConsumptionChartProps)
     return entries.slice(-14).map(([date, grams]) => ({ date, grams }));
   }, [usage]);
 
-  const width = 640;
-  const padding = { top: 20, right: 20, bottom: 30, left: 40 };
-
   const { points, maxGrams, pathArea, pathLine } = useMemo(() => {
     if (chartData.length < 2) {
       return { points: [], maxGrams: 0, pathArea: '', pathLine: '' };
     }
     const maxG = Math.max(...chartData.map((d) => d.grams), 50);
-    const innerW = width - padding.left - padding.right;
-    const innerH = height - padding.top - padding.bottom;
+    const innerW = CHART_WIDTH - PADDING.left - PADDING.right;
+    const innerH = height - PADDING.top - PADDING.bottom;
 
     const pts = chartData.map((d, i) => {
-      const x = padding.left + (i / (chartData.length - 1)) * innerW;
-      const y = padding.top + innerH - (d.grams / maxG) * innerH;
+      const x = PADDING.left + (i / (chartData.length - 1)) * innerW;
+      const y = PADDING.top + innerH - (d.grams / maxG) * innerH;
       return { x, y, ...d };
     });
 
     const areaGen = area<(typeof pts)[0]>()
       .x((d) => d.x)
-      .y0(height - padding.bottom)
+      .y0(height - PADDING.bottom)
       .y1((d) => d.y)
       .curve(curveMonotoneX);
 
@@ -59,12 +61,12 @@ export function ConsumptionChart({ usage, height = 220 }: ConsumptionChartProps)
       pathArea: areaGen(pts) || '',
       pathLine: lineGen(pts) || '',
     };
-  }, [chartData, height, width, padding]);
+  }, [chartData, height]);
 
   if (chartData.length === 0) {
     return (
       <div className="flex items-center justify-center h-44 text-xs text-faint">
-        Sin impresiones registradas en el tiempo.
+        {t('chartConsumptionEmpty')}
       </div>
     );
   }
@@ -75,22 +77,22 @@ export function ConsumptionChart({ usage, height = 220 }: ConsumptionChartProps)
     <div className="relative w-full rounded-2xl border border-line bg-surface-1 p-4">
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-mono text-muted uppercase tracking-wider">
-          Consumo de filamento en el tiempo
+          {t('chartConsumptionTitle')}
         </span>
         {activePoint ? (
           <span className="text-xs font-mono text-accent-text font-bold">
-            {fmtDate(activePoint.date)}: {fmtG(activePoint.grams)}
+            {fmtDate(activePoint.date, lang)}: {fmtG(activePoint.grams, lang)}
           </span>
         ) : (
           <span className="text-xs font-mono text-faint">
-            Últimos registros
+            {t('chartConsumptionRecent')}
           </span>
         )}
       </div>
 
       <div className="relative w-full">
         <svg
-          viewBox={`0 0 ${width} ${height}`}
+          viewBox={`0 0 ${CHART_WIDTH} ${height}`}
           className="w-full h-auto max-h-[220px] overflow-visible"
         >
           <defs>
@@ -102,10 +104,10 @@ export function ConsumptionChart({ usage, height = 220 }: ConsumptionChartProps)
 
           {/* Grid lines */}
           <line
-            x1={padding.left}
-            y1={height - padding.bottom}
-            x2={width - padding.right}
-            y2={height - padding.bottom}
+            x1={PADDING.left}
+            y1={height - PADDING.bottom}
+            x2={CHART_WIDTH - PADDING.right}
+            y2={height - PADDING.bottom}
             stroke="var(--line-strong)"
             strokeWidth={1}
           />

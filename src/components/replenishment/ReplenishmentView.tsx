@@ -21,25 +21,28 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useStore } from '../../store/useStore';
+import { useI18n, type TranslationKey, type TranslationVars } from '../../lib/i18n';
+import { useBackdropClose } from '../../lib/modalBackdrop';
 import {
   groupInventoryForReplenishment,
   type ProductInventoryGroup,
   type ReplenishStatus,
 } from '../../lib/replenishment';
-import { fmtDate, fmtG, fmtMoney, fmtCostPerGram, todayIso, nowIso, uid } from '../../lib/roll';
-import type { ProductOrder } from '../../shared/types';
+import { fmtDate, fmtG, fmtMoney, fmtNum, getMaterialLabel, nowIso, uid } from '../../lib/roll';
+import type { Language, ProductOrder } from '../../shared/types';
 import { api } from '../../lib/api';
 
-const STATUS_FILTERS: { key: ReplenishStatus | 'all'; label: string }[] = [
-  { key: 'all', label: 'Todos' },
-  { key: 'order_now', label: 'Pedir ya' },
-  { key: 'order_soon', label: 'Pedir pronto' },
-  { key: 'on_the_way', label: 'En camino' },
-  { key: 'good_timing', label: 'Con tiempo' },
-  { key: 'insufficient_data', label: 'Sin datos' },
+const STATUS_FILTERS: { key: ReplenishStatus | 'all'; labelKey: TranslationKey }[] = [
+  { key: 'all', labelKey: 'allStock' },
+  { key: 'order_now', labelKey: 'replenishStatusOrderNow' },
+  { key: 'order_soon', labelKey: 'replenishStatusOrderSoon' },
+  { key: 'on_the_way', labelKey: 'replenishStatusOnTheWay' },
+  { key: 'good_timing', labelKey: 'replenishStatusGoodTiming' },
+  { key: 'insufficient_data', labelKey: 'replenishStatusInsufficientData' },
 ];
 
 export function ReplenishmentView() {
+  const { lang, t } = useI18n();
   const rolls = useStore((s) => s.rolls);
   const usage = useStore((s) => s.usage);
   const orders = useStore((s) => s.orders);
@@ -52,6 +55,8 @@ export function ReplenishmentView() {
 
   const [activeFilter, setActiveFilter] = useState<ReplenishStatus | 'all'>('all');
   const [orderingProduct, setOrderingProduct] = useState<ProductInventoryGroup | null>(null);
+  const closeOrderModal = React.useCallback(() => setOrderingProduct(null), []);
+  const orderBackdropProps = useBackdropClose(closeOrderModal);
   const [expectedDaysInput, setExpectedDaysInput] = useState<number>(6);
   const [editingOverridesKey, setEditingOverridesKey] = useState<string | null>(null);
 
@@ -96,8 +101,12 @@ export function ReplenishmentView() {
     await upsertOrder(order);
     toast({
       kind: 'success',
-      title: 'Pedido registrado',
-      body: `Esperando llegada de ${orderingProduct.brand} ${orderingProduct.material} para el ${fmtDate(order.expectedArrival)}.`,
+      title: t('replenishOrderSavedTitle'),
+      body: t('replenishOrderSavedBody', {
+        brand: orderingProduct.brand,
+        material: getMaterialLabel(orderingProduct.material, lang),
+        date: fmtDate(order.expectedArrival, lang),
+      }),
     });
     setOrderingProduct(null);
   };
@@ -117,8 +126,12 @@ export function ReplenishmentView() {
     });
     toast({
       kind: 'success',
-      title: 'Añadido a lista de compras',
-      body: `${group.brand} ${group.material} (${group.colorName}) listo para comprar.`,
+      title: t('shoppingAddedToastTitle'),
+      body: t('shoppingAddedToastBody', {
+        brand: group.brand,
+        material: getMaterialLabel(group.material, lang),
+        color: group.colorName,
+      }),
     });
   };
 
@@ -133,10 +146,10 @@ export function ReplenishmentView() {
             </div>
             <div>
               <h1 className="font-display font-extrabold text-xl text-text leading-tight">
-                Reabastecimiento predictivo
+                {t('replenishTitle')}
               </h1>
               <p className="text-xs text-muted">
-                Anticípate a los pedidos según tu consumo real para que el filamento llegue antes de que se acabe.
+                {t('replenishSubtitle')}
               </p>
             </div>
           </div>
@@ -152,10 +165,10 @@ export function ReplenishmentView() {
             />
             <div className="text-left">
               <span className="text-[10px] uppercase font-mono text-faint block leading-none">
-                Urgencia de compra
+                {t('replenishUrgencyLabel')}
               </span>
               <span className="font-mono font-bold text-xs text-text">
-                {urgentCount > 0 ? `${urgentCount} para pedir ya o pronto` : 'Inventario al día'}
+                {urgentCount > 0 ? t('replenishUrgentCount', { count: urgentCount }) : t('replenishInventoryUpToDate')}
               </span>
             </div>
           </div>
@@ -165,10 +178,10 @@ export function ReplenishmentView() {
               <Package size={15} />
               <div className="text-left">
                 <span className="text-[10px] uppercase font-mono text-sky-400/80 block leading-none">
-                  En camino
+                  {t('replenishStatusOnTheWay')}
                 </span>
                 <span className="font-mono font-bold text-xs text-sky-300">
-                  {onTheWayCount} pedido{onTheWayCount > 1 ? 's' : ''}
+                  {t(onTheWayCount === 1 ? 'replenishOrdersCountOne' : 'replenishOrdersCount', { count: onTheWayCount })}
                 </span>
               </div>
             </div>
@@ -179,10 +192,10 @@ export function ReplenishmentView() {
               <DollarSign size={15} className="text-accent-text" />
               <div className="text-left">
                 <span className="text-[10px] uppercase font-mono text-faint block leading-none">
-                  Inversión sugerida
+                  {t('replenishSuggestedInvestment')}
                 </span>
                 <span className="font-mono font-bold text-xs text-text">
-                  {fmtMoney(estimatedReplenishCost, settings.currency)}
+                  {fmtMoney(estimatedReplenishCost, settings.currency, lang)}
                 </span>
               </div>
             </div>
@@ -203,7 +216,7 @@ export function ReplenishmentView() {
                 : 'bg-surface-1 hover:bg-surface-2 text-muted hover:text-text border border-line'
             }`}
           >
-            {f.label}
+            {t(f.labelKey)}
             {f.key === 'order_now' && (
               <span className="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] bg-crit text-white font-mono">
                 {groups.filter((g) => g.status === 'order_now').length}
@@ -219,10 +232,10 @@ export function ReplenishmentView() {
           <div className="p-12 text-center rounded-3xl bg-surface-1 border border-line space-y-2">
             <Package size={32} className="mx-auto text-faint opacity-50" />
             <h3 className="font-display font-bold text-base text-text">
-              No hay productos en esta categoría
+              {t('replenishEmptyTitle')}
             </h3>
             <p className="text-xs text-muted max-w-sm mx-auto">
-              Todos tus filamentos están controlados o cumplen con los criterios de stock.
+              {t('replenishEmptyDesc')}
             </p>
           </div>
         ) : (
@@ -254,14 +267,14 @@ export function ReplenishmentView() {
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-mono text-xs text-muted uppercase font-semibold">
-                          {group.brand} · {group.material}
+                          {group.brand} · {getMaterialLabel(group.material, lang)}
                         </span>
                         <span className="text-xs font-semibold text-text">
                           {group.colorName}
                         </span>
                         {group.rolls.length > 1 && (
                           <span className="px-2 py-0.5 rounded-md text-[10px] font-mono bg-surface-2 text-faint border border-line">
-                            {group.rolls.length} rollos en total
+                            {t('replenishTotalRollsCount', { count: group.rolls.length })}
                           </span>
                         )}
                       </div>
@@ -270,7 +283,7 @@ export function ReplenishmentView() {
 
                   <div className="flex items-center gap-2">
                     {/* Status Badge */}
-                    <StatusBadge status={group.status} daysUntilDeadline={group.daysUntilDeadline} />
+                    <StatusBadge status={group.status} daysUntilDeadline={group.daysUntilDeadline} t={t} />
 
                     <button
                       type="button"
@@ -278,10 +291,10 @@ export function ReplenishmentView() {
                         setEditingOverridesKey(isEditingOverrides ? null : group.productKey)
                       }
                       className="p-1.5 rounded-lg text-muted hover:text-text hover:bg-surface-2 transition-colors border border-line text-xs flex items-center gap-1"
-                      title="Configurar entrega y margen de este producto"
+                      title={t('replenishOverridesTitle')}
                     >
                       <Clock size={13} />
-                      <span className="hidden md:inline text-[11px]">Tiempos</span>
+                      <span className="hidden md:inline text-[11px]">{t('replenishTimingBtn')}</span>
                     </button>
                   </div>
                 </div>
@@ -292,9 +305,9 @@ export function ReplenishmentView() {
                     <div className="flex items-center gap-2 text-sky-400 text-xs">
                       <Sparkles size={16} className="shrink-0" />
                       <div>
-                        <span className="font-bold text-sky-300 block">¿Ya llegó tu pedido?</span>
+                        <span className="font-bold text-sky-300 block">{t('replenishOverdueTitle')}</span>
                         <span className="text-[11px] text-sky-200/80">
-                          La fecha estimada era el {fmtDate(group.activeOrder.expectedArrival)}. Confirma para ingresar el rollo nuevo como sellado.
+                          {t('replenishOverdueDesc', { date: fmtDate(group.activeOrder.expectedArrival, lang) })}
                         </span>
                       </div>
                     </div>
@@ -304,7 +317,7 @@ export function ReplenishmentView() {
                       className="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-sm shrink-0 cursor-pointer transition-all"
                     >
                       <CheckCircle2 size={14} />
-                      <span>¡Sí, ya llegó! (+1 sellado)</span>
+                      <span>{t('replenishConfirmArrivalBtn')}</span>
                     </button>
                   </div>
                 )}
@@ -314,32 +327,38 @@ export function ReplenishmentView() {
                   {/* Left: Stock Breakdown */}
                   <div className="lg:col-span-3 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="text-muted">Stock total producto:</span>
+                      <span className="text-muted">{t('replenishTotalProductStock')}</span>
                       <span className="font-mono font-bold text-text text-sm">
-                        {fmtG(group.totalStockGrams)}
+                        {fmtG(group.totalStockGrams, lang)}
                       </span>
                     </div>
 
                     <div className="text-[11px] font-mono text-faint flex flex-col space-y-0.5 pl-2 border-l border-line">
-                      <span>• En uso/abiertos: {fmtG(group.openStockGrams)}</span>
-                      <span>• Sellados de repuesto: {fmtG(group.sealedStockGrams)}</span>
+                      <span>{t('replenishOpenStock', { grams: fmtG(group.openStockGrams, lang) })}</span>
+                      <span>{t('replenishSealedStock', { grams: fmtG(group.sealedStockGrams, lang) })}</span>
                     </div>
 
                     {/* Burn rate display */}
                     <div className="pt-2 flex items-center justify-between text-[11px]">
                       <span className="text-muted flex items-center gap-1">
                         <TrendingUp size={12} className="text-accent-text" />
-                        <span>Ritmo de consumo:</span>
+                        <span>{t('replenishBurnRateLabel')}</span>
                       </span>
                       {group.burnRateGramsPerDay !== null ? (
                         <span className="font-mono font-semibold text-text">
-                          {group.burnRateGramsPerDay.toLocaleString('es-CO')} g/día
+                          {t('replenishGramsPerDay', {
+                            rate: fmtNum(
+                              group.burnRateGramsPerDay,
+                              Number.isInteger(group.burnRateGramsPerDay) ? 0 : 1,
+                              lang,
+                            ),
+                          })}
                           <span className="text-[10px] text-faint ml-1">
-                            ({group.burnRateWindowDays === 'manual' ? 'manual' : `${group.burnRateWindowDays}d`})
+                            ({group.burnRateWindowDays === 'manual' ? t('replenishRateManualTag') : t('daysShort', { days: group.burnRateWindowDays ?? 0 })})
                           </span>
                         </span>
                       ) : (
-                        <span className="text-faint italic">Datos insuficientes</span>
+                        <span className="text-faint italic">{t('replenishInsufficientDataBadge')}</span>
                       )}
                     </div>
                   </div>
@@ -347,24 +366,25 @@ export function ReplenishmentView() {
                   {/* Center: Horizontal Visual Timeline */}
                   <div className="lg:col-span-6 space-y-2">
                     {group.burnRateGramsPerDay !== null && group.daysUntilDepletion !== null ? (
-                      <HorizontalReplenishTimeline group={group} />
+                      <HorizontalReplenishTimeline group={group} lang={lang} t={t} />
                     ) : (
                       /* Manual estimation prompt when < 3 records */
                       <div className="p-3 rounded-2xl bg-surface-2 border border-line text-xs space-y-2">
                         <div className="flex items-center gap-1.5 text-muted">
                           <HelpCircle size={14} className="text-accent-text" />
-                          <span>Faltan registros de uso para calcular el ritmo automático.</span>
+                          <span>{t('replenishMissingRecordsHint')}</span>
                         </div>
                         <ManualRateInput
                           currentRate={group.manualWeeklyRate}
                           onSave={(rate) => setProductOverride(group.productKey, { manualWeeklyRate: rate })}
+                          t={t}
                         />
                       </div>
                     )}
 
                     {/* Explanatory microcopy */}
                     <p className="text-[11px] text-muted italic">
-                      {getExplanatoryTimelineText(group)}
+                      {getExplanatoryTimelineText(group, t, lang)}
                     </p>
                   </div>
 
@@ -377,11 +397,11 @@ export function ReplenishmentView() {
                         className="w-full py-2 px-3 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-98 cursor-pointer"
                       >
                         <Truck size={14} />
-                        <span>Marcar como pedido</span>
+                        <span>{t('replenishMarkOrderedBtn')}</span>
                       </button>
                     ) : (
                       <div className="w-full py-1.5 px-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400 text-xs font-medium text-center">
-                        Pedido en camino ({fmtDate(group.activeOrder?.expectedArrival)})
+                        {t('replenishOnTheWayDate', { date: fmtDate(group.activeOrder?.expectedArrival, lang) })}
                       </div>
                     )}
 
@@ -390,10 +410,10 @@ export function ReplenishmentView() {
                         type="button"
                         onClick={() => handleAddShoppingItem(group)}
                         className="py-1.5 px-2.5 rounded-xl bg-surface-2 hover:bg-surface-3 text-text border border-line text-[11px] font-medium flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                        title="Añadir a la lista de compras"
+                        title={t('replenishAddToListTitle')}
                       >
                         <ShoppingCart size={13} className="text-muted" />
-                        <span>A lista</span>
+                        <span>{t('replenishAddToListBtn')}</span>
                       </button>
 
                       {group.productUrl ? (
@@ -402,10 +422,10 @@ export function ReplenishmentView() {
                           target="_blank"
                           rel="noopener noreferrer"
                           className="py-1.5 px-2.5 rounded-xl bg-surface-2 hover:bg-surface-3 text-text border border-line text-[11px] font-medium flex items-center justify-center gap-1 transition-colors cursor-pointer truncate"
-                          title="Abrir enlace del producto"
+                          title={t('replenishOpenUrlTitle')}
                         >
                           <ExternalLink size={13} className="text-accent-text" />
-                          <span>Comprar</span>
+                          <span>{t('replenishBuyBtn')}</span>
                         </a>
                       ) : (
                         <button
@@ -413,7 +433,7 @@ export function ReplenishmentView() {
                           disabled
                           className="py-1.5 px-2.5 rounded-xl bg-surface-2/40 text-faint border border-line/40 text-[11px] font-medium flex items-center justify-center gap-1 cursor-not-allowed"
                         >
-                          <span>Sin URL</span>
+                          <span>{t('replenishNoUrlBtn')}</span>
                         </button>
                       )}
                     </div>
@@ -424,7 +444,7 @@ export function ReplenishmentView() {
                 {isEditingOverrides && (
                   <div className="mt-4 pt-3 border-t border-line/60 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-surface-2/50 p-3 rounded-2xl">
                     <div>
-                      <label className="label">Tiempo de entrega (días para este producto)</label>
+                      <label className="label">{t('replenishOverrideDeliveryLabel')}</label>
                       <input
                         type="number"
                         min="1"
@@ -438,7 +458,7 @@ export function ReplenishmentView() {
                       />
                     </div>
                     <div>
-                      <label className="label">Margen de seguridad (días de colchón)</label>
+                      <label className="label">{t('replenishOverrideSafetyLabel')}</label>
                       <input
                         type="number"
                         min="0"
@@ -464,7 +484,7 @@ export function ReplenishmentView() {
         {orderingProduct && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
-            onClick={() => setOrderingProduct(null)}
+            {...orderBackdropProps}
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
@@ -476,20 +496,29 @@ export function ReplenishmentView() {
               <div className="flex items-center gap-2">
                 <Truck size={20} className="text-accent-text" />
                 <h3 className="font-display font-bold text-lg text-text">
-                  Marcar como pedido
+                  {t('replenishMarkOrderedBtn')}
                 </h3>
               </div>
 
               <p className="text-xs text-muted leading-relaxed">
-                Registra la fecha en la que esperas que llegue{' '}
-                <strong className="text-text">
-                  {orderingProduct.brand} {orderingProduct.material} ({orderingProduct.colorName})
-                </strong>
-                . Filoteca pausará la alerta de recompra y te avisará cuando deba haber llegado.
+                {(() => {
+                  const token = '__FILOTECA_PRODUCT__';
+                  const msg = t('replenishOrderModalDesc', { product: token });
+                  const parts = msg.split(token);
+                  const productLabel = `${orderingProduct.brand} ${getMaterialLabel(orderingProduct.material, lang)} (${orderingProduct.colorName})`;
+                  if (parts.length !== 2) return msg.replace(token, productLabel);
+                  return (
+                    <>
+                      {parts[0]}
+                      <strong className="text-text">{productLabel}</strong>
+                      {parts[1]}
+                    </>
+                  );
+                })()}
               </p>
 
               <div>
-                <label className="label">Días estimados hasta la entrega</label>
+                <label className="label">{t('replenishOrderModalDaysLabel')}</label>
                 <input
                   type="number"
                   min="1"
@@ -499,8 +528,9 @@ export function ReplenishmentView() {
                   className="field font-mono text-sm"
                 />
                 <span className="text-[11px] text-faint block mt-1">
-                  Llegada estimada:{' '}
-                  {fmtDate(new Date(Date.now() + expectedDaysInput * 86400000).toISOString())}
+                  {t('replenishOrderModalEstArrival', {
+                    date: fmtDate(new Date(Date.now() + expectedDaysInput * 86400000).toISOString(), lang),
+                  })}
                 </span>
               </div>
 
@@ -510,14 +540,14 @@ export function ReplenishmentView() {
                   onClick={() => setOrderingProduct(null)}
                   className="px-4 py-2 rounded-xl bg-surface-2 hover:bg-surface-3 text-muted hover:text-text text-xs font-medium cursor-pointer"
                 >
-                  Cancelar
+                  {t('actionCancel')}
                 </button>
                 <button
                   type="button"
                   onClick={confirmMarkAsOrdered}
                   className="px-4 py-2 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong text-xs font-semibold cursor-pointer shadow-xs"
                 >
-                  Guardar pedido
+                  {t('replenishOrderModalSaveBtn')}
                 </button>
               </div>
             </motion.div>
@@ -532,15 +562,17 @@ export function ReplenishmentView() {
 function StatusBadge({
   status,
   daysUntilDeadline,
+  t,
 }: {
   status: ReplenishStatus;
   daysUntilDeadline: number | null;
+  t: (key: TranslationKey, vars?: TranslationVars) => string;
 }) {
   if (status === 'order_now') {
     return (
       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-crit/20 text-crit-text border border-crit/40 animate-pulse">
         <ShieldAlert size={13} />
-        <span>Pedir ya</span>
+        <span>{t('replenishStatusOrderNow')}</span>
       </span>
     );
   }
@@ -548,7 +580,10 @@ function StatusBadge({
     return (
       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-warn/20 text-warn border border-warn/40">
         <AlertTriangle size={13} />
-        <span>Pedir pronto ({daysUntilDeadline !== null ? `≤${daysUntilDeadline}d` : ''})</span>
+        <span>
+          {t('replenishStatusOrderSoon')}
+          {daysUntilDeadline !== null ? ` (≤${t('daysShort', { days: daysUntilDeadline })})` : ''}
+        </span>
       </span>
     );
   }
@@ -556,7 +591,7 @@ function StatusBadge({
     return (
       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-400 border border-sky-500/40">
         <Package size={13} />
-        <span>Pedido en camino</span>
+        <span>{t('replenishBadgeOnTheWay')}</span>
       </span>
     );
   }
@@ -564,20 +599,28 @@ function StatusBadge({
     return (
       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-surface-2 text-faint border border-line">
         <HelpCircle size={13} />
-        <span>Datos insuficientes</span>
+        <span>{t('replenishInsufficientDataBadge')}</span>
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-ok-soft text-ok border border-ok/30">
       <CheckCircle2 size={13} />
-      <span>Con tiempo</span>
+      <span>{t('replenishStatusGoodTiming')}</span>
     </span>
   );
 }
 
 // ------------------------------------------------------ Horizontal Timeline
-function HorizontalReplenishTimeline({ group }: { group: ProductInventoryGroup }) {
+function HorizontalReplenishTimeline({
+  group,
+  lang,
+  t,
+}: {
+  group: ProductInventoryGroup;
+  lang: Language;
+  t: (key: TranslationKey, vars?: TranslationVars) => string;
+}) {
   const totalDays = Math.max(1, group.daysUntilDepletion ?? 30);
   const deadlineDays = Math.max(0, group.daysUntilDeadline ?? 0);
   const deliveryDays = group.deliveryDays;
@@ -594,14 +637,16 @@ function HorizontalReplenishTimeline({ group }: { group: ProductInventoryGroup }
         <div
           className="absolute left-0 top-0 bottom-0 bg-ok/15 border-r border-ok/40"
           style={{ width: `${deadlinePct}%` }}
-          title={`Zona con tiempo (${deadlineDays} días restantes para pedir)`}
+          title={t(deadlineDays === 1 ? 'replenishTimelineSafeZoneTitleOne' : 'replenishTimelineSafeZoneTitle', {
+            days: deadlineDays,
+          })}
         />
 
         {/* Warning zone between deadline and depletion */}
         <div
           className="absolute top-0 bottom-0 bg-crit/15"
           style={{ left: `${deadlinePct}%`, right: 0 }}
-          title="Zona de riesgo de desabastecimiento"
+          title={t('replenishTimelineRiskZoneTitle')}
         />
 
         {/* Marker: Arrival if ordered today */}
@@ -623,15 +668,19 @@ function HorizontalReplenishTimeline({ group }: { group: ProductInventoryGroup }
 
       {/* Timeline Labels */}
       <div className="flex items-center justify-between text-[10px] font-mono text-muted">
-        <span>Hoy</span>
+        <span>{t('replenishTimelineToday')}</span>
         <span
           className="text-crit-text font-bold"
           style={{ marginLeft: `${Math.min(70, Math.max(10, deadlinePct - 15))}%` }}
         >
-          Límite para pedir: {group.orderDeadline ? fmtDate(group.orderDeadline.toISOString()) : ''}
+          {t('replenishTimelineDeadline', {
+            date: group.orderDeadline ? fmtDate(group.orderDeadline.toISOString(), lang) : '',
+          })}
         </span>
         <span className="text-faint">
-          Se agota: {group.depletionDate ? fmtDate(group.depletionDate.toISOString()) : ''}
+          {t('replenishTimelineDepletion', {
+            date: group.depletionDate ? fmtDate(group.depletionDate.toISOString(), lang) : '',
+          })}
         </span>
       </div>
     </div>
@@ -639,41 +688,63 @@ function HorizontalReplenishTimeline({ group }: { group: ProductInventoryGroup }
 }
 
 // --------------------------------------------------------- Explanatory Text
-function getExplanatoryTimelineText(group: ProductInventoryGroup): string {
+function getExplanatoryTimelineText(
+  group: ProductInventoryGroup,
+  t: (key: TranslationKey, vars?: TranslationVars) => string,
+  lang: Language,
+): string {
   if (group.status === 'on_the_way') {
-    return `Pedido realizado el ${fmtDate(group.activeOrder?.orderedAt)}. Llegada estimada: ${fmtDate(group.activeOrder?.expectedArrival)}.`;
+    return t('replenishExplainOnTheWay', {
+      orderedDate: fmtDate(group.activeOrder?.orderedAt, lang),
+      arrivalDate: fmtDate(group.activeOrder?.expectedArrival, lang),
+    });
   }
   if (group.status === 'insufficient_data') {
-    return 'Registra al menos 3 impresiones o ingresa un ritmo semanal estimado para predecir cuándo pedir.';
+    return t('replenishExplainInsufficient');
   }
   if (!group.depletionDate) return '';
 
-  const depStr = fmtDate(group.depletionDate.toISOString());
+  const depStr = fmtDate(group.depletionDate.toISOString(), lang);
   const arrivalDate = new Date(Date.now() + group.deliveryDays * 86400000);
-  const arrStr = fmtDate(arrivalDate.toISOString());
+  const arrStr = fmtDate(arrivalDate.toISOString(), lang);
 
   if (group.status === 'order_now') {
-    return `¡Fecha límite superada! Se agota el ${depStr}. Si pides hoy llegará el ${arrStr} (tiempo de entrega: ${group.deliveryDays} días).`;
+    return t('replenishExplainOrderNow', {
+      depletionDate: depStr,
+      arrivalDate: arrStr,
+      days: group.deliveryDays,
+    });
   }
+  const d = group.daysUntilDeadline ?? 0;
   if (group.status === 'order_soon') {
-    return `Se agota el ${depStr}. Si pides hoy llega el ${arrStr}. Te quedan ${group.daysUntilDeadline} días para pedir con margen de seguridad.`;
+    return t(d === 1 ? 'replenishExplainOrderSoonOne' : 'replenishExplainOrderSoon', {
+      depletionDate: depStr,
+      arrivalDate: arrStr,
+      days: d,
+    });
   }
-  return `Se agota el ${depStr}. Si pides hoy llega el ${arrStr}. Tienes ${group.daysUntilDeadline} días de margen antes de necesitar pedir.`;
+  return t(d === 1 ? 'replenishExplainGoodTimingOne' : 'replenishExplainGoodTiming', {
+    depletionDate: depStr,
+    arrivalDate: arrStr,
+    days: d,
+  });
 }
 
 // ------------------------------------------------------ Manual Rate Input
 function ManualRateInput({
   currentRate,
   onSave,
+  t,
 }: {
   currentRate?: number;
   onSave: (rate: number) => void;
+  t: (key: TranslationKey, vars?: TranslationVars) => string;
 }) {
   const [val, setVal] = useState<string>(currentRate ? String(currentRate) : '150');
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[11px] text-muted">Estimación manual:</span>
+      <span className="text-[11px] text-muted">{t('replenishManualEstimateLabel')}</span>
       <input
         type="number"
         min="10"
@@ -684,7 +755,7 @@ function ManualRateInput({
         className="field font-mono text-xs w-24 h-7 text-center"
         placeholder="150"
       />
-      <span className="text-[11px] text-faint">g / semana</span>
+      <span className="text-[11px] text-faint">{t('replenishGramsPerWeek')}</span>
       <button
         type="button"
         onClick={() => {
@@ -693,7 +764,7 @@ function ManualRateInput({
         }}
         className="px-2.5 py-1 rounded-lg bg-accent text-accent-ink font-semibold text-xs cursor-pointer shadow-xs"
       >
-        Guardar
+        {t('actionSave')}
       </button>
     </div>
   );

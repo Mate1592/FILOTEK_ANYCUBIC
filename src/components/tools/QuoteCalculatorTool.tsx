@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import {
   Calculator,
   Plus,
@@ -23,12 +23,21 @@ import {
   type PrintQuoteInput,
   type PrintQuoteMaterialItem,
 } from '../../lib/printCalculator';
-import { costPerGram, fmtG, fmtMoney, uid } from '../../lib/roll';
+import { costPerGram, fmtG, fmtMoney, getMaterialLabel, uid } from '../../lib/roll';
+import { jobDisplayName, slicerBrand } from '../../lib/jobDisplayName';
 import { api, isDesktop } from '../../lib/api';
 import { parseGcodeText } from '../../lib/gcodeParser';
 import { useStore } from '../../store/useStore';
-import { useI18n } from '../../lib/i18n';
-import { DEFAULT_WORKSHOP_PREFS, type GcodeJob, type Roll } from '../../shared/types';
+import { t, useI18n } from '../../lib/i18n';
+import { DEFAULT_WORKSHOP_PREFS, type GcodeJob, type Language, type Roll } from '../../shared/types';
+import { MarketplaceQuote, type MarketplaceOptions } from './MarketplaceQuote';
+
+const DEFAULT_WORKSHOP_NAMES = new Set([
+  'Filoteca Taller 3D',
+  'Filoteca 3D Workshop',
+  'Filoteca Oficina 3D',
+  'Filoteca Laboratorio 3D',
+]);
 
 export interface QuoteSpoolRow {
   rowId: string;
@@ -67,13 +76,15 @@ export interface QuoteState {
   postProcessPerUnit: boolean;
   flatFee: number | '';
   failurePct: number | '';
-  pricingMode: PricingMode;
+  pricingMode: PricingMode | 'fixed';
   profitPct: number | '';
+  profitPerUnit: number | '';
   taxPct: number | '';
   useTargetPrice: boolean;
   targetTotalPrice: number | '';
   targetPriceIncludesTax: boolean;
   exportFormat: 'txt' | 'html';
+  marketplace: MarketplaceOptions;
 }
 
 export const PRINTER_WATTAGE_PRESETS: Array<{ id: string; wattage: number }> = [
@@ -84,13 +95,13 @@ export const PRINTER_WATTAGE_PRESETS: Array<{ id: string; wattage: number }> = [
   { id: 'custom', wattage: 150 },
 ];
 
-export function createEmptySpoolRow(roll?: Roll): QuoteSpoolRow {
+export function createEmptySpoolRow(roll?: Roll, lang: Language = 'es'): QuoteSpoolRow {
   if (roll) {
     return {
       rowId: uid(),
       mode: 'inventory',
       rollId: roll.id,
-      name: `${roll.brand} ${roll.material} — ${roll.colorName}`,
+      name: `${roll.brand} ${getMaterialLabel(roll.material, lang)} — ${roll.colorName}`,
       colorHex: roll.colorHex,
       grams: 50,
       wasteGrams: 0,
@@ -115,13 +126,13 @@ export function createEmptySpoolRow(roll?: Roll): QuoteSpoolRow {
   };
 }
 
-export function createInitialQuoteState(prefs = DEFAULT_WORKSHOP_PREFS): QuoteState {
+export function createInitialQuoteState(prefs = DEFAULT_WORKSHOP_PREFS, lang: Language = 'es'): QuoteState {
   return {
     jobName: '',
     clientName: '',
-    workshopName: 'Filoteca Taller 3D',
+    workshopName: t('quoteDefaultWorkshopName', lang),
     notes: '',
-    spools: [createEmptySpoolRow()],
+    spools: [createEmptySpoolRow(undefined, lang)],
     hours: 2,
     minutes: 0,
     batchUnits: 1,
@@ -141,11 +152,13 @@ export function createInitialQuoteState(prefs = DEFAULT_WORKSHOP_PREFS): QuoteSt
     failurePct: prefs.defaultFailurePct ?? 5,
     pricingMode: 'markup',
     profitPct: prefs.defaultMarginPct ?? 30,
+    profitPerUnit: '',
     taxPct: prefs.defaultTaxPct ?? 0,
     useTargetPrice: false,
     targetTotalPrice: '',
     targetPriceIncludesTax: true,
     exportFormat: 'txt',
+    marketplace: { price: '', plan: 'standard', parcelGrams: null },
   };
 }
 
@@ -174,6 +187,15 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
   const toast = useStore((s) => s.toast);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    const localizedDefault = t('quoteDefaultWorkshopName');
+    setState((prev) =>
+      DEFAULT_WORKSHOP_NAMES.has(prev.workshopName) && prev.workshopName !== localizedDefault
+        ? { ...prev, workshopName: localizedDefault }
+        : prev,
+    );
+  }, [lang, t, setState]);
+
   const rollsById = useMemo(() => {
     const map = new Map<string, Roll>();
     for (const r of rolls) map.set(r.id, r);
@@ -194,7 +216,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
                 rowId: uid(),
                 mode: 'inventory',
                 rollId: roll.id,
-                name: `${roll.brand} ${roll.material} — ${roll.colorName}`,
+                name: `${roll.brand} ${getMaterialLabel(roll.material, lang)} — ${roll.colorName}`,
                 colorHex: roll.colorHex,
                 grams: Math.max(0, Number(slot.grams.toFixed(1))),
                 wasteGrams: 0,
@@ -208,7 +230,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
               rowId: uid(),
               mode: 'manual',
               rollId: '',
-              name: `${slot.materialName || 'PLA'}${slot.brand ? ` (${slot.brand})` : ''}`,
+              name: `${slot.materialName || 'PLA'}${slot.brand ? ` (${slicerBrand(slot.brand, lang)})` : ''}`,
               colorHex: slot.colorHex || '#888888',
               grams: Math.max(0, Number(slot.grams.toFixed(1))),
               wasteGrams: 0,
@@ -218,11 +240,11 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
               spoolWeightGrams: 1000,
             };
           })
-        : [createEmptySpoolRow()];
+        : [createEmptySpoolRow(undefined, lang)];
 
     setState((prev) => ({
       ...prev,
-      jobName: job.jobName || job.filename || prev.jobName,
+      jobName: jobDisplayName(job, lang) || job.filename || prev.jobName,
       hours: hrs,
       minutes: mins,
       spools: rows,
@@ -232,7 +254,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
   const handleOpenSlicerFile = async () => {
     if (isDesktop) {
       const paths = await api.file.openMultiple([
-        { name: 'Slicer (.gcode, .3mf, .metadata)', extensions: ['gcode', '3mf', 'metadata'] },
+        { name: t('quoteFilterSlicer'), extensions: ['gcode', '3mf', 'metadata'] },
       ]);
       if (!paths.length) return;
       const res = await api.file.parseGcodePath(paths[0]);
@@ -255,7 +277,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
       return;
     }
     const text = await file.text();
-    const parsed = parseGcodeText(text, file.name, '', rolls, settings.rememberedMappings);
+    const parsed = parseGcodeText(text, file.name, '', rolls, settings.rememberedMappings, lang);
     if (parsed) {
       applyJobToQuote(parsed);
     } else {
@@ -279,7 +301,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
     updateSpool(rowId, {
       mode: 'inventory',
       rollId: roll.id,
-      name: `${roll.brand} ${roll.material} — ${roll.colorName}`,
+      name: `${roll.brand} ${getMaterialLabel(roll.material, lang)} — ${roll.colorName}`,
       colorHex: roll.colorHex,
       costPerGram: Number(costPerGram(roll).toFixed(4)),
       spoolPrice: roll.price,
@@ -293,7 +315,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
       const hasDirectCpg = sp.costPerGram !== '' && Number.isFinite(sp.costPerGram);
       return {
         id: sp.rowId,
-        name: sp.name.trim() || 'Filamento',
+        name: sp.name.trim() || t('quoteDefaultFilamentName'),
         rollId: sp.mode === 'inventory' && sp.rollId ? sp.rollId : undefined,
         grams: numVal(sp.grams),
         wasteGrams: numVal(sp.wasteGrams),
@@ -321,8 +343,9 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
       postProcessPerUnit: state.postProcessPerUnit,
       flatFee: numVal(state.flatFee),
       failurePct: numVal(state.failurePct),
-      pricingMode: state.pricingMode,
+      pricingMode: state.pricingMode === 'fixed' ? undefined : state.pricingMode,
       profitPct: numVal(state.profitPct),
+      profitPerUnit: state.pricingMode === 'fixed' ? numVal(state.profitPerUnit) : undefined,
       taxPct: numVal(state.taxPct),
       batchUnits: Math.max(1, Math.round(numVal(state.batchUnits, 1))),
       targetTotalPrice:
@@ -331,9 +354,12 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
           : undefined,
       targetPriceIncludesTax: state.targetPriceIncludesTax,
     };
-  }, [state]);
+  }, [state, t]);
 
   const result = useMemo(() => calculatePrintQuote(quoteInput), [quoteInput]);
+  const profitTarget = result.isPriceOverridden
+    ? calculatePrintQuote({ ...quoteInput, targetTotalPrice: undefined }).profitAmount / result.batchUnits
+    : result.profitAmount / result.batchUnits;
 
   const handleSaveDefaults = async () => {
     await setSetting('workshopPrefs', {
@@ -353,7 +379,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
     () => ({
       lang,
       currency: settings.currency || 'COP',
-      formatMoney: (n: number) => fmtMoney(n, settings.currency),
+      formatMoney: (n: number) => fmtMoney(n, settings.currency, lang),
       workshopName: state.workshopName.trim() || undefined,
       clientName: state.clientName.trim() || undefined,
       notes: state.notes.trim() || undefined,
@@ -367,7 +393,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
       await navigator.clipboard.writeText(txt);
       toast({ kind: 'success', title: t('quoteCopiedToast') });
     } catch {
-      toast({ kind: 'error', title: 'Clipboard unavailable' });
+      toast({ kind: 'error', title: t('quoteClipboardError') });
     }
   };
 
@@ -384,7 +410,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
     const res = await api.file.saveTextFile({
       defaultName: `${slug}.${ext}`,
       content,
-      filters: [{ name: isHtml ? 'HTML' : 'Text', extensions: [ext] }],
+      filters: [{ name: isHtml ? 'HTML' : t('quoteFilterText'), extensions: [ext] }],
     });
     if (res.ok && res.path) {
       toast({ kind: 'success', title: t('quoteSavedFileToast', { path: res.path }) });
@@ -399,8 +425,66 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
     custom: t('quotePresetCustom'),
   };
 
+  const showMarketplace =
+    !(typeof __APP_VERSION__ !== 'undefined' && __APP_VERSION__.toLowerCase().includes('preview')) &&
+    !!api.opportunities;
+
+  const profitControls = (
+    <>
+      <label className="block text-xs font-medium text-muted">
+        <span className="mb-1 block">{t('quoteProfitTargetMode')}</span>
+        <select
+          className="field"
+          value={state.pricingMode}
+          onChange={(e) => {
+            const mode = e.currentTarget.value as QuoteState['pricingMode'];
+            setState((p) => ({
+              ...p,
+              pricingMode: mode,
+              profitPerUnit: mode === 'fixed' && p.profitPerUnit === '' ? Math.max(0, Math.round(profitTarget)) : p.profitPerUnit,
+            }));
+          }}
+        >
+          <option value="markup">{t('quotePricingModeMarkup')}</option>
+          <option value="margin">{t('quotePricingModeMargin')}</option>
+          <option value="fixed">{t('quoteProfitFixed')}</option>
+        </select>
+      </label>
+      <label className="block text-xs font-medium text-muted">
+        <span className="mb-1 block">{t(state.pricingMode === 'fixed' ? 'quoteProfitFixed' : 'quoteProfitPct')}</span>
+        <input
+          className="field font-mono"
+          type="number"
+          min={0}
+          step="any"
+          max={state.pricingMode === 'margin' ? 99.9 : undefined}
+          value={state.pricingMode === 'fixed' ? state.profitPerUnit : state.profitPct}
+          onChange={(e) => {
+            const amount = parseNumInput(e.currentTarget.value);
+            setState((p) =>
+              p.pricingMode === 'fixed'
+                ? { ...p, profitPerUnit: amount }
+                : { ...p, profitPct: p.pricingMode === 'margin' && typeof amount === 'number' ? Math.min(amount, 99.9) : amount },
+            );
+          }}
+        />
+      </label>
+    </>
+  );
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      {showMarketplace && (
+        <MarketplaceQuote
+          result={result}
+          desiredProfit={profitTarget}
+          taxPct={numVal(state.taxPct)}
+          currency={settings.currency || 'COP'}
+          value={state.marketplace}
+          onChange={(marketplace) => setState((prev) => ({ ...prev, marketplace }))}
+          profitControls={profitControls}
+        />
+      )}
       <input
         ref={fileInputRef}
         type="file"
@@ -433,7 +517,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
                 </option>
                 {gcodeJobs.slice(0, 40).map((j) => (
                   <option key={j.id} value={j.id}>
-                    {j.jobName || j.filename} ({fmtG(j.totalGrams)})
+                    {j.jobName || j.filename} ({fmtG(j.totalGrams, lang)})
                   </option>
                 ))}
               </select>
@@ -495,7 +579,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
               onClick={() =>
                 setState((p) => ({
                   ...p,
-                  spools: [...p.spools, createEmptySpoolRow()],
+                  spools: [...p.spools, createEmptySpoolRow(undefined, lang)],
                 }))
               }
               className="px-3 py-1.5 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong font-semibold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
@@ -581,7 +665,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
                           <option value="">{t('quoteSelectRoll')}</option>
                           {rolls.map((r) => (
                             <option key={r.id} value={r.id}>
-                              {r.brand} {r.material} — {r.colorName} ({fmtG(r.remainingWeight)})
+                              {r.brand} {getMaterialLabel(r.material, lang)} — {r.colorName} ({fmtG(r.remainingWeight, lang)})
                             </option>
                           ))}
                         </select>
@@ -933,7 +1017,13 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
           <div className="pt-3 border-t border-line/60 space-y-3">
             <div className="text-xs font-bold text-text">{t('quotePricingSection')}</div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {!showMarketplace && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {profitControls}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="label">{t('quoteFailurePct')}</label>
                 <input
@@ -943,18 +1033,6 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
                   value={state.failurePct}
                   onChange={(e) => setState((p) => ({ ...p, failurePct: parseNumInput(e.target.value) }))}
                   className="field font-mono text-xs"
-                />
-              </div>
-              <div>
-                <label className="label">{t('quoteProfitPct')}</label>
-                <input
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={state.profitPct}
-                  onChange={(e) => setState((p) => ({ ...p, profitPct: parseNumInput(e.target.value) }))}
-                  className="field font-mono text-xs"
-                  disabled={state.useTargetPrice}
                 />
               </div>
               <div>
@@ -968,31 +1046,6 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
                   className="field font-mono text-xs"
                 />
               </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setState((p) => ({ ...p, pricingMode: 'markup' }))}
-                className={`px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-all ${
-                  state.pricingMode === 'markup'
-                    ? 'bg-accent/15 border-accent text-accent-text font-semibold'
-                    : 'bg-surface-2 border-line text-muted hover:text-text'
-                }`}
-              >
-                {t('quotePricingModeMarkup')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setState((p) => ({ ...p, pricingMode: 'margin' }))}
-                className={`px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-all ${
-                  state.pricingMode === 'margin'
-                    ? 'bg-accent/15 border-accent text-accent-text font-semibold'
-                    : 'bg-surface-2 border-line text-muted hover:text-text'
-                }`}
-              >
-                {t('quotePricingModeMargin')}
-              </button>
             </div>
 
             <div className="pt-2 space-y-2">
@@ -1047,7 +1100,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
       </div>
 
       {/* Right Column: Summary & Export */}
-      <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-4">
+      <div className="lg:col-span-5 min-w-0">
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-bold text-text">
@@ -1068,12 +1121,12 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
               data-testid="quote-total-output"
               className="text-3xl font-mono font-extrabold text-accent-text tabular"
             >
-              {fmtMoney(result.totalWithTax, settings.currency)}
+              {fmtMoney(result.totalWithTax, settings.currency, lang)}
             </div>
             {result.batchUnits > 1 && (
               <div className="text-xs font-mono text-muted">
                 {t('quoteUnitPrice', { units: result.batchUnits })}:{' '}
-                <span className="font-bold text-text">{fmtMoney(result.unitTotalWithTax, settings.currency)}</span>
+                <span className="font-bold text-text">{fmtMoney(result.unitTotalWithTax, settings.currency, lang)}</span>
               </div>
             )}
           </div>
@@ -1127,38 +1180,38 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between text-muted">
               <span>{t('quoteBreakdownMaterial', { grams: result.totalMaterialGrams.toFixed(1) })}</span>
-              <span className="font-mono text-text font-medium">{fmtMoney(result.materialCost, settings.currency)}</span>
+              <span className="font-mono text-text font-medium">{fmtMoney(result.materialCost, settings.currency, lang)}</span>
             </div>
             <div className="flex items-center justify-between text-muted">
               <span>{t('quoteBreakdownElectricity', { kwh: result.energyKwh.toFixed(2) })}</span>
-              <span className="font-mono text-text font-medium">{fmtMoney(result.electricityCost, settings.currency)}</span>
+              <span className="font-mono text-text font-medium">{fmtMoney(result.electricityCost, settings.currency, lang)}</span>
             </div>
             <div className="flex items-center justify-between text-muted">
               <span>{t('quoteBreakdownMachine')}</span>
-              <span className="font-mono text-text font-medium">{fmtMoney(result.machineCost, settings.currency)}</span>
+              <span className="font-mono text-text font-medium">{fmtMoney(result.machineCost, settings.currency, lang)}</span>
             </div>
             {result.laborCost > 0 && (
               <div className="flex items-center justify-between text-muted">
                 <span>{t('quoteBreakdownLabor')}</span>
-                <span className="font-mono text-text font-medium">{fmtMoney(result.laborCost, settings.currency)}</span>
+                <span className="font-mono text-text font-medium">{fmtMoney(result.laborCost, settings.currency, lang)}</span>
               </div>
             )}
             {result.flatFeeCost > 0 && (
               <div className="flex items-center justify-between text-muted">
                 <span>{t('quoteBreakdownFlatFee')}</span>
-                <span className="font-mono text-text font-medium">{fmtMoney(result.flatFeeCost, settings.currency)}</span>
+                <span className="font-mono text-text font-medium">{fmtMoney(result.flatFeeCost, settings.currency, lang)}</span>
               </div>
             )}
             {result.failureBufferCost > 0 && (
               <div className="flex items-center justify-between text-muted">
                 <span>{t('quoteBreakdownFailure')}</span>
-                <span className="font-mono text-text font-medium">{fmtMoney(result.failureBufferCost, settings.currency)}</span>
+                <span className="font-mono text-text font-medium">{fmtMoney(result.failureBufferCost, settings.currency, lang)}</span>
               </div>
             )}
 
             <div className="pt-2 border-t border-line flex items-center justify-between font-semibold text-text">
               <span>{t('quoteProductionCost')}</span>
-              <span className="font-mono">{fmtMoney(result.productionCost, settings.currency)}</span>
+              <span className="font-mono">{fmtMoney(result.productionCost, settings.currency, lang)}</span>
             </div>
 
             <div className="flex items-center justify-between text-muted">
@@ -1172,7 +1225,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
                 </span>
               </div>
               <span className={`font-mono font-semibold ${result.isBelowCost ? 'text-crit-text' : 'text-ok'}`}>
-                {fmtMoney(result.profitAmount, settings.currency)}
+                {fmtMoney(result.profitAmount, settings.currency, lang)}
               </span>
             </div>
 
@@ -1180,11 +1233,11 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
               <>
                 <div className="flex items-center justify-between text-muted">
                   <span>{t('quoteSubtotal')}</span>
-                  <span className="font-mono text-text">{fmtMoney(result.subtotalBeforeTax, settings.currency)}</span>
+                  <span className="font-mono text-text">{fmtMoney(result.subtotalBeforeTax, settings.currency, lang)}</span>
                 </div>
                 <div className="flex items-center justify-between text-muted">
                   <span>{t('quoteTaxAmount')}</span>
-                  <span className="font-mono text-text">{fmtMoney(result.taxAmount, settings.currency)}</span>
+                  <span className="font-mono text-text">{fmtMoney(result.taxAmount, settings.currency, lang)}</span>
                 </div>
               </>
             )}
@@ -1202,14 +1255,14 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
               <span>{t('quoteCopyBtn')}</span>
             </button>
 
-            <div className="flex items-center gap-2">
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
               <select
                 value={state.exportFormat}
                 onChange={(e) =>
                   setState((p) => ({ ...p, exportFormat: e.target.value === 'html' ? 'html' : 'txt' }))
                 }
-                className="field h-9 text-xs w-36 shrink-0"
-                aria-label="Format"
+                className="field min-w-0 text-xs"
+                aria-label={t('quoteExportFormatAria')}
               >
                 <option value="txt">{t('quoteFormatTxt')}</option>
                 <option value="html">{t('quoteFormatHtml')}</option>
@@ -1219,7 +1272,7 @@ export function QuoteCalculatorTool({ state, setState }: QuoteCalculatorToolProp
                 type="button"
                 data-testid="quote-save-btn"
                 onClick={() => void handleSaveQuoteFile()}
-                className="flex-1 h-9 px-3.5 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong font-semibold text-xs flex items-center justify-center gap-1.5 shadow-xs cursor-pointer transition-all"
+                className="min-h-9 px-3.5 py-2 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong font-semibold text-xs flex items-center justify-center gap-1.5 shadow-xs cursor-pointer transition-all"
               >
                 <Download size={14} />
                 <span>{t('quoteSaveBtn')}</span>

@@ -134,5 +134,6 @@ function browserApi(): FilotecaApi {
   };
 }
 
-export const api: FilotecaApi = window.filoteca ?? browserApi();
-export const isDesktop = !!window.filoteca;
+const hasWindow = typeof window !== 'undefined';
+export const api: FilotecaApi = (hasWindow ? window.filoteca : undefined) ?? browserApi();
+export const isDesktop = hasWindow && !!window.filoteca;

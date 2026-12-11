@@ -1,8 +1,9 @@
 import { motion, AnimatePresence } from 'motion/react';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { pie, arc, type PieArcDatum } from 'd3-shape';
 import { AnimatedNumber } from '../spool/AnimatedNumber';
-import { fmtG, fmtGRaw } from '../../lib/roll';
+import { useI18n } from '../../lib/i18n';
+import { fmtG, fmtNum } from '../../lib/roll';
 
 export interface DonutSegment {
   id: string;
@@ -26,7 +27,9 @@ export function DonutChart({
   title,
   unit = 'g',
 }: DonutChartProps) {
+  const { lang, t } = useI18n();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const fmtGCb = useCallback((v: number) => fmtG(v, lang), [lang]);
 
   const total = useMemo(() => data.reduce((acc, d) => acc + d.value, 0), [data]);
 
@@ -57,7 +60,7 @@ export function DonutChart({
   if (total === 0) {
     return (
       <div className="flex flex-col items-center justify-center p-6 text-center text-xs text-faint">
-        Sin datos para mostrar en este gráfico.
+        {t('chartDonutEmpty')}
       </div>
     );
   }
@@ -98,10 +101,12 @@ export function DonutChart({
                 {activeSegment.label}
               </span>
               <span className="font-mono text-lg font-bold text-text tabular block">
-                {fmtG(activeSegment.value)}
+                {fmtG(activeSegment.value, lang)}
               </span>
               <span className="text-[10px] text-faint font-mono">
-                {Math.round((activeSegment.value / total) * 100)}% del total
+                {t('chartDonutPctOfTotal', {
+                  pct: fmtNum(Math.round((activeSegment.value / total) * 100), lang),
+                })}
               </span>
             </motion.div>
           ) : (
@@ -110,10 +115,12 @@ export function DonutChart({
                 {title}
               </span>
               <span className="font-mono text-xl font-bold text-text tabular block">
-                <AnimatedNumber value={total} format={fmtG} />
+                <AnimatedNumber value={total} format={fmtGCb} />
               </span>
               <span className="text-[10px] text-faint font-mono">
-                {data.length} categorías
+                {data.length === 1
+                  ? t('chartDonutCategoriesOne', { count: 1 })
+                  : t('chartDonutCategories', { count: data.length })}
               </span>
             </div>
           )}
@@ -140,7 +147,7 @@ export function DonutChart({
               />
               <span className="truncate max-w-[90px]">{item.label}</span>
               <span className="font-mono text-[10px] text-faint">
-                {Math.round((item.value / total) * 100)}%
+                {fmtNum(Math.round((item.value / total) * 100), lang)}%
               </span>
             </button>
           );

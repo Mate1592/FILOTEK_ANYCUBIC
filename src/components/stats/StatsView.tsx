@@ -1,16 +1,16 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import {
   Package,
   Scale,
   DollarSign,
   TrendingUp,
-  AlertTriangle,
   Flame,
   Award,
   Hourglass,
 } from 'lucide-react';
 import { useStore } from '../../store/useStore';
-import { fmtG, fmtMoney, fmtMoney4, costPerGram } from '../../lib/roll';
+import { useI18n } from '../../lib/i18n';
+import { fmtG, fmtMoney, fmtMoney4, fmtNum, costPerGram, getMaterialLabel } from '../../lib/roll';
 import { DonutChart, type DonutSegment } from './DonutChart';
 import { TreemapChart } from './TreemapChart';
 import { ConsumptionChart } from './ConsumptionChart';
@@ -45,9 +45,14 @@ const BRAND_PALETTE = [
 ];
 
 export function StatsView() {
+  const { lang, t } = useI18n();
   const rolls = useStore((s) => s.rolls);
   const usage = useStore((s) => s.usage);
-  const settings = useStore((s) => s.settings);
+  const currency = useStore((s) => s.settings.currency);
+
+  const fmtInt = useCallback((v: number) => fmtNum(v, lang), [lang]);
+  const fmtGCb = useCallback((v: number) => fmtG(v, lang), [lang]);
+  const fmtMoneyCb = useCallback((v: number) => fmtMoney(v, currency, lang), [currency, lang]);
 
   // Key stats
   const totalRolls = rolls.length;
@@ -80,13 +85,13 @@ export function StatsView() {
     return Array.from(map.entries())
       .map(([mat, grams]) => ({
         id: mat,
-        label: mat,
+        label: getMaterialLabel(mat, lang),
         value: grams,
         color: MATERIAL_COLORS[mat] || '#94a3b8',
       }))
       .filter((d) => d.value > 0)
       .sort((a, b) => b.value - a.value);
-  }, [rolls]);
+  }, [rolls, lang]);
 
   // Donut data: By Brand
   const brandData: DonutSegment[] = useMemo(() => {
@@ -161,10 +166,10 @@ export function StatsView() {
           </div>
           <div>
             <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">
-              Bobinas en taller
+              {t('statsKpiTotalSpools')}
             </span>
             <div className="text-xl font-mono font-bold text-text tabular">
-              <AnimatedNumber value={totalRolls} />
+              <AnimatedNumber value={totalRolls} format={fmtInt} />
             </div>
           </div>
         </div>
@@ -175,10 +180,10 @@ export function StatsView() {
           </div>
           <div>
             <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">
-              Filamento disponible
+              {t('rollDetailAvailableFilament')}
             </span>
             <div className="text-xl font-mono font-bold text-text tabular">
-              <AnimatedNumber value={totalGrams} format={fmtG} />
+              <AnimatedNumber value={totalGrams} format={fmtGCb} />
             </div>
           </div>
         </div>
@@ -189,12 +194,12 @@ export function StatsView() {
           </div>
           <div>
             <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">
-              Valor del inventario
+              {t('statsKpiInventoryValue')}
             </span>
             <div className="text-xl font-mono font-bold text-text tabular">
               <AnimatedNumber
                 value={totalValue}
-                format={(v) => fmtMoney(v, settings.currency)}
+                format={fmtMoneyCb}
               />
             </div>
           </div>
@@ -206,10 +211,10 @@ export function StatsView() {
           </div>
           <div>
             <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">
-              Costo medio / gramo
+              {t('statsKpiAvgCostPerGram')}
             </span>
             <div className="text-xl font-mono font-bold text-text tabular">
-              {fmtMoney4(avgCostPerGram, settings.currency)}
+              {fmtMoney4(avgCostPerGram, currency, lang)}
             </div>
           </div>
         </div>
@@ -219,16 +224,16 @@ export function StatsView() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs flex flex-col items-center">
           <h3 className="font-display font-bold text-base text-text mb-2 self-start">
-            Distribución por Material
+            {t('statsChartByMaterialTitle')}
           </h3>
-          <DonutChart data={materialData} title="Por Material" />
+          <DonutChart data={materialData} title={t('statsChartByMaterialSubtitle')} />
         </div>
 
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs flex flex-col items-center">
           <h3 className="font-display font-bold text-base text-text mb-2 self-start">
-            Distribución por Marca
+            {t('statsChartByBrandTitle')}
           </h3>
-          <DonutChart data={brandData} title="Por Marca" />
+          <DonutChart data={brandData} title={t('statsChartByBrandSubtitle')} />
         </div>
       </div>
 
@@ -245,12 +250,12 @@ export function StatsView() {
           <div className="flex items-center gap-2">
             <Award size={18} className="text-accent-text" />
             <h3 className="font-display font-bold text-base text-text">
-              Rollos con más impresiones
+              {t('statsTopSpoolsTitle')}
             </h3>
           </div>
 
           {mostUsed.length === 0 ? (
-            <p className="text-xs text-faint py-4">Aún no hay registros de consumo.</p>
+            <p className="text-xs text-faint py-4">{t('statsTopSpoolsEmpty')}</p>
           ) : (
             <div className="space-y-2">
               {mostUsed.map(({ roll, grams }, i) => (
@@ -271,13 +276,13 @@ export function StatsView() {
                         {roll.colorName}
                       </span>
                       <span className="text-[10px] text-faint">
-                        {roll.brand} · {roll.material}
+                        {roll.brand} · {getMaterialLabel(roll.material, lang)}
                       </span>
                     </div>
                   </div>
 
                   <span className="font-mono font-bold text-accent-text tabular">
-                    {fmtG(grams)}
+                    {fmtG(grams, lang)}
                   </span>
                 </div>
               ))}
@@ -290,13 +295,13 @@ export function StatsView() {
           <div className="flex items-center gap-2">
             <Hourglass size={18} className="text-warn" />
             <h3 className="font-display font-bold text-base text-text">
-              Proyección de agotamiento
+              {t('statsProjectionsTitle')}
             </h3>
           </div>
 
           {projections.length === 0 ? (
             <p className="text-xs text-faint py-4">
-              Ningún rollo está próximo a agotarse según el ritmo de uso de los últimos 30 días.
+              {t('statsProjectionsEmpty')}
             </p>
           ) : (
             <div className="space-y-2">
@@ -315,7 +320,10 @@ export function StatsView() {
                         {roll.colorName}
                       </span>
                       <span className="text-[10px] text-faint">
-                        Quedan {fmtG(roll.remainingWeight)} (~{dailyRate.toFixed(1)} g/día)
+                        {t('statsProjectionRate', {
+                          grams: fmtG(roll.remainingWeight, lang),
+                          rate: fmtNum(dailyRate, 1, lang),
+                        })}
                       </span>
                     </div>
                   </div>
@@ -327,7 +335,9 @@ export function StatsView() {
                         : 'bg-warn-soft text-warn-text'
                     }`}
                   >
-                    ~{daysLeft} días
+                    {(daysLeft ?? 0) === 1
+                      ? t('statsDaysApproxOne', { count: 1 })
+                      : t('statsDaysApprox', { count: daysLeft ?? 0 })}
                   </span>
                 </div>
               ))}

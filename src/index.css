@@ -137,6 +137,82 @@
   color-scheme: dark;
 }
 
+/* Paletas opcionales de acento (0 sobrecarga JS; 'lime' por defecto usa :root / .dark sin overrides) */
+:root[data-palette='cyan'] {
+  --accent: #38bdf8;
+  --accent-strong: #0ea5e9;
+  --accent-ink: #04131d;
+  --accent-text: #0369a1;
+  --accent-glow: rgb(56 189 248 / 0.32);
+}
+.dark[data-palette='cyan'] {
+  --accent: #38bdf8;
+  --accent-strong: #7dd3fc;
+  --accent-ink: #04131d;
+  --accent-text: #38bdf8;
+  --accent-glow: rgb(56 189 248 / 0.26);
+}
+
+:root[data-palette='orange'] {
+  --accent: #fb923c;
+  --accent-strong: #f97316;
+  --accent-ink: #1c0a02;
+  --accent-text: #c2410c;
+  --accent-glow: rgb(251 146 60 / 0.32);
+}
+.dark[data-palette='orange'] {
+  --accent: #fb923c;
+  --accent-strong: #fdba74;
+  --accent-ink: #1c0a02;
+  --accent-text: #fb923c;
+  --accent-glow: rgb(251 146 60 / 0.26);
+}
+
+:root[data-palette='emerald'] {
+  --accent: #34d399;
+  --accent-strong: #10b981;
+  --accent-ink: #031710;
+  --accent-text: #047857;
+  --accent-glow: rgb(52 211 153 / 0.32);
+}
+.dark[data-palette='emerald'] {
+  --accent: #34d399;
+  --accent-strong: #6ee7b7;
+  --accent-ink: #031710;
+  --accent-text: #34d399;
+  --accent-glow: rgb(52 211 153 / 0.26);
+}
+
+:root[data-palette='violet'] {
+  --accent: #a78bfa;
+  --accent-strong: #8b5cf6;
+  --accent-ink: #120726;
+  --accent-text: #6d28d9;
+  --accent-glow: rgb(167 139 250 / 0.32);
+}
+.dark[data-palette='violet'] {
+  --accent: #a78bfa;
+  --accent-strong: #c4b5fd;
+  --accent-ink: #120726;
+  --accent-text: #a78bfa;
+  --accent-glow: rgb(167 139 250 / 0.26);
+}
+
+:root[data-palette='amber'] {
+  --accent: #fbbf24;
+  --accent-strong: #f59e0b;
+  --accent-ink: #1a1002;
+  --accent-text: #b45309;
+  --accent-glow: rgb(251 191 36 / 0.34);
+}
+.dark[data-palette='amber'] {
+  --accent: #fbbf24;
+  --accent-strong: #fcd34d;
+  --accent-ink: #1a1002;
+  --accent-text: #fbbf24;
+  --accent-glow: rgb(251 191 36 / 0.26);
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface-1: var(--surface-1);

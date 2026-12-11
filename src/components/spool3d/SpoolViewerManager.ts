@@ -32,8 +32,8 @@ interface ViewRect {
 }
 
 /** Duración típica de las transiciones CSS / motion de las tarjetas. */
-const HOVER_SETTLE_MS = 550;
-const LAYOUT_SETTLE_MS = 550;
+const HOVER_SETTLE_MS = 320;
+const LAYOUT_SETTLE_MS = 380;
 const MAX_DPR = 2.0;
 
 /**
@@ -499,7 +499,8 @@ class SpoolViewerManager {
     const layoutAnimating = now < this.layoutAnimUntil;
     const full = this.dirtyAll || layoutAnimating;
 
-    let hasContinuous = false; // giro en hover o transición en curso
+    let hasContinuous = false; // giro en hover en curso
+    let hasPositionSettling = false; // transición corta de posición/escala de tarjeta en curso
 
     if (full) {
       const r = this.renderer;
@@ -537,13 +538,18 @@ class SpoolViewerManager {
       if (!full) this.clearRect(rect);
       this.drawItem(item, rect);
 
+      if (settling) hasPositionSettling = true;
       if (spinning || settling) hasContinuous = true;
     }
 
     this.dirtyAll = false;
     this.dirtyItems.clear();
 
-    if (layoutAnimating || hasContinuous) {
+    if (layoutAnimating || hasPositionSettling) {
+      // Sincronizar 1:1 con rAF durante scroll o desplazamiento de tarjeta para evitar desfase visual
+      this.schedule(true);
+    } else if (hasContinuous) {
+      // Giro estacionario en hover limitado a 30 FPS para mínimo consumo GPU
       this.schedule(false);
     } else {
       // Reposo total: sin frames pendientes, la GPU queda libre.

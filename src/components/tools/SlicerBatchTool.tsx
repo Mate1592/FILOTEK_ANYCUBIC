@@ -14,7 +14,8 @@ import {
 } from 'lucide-react';
 import { api, isDesktop } from '../../lib/api';
 import { formatPrintTime, parseGcodeText } from '../../lib/gcodeParser';
-import { costPerGram, fmtG, fmtMoney, uid } from '../../lib/roll';
+import { jobDisplayName, slicerBrand } from '../../lib/jobDisplayName';
+import { costPerGram, fmtG, fmtMoney, getMaterialLabel, uid } from '../../lib/roll';
 import { useI18n } from '../../lib/i18n';
 import { useStore, type ToolDraftMaterial } from '../../store/useStore';
 import type { GcodeJob, Roll } from '../../shared/types';
@@ -44,7 +45,7 @@ export function flattenGcodeJobs(jobs: GcodeJob[]): GcodeJob[] {
 }
 
 export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const rolls = useStore((s) => s.rolls);
   const settings = useStore((s) => s.settings);
   const openToolsWithDraft = useStore((s) => s.openToolsWithDraft);
@@ -75,7 +76,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
   const handleSelectFiles = async () => {
     if (isDesktop) {
       const paths = await api.file.openMultiple([
-        { name: 'Slicer (.gcode, .3mf, .metadata)', extensions: ['gcode', '3mf', 'metadata'] },
+        { name: t('quoteFilterSlicer'), extensions: ['gcode', '3mf', 'metadata'] },
       ]);
       if (!paths.length) return;
       const parsed: GcodeJob[] = [];
@@ -109,7 +110,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
       }
       if (file.name.toLowerCase().endsWith('.gcode')) {
         const text = await file.text();
-        const job = parseGcodeText(text, file.name, '', rolls, settings.rememberedMappings);
+        const job = parseGcodeText(text, file.name, '', rolls, settings.rememberedMappings, lang);
         if (job) parsed.push(job);
         else toast({ kind: 'warn', title: t('batchParseError', { name: file.name }) });
       } else {
@@ -204,7 +205,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
           prev.grams = Number((prev.grams + grams).toFixed(1));
         } else if (roll) {
           byKey.set(key, {
-            name: `${roll.brand} ${roll.material} — ${roll.colorName}`,
+            name: `${roll.brand} ${getMaterialLabel(roll.material, lang)} — ${roll.colorName}`,
             rollId: roll.id,
             grams: Number(grams.toFixed(1)),
             costPerGram: Number(costPerGram(roll).toFixed(4)),
@@ -215,7 +216,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
           });
         } else {
           byKey.set(key, {
-            name: `${slot.materialName || 'PLA'}${slot.brand ? ` (${slot.brand})` : ''}`,
+            name: `${slot.materialName || 'PLA'}${slot.brand ? ` (${slicerBrand(slot.brand, lang)})` : ''}`,
             grams: Number(grams.toFixed(1)),
             colorHex: slot.colorHex,
             materialName: slot.materialName,
@@ -238,7 +239,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
       }
     }
 
-    const firstLabel = items[0].job.jobName || items[0].job.filename;
+    const firstLabel = jobDisplayName(items[0].job, lang) || items[0].job.filename;
     const jobName = items.length === 1 ? firstLabel : `${firstLabel} (+${items.length - 1})`;
 
     openToolsWithDraft({
@@ -297,7 +298,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
     const rows = items.map((it) => {
       const c = Math.max(1, Math.round(it.copies || 1));
       return [
-        esc(it.job.jobName || it.job.filename),
+        esc(jobDisplayName(it.job, lang) || it.job.filename),
         esc(it.job.filename),
         esc(it.job.plateIndex),
         esc(c),
@@ -400,7 +401,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
           <div className="p-3.5 rounded-2xl bg-surface-1 border border-line shadow-xs">
             <span className="text-[11px] font-mono text-muted uppercase">{t('batchKpiTotalGrams')}</span>
             <div className="text-xl font-mono font-bold text-text mt-0.5 tabular">
-              {fmtG(summary.totalGrams)}
+              {fmtG(summary.totalGrams, lang)}
               {summary.totalMeters > 0 && (
                 <span className="text-xs text-faint font-normal ml-1.5">
                   ({summary.totalMeters.toFixed(1)} m)
@@ -417,7 +418,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
           <div className="p-3.5 rounded-2xl bg-surface-1 border border-line shadow-xs">
             <span className="text-[11px] font-mono text-muted uppercase">{t('batchKpiEstCost')}</span>
             <div className="text-xl font-mono font-bold text-accent-text mt-0.5 tabular">
-              {fmtMoney(summary.totalMaterialCost, settings.currency)}
+              {fmtMoney(summary.totalMaterialCost, settings.currency, lang)}
             </div>
           </div>
         </div>
@@ -459,7 +460,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
                 <span>
                   {t('batchFeasibilityWarn', {
                     grams: sh.missingGrams.toFixed(1),
-                    spool: `${sh.roll.brand} ${sh.roll.material} (${sh.roll.colorName})`,
+                    spool: `${sh.roll.brand} ${getMaterialLabel(sh.roll.material, lang)} (${sh.roll.colorName})`,
                     need: sh.neededGrams.toFixed(1),
                     have: sh.availableGrams.toFixed(1),
                   })}
@@ -503,7 +504,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
                     return (
                       <tr key={item.id} className="hover:bg-surface-2/40 transition-colors align-top">
                         <td className="p-3 space-y-0.5">
-                          <div className="font-semibold text-text">{job.jobName || job.filename}</div>
+                          <div className="font-semibold text-text">{jobDisplayName(job, lang) || job.filename}</div>
                           <div className="text-[11px] font-mono text-faint flex items-center gap-1.5">
                             <span>{job.filename}</span>
                             {job.plateIndex > 1 && (
@@ -563,7 +564,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
                         </td>
 
                         <td className="p-3 font-mono text-text">
-                          <div className="font-semibold">{fmtG(job.totalGrams * c)}</div>
+                          <div className="font-semibold">{fmtG(job.totalGrams * c, lang)}</div>
                           {meters > 0 && <div className="text-[10px] text-faint">{meters.toFixed(1)} m</div>}
                         </td>
 
@@ -603,7 +604,7 @@ export function SlicerBatchTool({ items, setItems }: SlicerBatchToolProps) {
                                     <option value="">{t('batchStockUnmatched')}</option>
                                     {rolls.map((r) => (
                                       <option key={r.id} value={r.id}>
-                                        {r.brand} {r.material} — {r.colorName} ({fmtG(r.remainingWeight)})
+                                        {r.brand} {getMaterialLabel(r.material, lang)} — {r.colorName} ({fmtG(r.remainingWeight, lang)})
                                       </option>
                                     ))}
                                   </select>

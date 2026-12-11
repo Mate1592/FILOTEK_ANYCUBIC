@@ -174,7 +174,8 @@ export interface GcodeJob {
 export type ParsedGcodeFile = GcodeJob;
 
 export type ThemePref = 'system' | 'light' | 'dark';
-export type Language = 'es' | 'en' | 'pt';
+export type AccentPalette = 'lime' | 'cyan' | 'orange' | 'emerald' | 'violet' | 'amber';
+export type Language = 'es' | 'en' | 'pt' | 'it';
 
 export interface WorkshopPrefs {
   electricityRatePerKwh: number;
@@ -220,7 +221,10 @@ export const DEFAULT_CUSTOM_COLORS: CustomColor[] = [
 ];
 
 export interface Settings {
+  experimentalAnycubicMcpExecutable?: string;
+  weeklyResearchFolder?: string;
   theme: ThemePref;
+  accentPalette?: AccentPalette;
   language: Language;
   onboardingCompleted: boolean;
   lowThreshold: number; // %
@@ -255,6 +259,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
+  accentPalette: 'lime',
   language: 'es',
   onboardingCompleted: false,
   lowThreshold: 20,
@@ -286,6 +291,7 @@ export interface DbSnapshot {
   orders: ProductOrder[];
   gcodeJobs: GcodeJob[];
   settings: Partial<Settings>;
+  languagePack?: unknown;
 }
 
 export interface ExportBundle {
@@ -308,6 +314,8 @@ export interface FileFilter {
 
 /** API expuesta por preload en window.filoteca */
 export interface FilotecaApi {
+  slicing?: import('./slicing').SlicingApi;
+  opportunities?: import('./opportunities').OpportunitiesApi;
   isElectron: true;
   platform: string;
   db: {

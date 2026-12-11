@@ -16,7 +16,7 @@ import {
   gramsToMeters,
   metersToGrams,
 } from '../../lib/filamentMath';
-import { fmtG } from '../../lib/roll';
+import { fmtG, getMaterialLabel } from '../../lib/roll';
 import { useStore } from '../../store/useStore';
 import { useI18n } from '../../lib/i18n';
 import { MATERIALS, type Diameter, type Material } from '../../shared/types';
@@ -192,7 +192,7 @@ export function FilamentMathTool() {
               >
                 {MATERIALS.map((m) => (
                   <option key={m} value={m}>
-                    {m} ({MATERIAL_PRESETS[m].densityGcm3} g/cm³)
+                    {getMaterialLabel(m, lang)} ({MATERIAL_PRESETS[m].densityGcm3} g/cm³)
                   </option>
                 ))}
                 <option value="custom">{t('mathCustomMaterial')}</option>
@@ -311,7 +311,7 @@ export function FilamentMathTool() {
                 <option value="">{t('tareNoRollSelected')}</option>
                 {rolls.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.brand} {r.material} — {r.colorName} ({fmtG(r.remainingWeight)})
+                    {r.brand} {getMaterialLabel(r.material, lang)} — {r.colorName} ({fmtG(r.remainingWeight, lang)})
                   </option>
                 ))}
               </select>
@@ -449,7 +449,7 @@ export function FilamentMathTool() {
                       isActive ? 'bg-accent/10' : 'hover:bg-surface-2/40'
                     }`}
                   >
-                    <td className="p-3 font-bold text-text">{mat}</td>
+                    <td className="p-3 font-bold text-text">{getMaterialLabel(mat, lang)}</td>
                     <td className="p-3 font-mono text-muted">{p.densityGcm3.toFixed(2)} g/cm³</td>
                     <td className="p-3 font-mono text-text">
                       {p.nozzleTempRange[0]}–{p.nozzleTempRange[1]}°C

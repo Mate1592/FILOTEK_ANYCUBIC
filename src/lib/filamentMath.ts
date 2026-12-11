@@ -50,6 +50,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
       es: 'Fácil de imprimir con ventilación de capa al 100%. Almacenar seco si supera varios meses.',
       en: 'Easy to print with 100% part cooling. Store dry for long-term shelf life.',
       pt: 'Fácil de imprimir com ventilação de camada a 100%. Armazenar seco em longos períodos.',
+      it: 'Facile da stampare con raffreddamento layer al 100%. Conservare in luogo asciutto per periodi prolungati.',
     },
   },
   'PLA+': {
@@ -66,6 +67,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
       es: 'Mayor tenacidad que el PLA estándar. Mantener buena ventilación de capa para voladizos.',
       en: 'Higher toughness than standard PLA. Keep strong part cooling for overhangs.',
       pt: 'Maior tenacidade que o PLA padrão. Manter boa ventilação de camada para balanços.',
+      it: 'Maggiore tenacità rispetto al PLA standard. Mantenere un buon raffreddamento del layer per gli sbalzi.',
     },
   },
   PETG: {
@@ -82,6 +84,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
       es: 'Secar ante aparición de hilos o burbujas. Usar laca o lámina texturizada para evitar sobre-adhesión en PEI liso.',
       en: 'Dry if stringing or popping occurs. Use a textured sheet or release agent on smooth PEI.',
       pt: 'Secar se surgirem fios ou bolhas. Usar chapa texturizada ou desmoldante em PEI liso.',
+      it: 'Essiccare in caso di stringing o scoppiettii. Usare piatto testurizzato o distaccante su PEI liscio per evitare sovra-adesione.',
     },
   },
   ABS: {
@@ -98,6 +101,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
       es: 'Requiere cámara cerrada, mínima ventilación de capa y extracción/ventilación del área de trabajo.',
       en: 'Requires an enclosure, minimal part cooling, and proper room ventilation.',
       pt: 'Requer câmara fechada, ventilação mínima na peça e boa ventilação do ambiente.',
+      it: 'Richiede camera chiusa, raffreddamento layer minimo e adeguata ventilazione dell\'ambiente di lavoro.',
     },
   },
   ASA: {
@@ -114,6 +118,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
       es: 'Resistente a rayos UV y exterior. Imprimir en cámara cerrada y ventilar el recinto.',
       en: 'UV- and weather-resistant for outdoor parts. Print enclosed with workspace ventilation.',
       pt: 'Resistente a UV e intempéries. Imprimir em câmara fechada com ventilação do local.',
+      it: 'Resistente ai raggi UV e alle intemperie per uso esterno. Stampare in camera chiusa con ambiente ventilato.',
     },
   },
   TPU: {
@@ -130,6 +135,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
       es: 'Muy higroscópico; imprimir lento (20–40 mm/s) preferiblemente con extrusor directo y pocas retracciones.',
       en: 'Highly hygroscopic; print slowly (20–40 mm/s), ideally on direct-drive with low retraction.',
       pt: 'Muito higroscópico; imprimir devagar (20–40 mm/s), de preferência em extrusora direta.',
+      it: 'Molto igroscopico; stampare lentamente (20–40 mm/s), preferibilmente con estrusore direct-drive e ritrazioni ridotte.',
     },
   },
   Nylon: {
@@ -146,6 +152,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
       es: 'Absorbe humedad rápidamente; imprimir directamente desde caja seca y guardar con desecante.',
       en: 'Absorbs moisture rapidly; print directly from a dry box and store with desiccant.',
       pt: 'Absorve umidade rápido; imprimir direto de caixa seca e guardar com sílica gel.',
+      it: 'Assorbe rapidamente l\'umidità; stampare direttamente da dry box e conservare con essiccante (silica gel).',
     },
   },
   PC: {
@@ -162,6 +169,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
       es: 'Requiere hotend totalmente metálico, cámara caliente y adherente específico para evitar warping.',
       en: 'Needs an all-metal hotend, heated enclosure, and bed adhesive to prevent warping.',
       pt: 'Exige hotend totalmente metálico, câmara aquecida e adesivo de mesa contra empenamento.',
+      it: 'Richiede hotend all-metal, camera riscaldata e adesivo specifico per il piatto per evitare warping.',
     },
   },
   HIPS: {
@@ -178,6 +186,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
       es: 'Útil como soporte soluble en D-limoneno para ABS. Imprimir en cámara cerrada con ventilación.',
       en: 'Commonly used as D-limonene-soluble support for ABS. Print enclosed with ventilation.',
       pt: 'Útil como suporte solúvel em D-limoneno para ABS. Imprimir em câmara fechada e ventilada.',
+      it: 'Utile come supporto solubile in D-limonene per ABS. Stampare in camera chiusa con ventilazione.',
     },
   },
   PVA: {
@@ -194,6 +203,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
       es: 'Soporte soluble en agua; muy sensible a la humedad. Sellar inmediatamente tras imprimir.',
       en: 'Water-soluble support material; extremely moisture-sensitive. Seal right after printing.',
       pt: 'Suporte solúvel em água; muito sensível à umidade. Selar imediatamente após o uso.',
+      it: 'Materiale di supporto idrosolubile; estremamente sensibile all\'umidità. Sigillare subito dopo la stampa.',
     },
   },
   'PLA-CF': {
@@ -210,6 +220,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
       es: 'Abrasivo: usar boquilla de acero endurecido (>= 0.4 mm) para evitar desgaste y atascos.',
       en: 'Abrasive: use a hardened steel nozzle (>= 0.4 mm) to prevent wear and clogs.',
       pt: 'Abrasivo: usar bico de aço temperado (>= 0,4 mm) para evitar desgaste e entupimentos.',
+      it: 'Abrasivo: utilizzare un ugello in acciaio temprato (>= 0,4 mm) per evitare usura e intasamenti.',
     },
   },
   Otro: {
@@ -226,6 +237,7 @@ export const MATERIAL_PRESETS: Record<Material, MaterialPreset> = {
       es: 'Valores de referencia genéricos. Revisar la ficha técnica del fabricante antes de secar o laminar.',
       en: 'Generic baseline values. Check the manufacturer datasheet before drying or slicing.',
       pt: 'Valores de referência genéricos. Consulte a ficha técnica do fabricante antes de secar ou fatiar.',
+      it: 'Valori di riferimento generici. Controllare la scheda tecnica del produttore prima di essiccare o effettuare lo slicing.',
     },
   },
 };
@@ -241,6 +253,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
       es: 'Bambu Lab Reutilizable (~250 g)',
       en: 'Bambu Lab Reusable (~250 g)',
       pt: 'Bambu Lab Reutilizável (~250 g)',
+      it: 'Bambu Lab Riutilizzabile (~250 g)',
     },
   },
   {
@@ -253,6 +266,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
       es: 'Anycubic Plástico (~220 g)',
       en: 'Anycubic Plastic (~220 g)',
       pt: 'Anycubic Plástico (~220 g)',
+      it: 'Anycubic Plastica (~220 g)',
     },
   },
   {
@@ -265,6 +279,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
       es: 'Anycubic Cartón (~140 g)',
       en: 'Anycubic Cardboard (~140 g)',
       pt: 'Anycubic Papelão (~140 g)',
+      it: 'Anycubic Cartone (~140 g)',
     },
   },
   {
@@ -277,6 +292,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
       es: 'SUNLU Plástico (~200 g)',
       en: 'SUNLU Plastic (~200 g)',
       pt: 'SUNLU Plástico (~200 g)',
+      it: 'SUNLU Plastica (~200 g)',
     },
   },
   {
@@ -289,6 +305,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
       es: 'eSUN Plástico (~230 g)',
       en: 'eSUN Plastic (~230 g)',
       pt: 'eSUN Plástico (~230 g)',
+      it: 'eSUN Plastica (~230 g)',
     },
   },
   {
@@ -301,6 +318,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
       es: 'eSUN Cartón (~150 g)',
       en: 'eSUN Cardboard (~150 g)',
       pt: 'eSUN Papelão (~150 g)',
+      it: 'eSUN Cartone (~150 g)',
     },
   },
   {
@@ -313,6 +331,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
       es: 'Prusament (~201 g)',
       en: 'Prusament (~201 g)',
       pt: 'Prusament (~201 g)',
+      it: 'Prusament (~201 g)',
     },
   },
   {
@@ -325,6 +344,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
       es: 'Polymaker Cartón (~140 g)',
       en: 'Polymaker Cardboard (~140 g)',
       pt: 'Polymaker Papelão (~140 g)',
+      it: 'Polymaker Cartone (~140 g)',
     },
   },
   {
@@ -337,6 +357,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
       es: 'Elegoo Cartón (~165 g)',
       en: 'Elegoo Cardboard (~165 g)',
       pt: 'Elegoo Papelão (~165 g)',
+      it: 'Elegoo Cartone (~165 g)',
     },
   },
   {
@@ -349,6 +370,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
       es: 'Genérico 1 kg Plástico (~220 g)',
       en: 'Generic 1 kg Plastic (~220 g)',
       pt: 'Genérico 1 kg Plástico (~220 g)',
+      it: 'Generico 1 kg Plastica (~220 g)',
     },
   },
   {
@@ -361,6 +383,7 @@ export const SPOOL_TARE_PRESETS: readonly SpoolTarePreset[] = [
       es: 'Genérico 1 kg Cartón (~150 g)',
       en: 'Generic 1 kg Cardboard (~150 g)',
       pt: 'Genérico 1 kg Papelão (~150 g)',
+      it: 'Generico 1 kg Cartone (~150 g)',
     },
   },
 ];

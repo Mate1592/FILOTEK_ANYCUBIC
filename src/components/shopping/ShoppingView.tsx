@@ -26,12 +26,14 @@ import {
   type ProductOrder,
 } from '../../shared/types';
 import { useStore } from '../../store/useStore';
+import { useI18n } from '../../lib/i18n';
 import {
   stockLevel,
   uid,
   nowIso,
   todayIso,
-  hasBackupStock,
+  computeBackupRollIds,
+  getMaterialLabel,
   fmtMoney,
   fmtDate,
   parsePriceInput,
@@ -46,10 +48,15 @@ function getDaysUntil(isoString: string): number {
 }
 
 export function ShoppingView() {
+  const { lang, t } = useI18n();
   const rolls = useStore((s) => s.rolls);
   const shopping = useStore((s) => s.shopping);
   const orders = useStore((s) => s.orders);
-  const settings = useStore((s) => s.settings);
+  const currency = useStore((s) => s.settings.currency);
+  const lowThreshold = useStore((s) => s.settings.lowThreshold);
+  const criticalThreshold = useStore((s) => s.settings.criticalThreshold);
+  const defaultDeliveryDays = useStore((s) => s.settings.defaultDeliveryDays);
+  const customColors = useStore((s) => s.settings.customColors);
   const upsertShopping = useStore((s) => s.upsertShopping);
   const deleteShopping = useStore((s) => s.deleteShopping);
   const convertShoppingToRoll = useStore((s) => s.convertShoppingToRoll);
@@ -65,30 +72,32 @@ export function ShoppingView() {
   const [material, setMaterial] = useState<Material>('PLA');
   const [brand, setBrand] = useState('Anycubic');
   const [colorHex, setColorHex] = useState('#1f2023');
-  const [colorName, setColorName] = useState('Negro carbón');
+  const [colorName, setColorName] = useState(DEFAULT_CUSTOM_COLORS[0].name);
   const [qty, setQty] = useState(1);
   const [estimatedPrice, setEstimatedPrice] = useState<string>(
-    settings.currency === 'COP' ? '68900' : '20'
+    currency === 'COP' ? '68900' : '20'
   );
   const [showForm, setShowForm] = useState(false);
 
   const userPalette =
-    settings.customColors && settings.customColors.length > 0
-      ? settings.customColors
+    customColors && customColors.length > 0
+      ? customColors
       : DEFAULT_CUSTOM_COLORS;
 
   // Auto-suggestions: rolls in low/critical/empty stock without backup
   const suggestions = useMemo(() => {
     const existingRollIds = new Set(shopping.map((s) => s.sourceRollId).filter(Boolean));
+    const backedUpIds = computeBackupRollIds(rolls, { lowThreshold });
+    const thresholds = { lowThreshold, criticalThreshold };
     return rolls.filter((r) => {
-      const lvl = stockLevel(r, settings);
+      const lvl = stockLevel(r, thresholds);
       const isLow = lvl === 'low' || lvl === 'critical' || lvl === 'empty';
       if (!isLow) return false;
       if (existingRollIds.has(r.id)) return false;
-      if (hasBackupStock(r, rolls, settings)) return false;
+      if (backedUpIds.has(r.id)) return false;
       return true;
     });
-  }, [rolls, shopping, settings]);
+  }, [rolls, shopping, lowThreshold, criticalThreshold]);
 
   const pendingItems = useMemo(() => shopping.filter((s) => !s.done), [shopping]);
   const historyItems = useMemo(() => shopping.filter((s) => s.done), [shopping]);
@@ -107,13 +116,13 @@ export function ShoppingView() {
   const handleAddCustom = (e: React.FormEvent) => {
     e.preventDefault();
     const finalLabel = label.trim() || `${colorName} (${material})`;
-    const priceNum = parsePriceInput(estimatedPrice);
+    const priceNum = parsePriceInput(estimatedPrice, lang);
 
     const item: ShoppingItem = {
       id: uid(),
       label: finalLabel,
       material,
-      brand: brand.trim() || 'Genérico',
+      brand: brand.trim() || t('commonGenericBrand'),
       colorHex,
       qty: Math.max(1, qty),
       done: false,
@@ -125,8 +134,8 @@ export function ShoppingView() {
     upsertShopping(item);
     toast({
       kind: 'success',
-      title: 'Añadido a la lista de compras',
-      body: `${item.label} (${item.brand}) guardado.`,
+      title: t('shoppingAddedToastTitle'),
+      body: t('shoppingCustomAddedBody', { label: item.label, brand: item.brand }),
     });
 
     setLabel('');
@@ -149,8 +158,12 @@ export function ShoppingView() {
     upsertShopping(item);
     toast({
       kind: 'success',
-      title: 'Sugerencia añadida',
-      body: `${r.brand} ${r.material} (${r.colorName}) añadido a compras.`,
+      title: t('shoppingSuggestionAddedTitle'),
+      body: t('shoppingSuggestionAddedBody', {
+        brand: r.brand,
+        material: getMaterialLabel(r.material, lang),
+        color: r.colorName,
+      }),
     });
   };
 
@@ -164,14 +177,14 @@ export function ShoppingView() {
   };
 
   const handleMoveToOrder = async (item: ShoppingItem) => {
-    const deliveryDays = settings.defaultDeliveryDays ?? 6;
+    const deliveryDays = defaultDeliveryDays ?? 6;
     const now = new Date();
     const arrivalDate = new Date(now.getTime() + deliveryDays * 86400000);
 
     const order: ProductOrder = {
       id: uid(),
       productKey: `${item.brand}:::${item.material || 'PLA'}:::${item.label}`,
-      brand: item.brand || 'Genérico',
+      brand: item.brand || t('commonGenericBrand'),
       material: item.material || 'PLA',
       colorName: item.label,
       colorHex: item.colorHex || '#1f2023',
@@ -185,8 +198,8 @@ export function ShoppingView() {
 
     toast({
       kind: 'success',
-      title: '¡Pedido en camino registrado!',
-      body: `Movido a "Pedidos en camino". Fecha estimada: ${fmtDate(order.expectedArrival)}.`,
+      title: t('shoppingOrderMovedTitle'),
+      body: t('shoppingOrderMovedBody', { date: fmtDate(order.expectedArrival, lang) }),
     });
   };
 
@@ -194,22 +207,28 @@ export function ShoppingView() {
     if (pendingItems.length === 0) {
       toast({
         kind: 'info',
-        title: 'Lista vacía',
-        body: 'No hay elementos pendientes para copiar.',
+        title: t('shoppingCopyEmptyTitle'),
+        body: t('shoppingCopyEmptyBody'),
       });
       return;
     }
 
     const lines = [
-      `🛒 LISTA DE COMPRAS - FILOTECA`,
-      `Fecha: ${todayIso()}`,
-      `Total estimado: ${fmtMoney(totalEstimatedCost, settings.currency)} (${totalPendingUnits} bobinas)`,
+      t('shoppingClipboardHeader'),
+      t('shoppingClipboardDate', { date: fmtDate(todayIso(), lang) }),
+      t(totalPendingUnits === 1 ? 'shoppingClipboardTotalOne' : 'shoppingClipboardTotal', {
+        amount: fmtMoney(totalEstimatedCost, currency, lang),
+        count: totalPendingUnits,
+      }),
       `----------------------------------------`,
       ...pendingItems.map((item, idx) => {
         const costStr = item.estimatedPrice
-          ? ` - Est: ${fmtMoney(item.estimatedPrice * (item.qty || 1), settings.currency)}`
+          ? t('shoppingClipboardEstItem', {
+              amount: fmtMoney(item.estimatedPrice * (item.qty || 1), currency, lang),
+            })
           : '';
-        return `${idx + 1}. [ ] ${item.qty || 1}x ${item.brand} ${item.material || ''} - ${item.label}${costStr}`;
+        const matStr = item.material ? getMaterialLabel(item.material, lang) : '';
+        return `${idx + 1}. [ ] ${item.qty || 1}x ${item.brand} ${matStr} - ${item.label}${costStr}`;
       }),
     ];
 
@@ -217,14 +236,14 @@ export function ShoppingView() {
       await navigator.clipboard.writeText(lines.join('\n'));
       toast({
         kind: 'success',
-        title: '¡Lista copiada al portapapeles!',
-        body: 'Puedes pegarla directamente en WhatsApp, notas o enviarla a tu proveedor.',
+        title: t('shoppingCopiedTitle'),
+        body: t('shoppingCopiedBody'),
       });
     } catch {
       toast({
         kind: 'error',
-        title: 'Error al copiar',
-        body: 'No se pudo copiar la lista automáticamente.',
+        title: t('shoppingCopyErrorTitle'),
+        body: t('shoppingCopyErrorBody'),
       });
     }
   };
@@ -233,8 +252,8 @@ export function ShoppingView() {
     historyItems.forEach((item) => deleteShopping(item.id));
     toast({
       kind: 'info',
-      title: 'Historial limpio',
-      body: 'Se borraron los elementos completados.',
+      title: t('shoppingHistoryClearedTitle'),
+      body: t('shoppingHistoryClearedBody'),
     });
   };
 
@@ -249,10 +268,10 @@ export function ShoppingView() {
             </div>
             <div>
               <h1 className="font-display font-extrabold text-xl text-text leading-tight">
-                Lista de Compras y Pedidos
+                {t('shoppingTitle')}
               </h1>
               <p className="text-xs text-muted">
-                Control de bobinas por adquirir, pedidos en tránsito y recepción directa a tu estantería.
+                {t('shoppingSubtitle')}
               </p>
             </div>
           </div>
@@ -263,10 +282,10 @@ export function ShoppingView() {
           <div className="px-3.5 py-2 rounded-2xl bg-surface-2 border border-line flex items-center gap-2.5">
             <div className="text-left">
               <span className="text-[10px] uppercase font-mono text-faint block leading-none">
-                Por Comprar
+                {t('shoppingKpiToBuy')}
               </span>
               <span className="font-mono font-bold text-xs text-text">
-                {totalPendingUnits} {totalPendingUnits === 1 ? 'bobina' : 'bobinas'}
+                {totalPendingUnits} {t(totalPendingUnits === 1 ? 'spoolUnitOne' : 'spoolUnitMany')}
               </span>
             </div>
           </div>
@@ -275,10 +294,10 @@ export function ShoppingView() {
             <div className="px-3.5 py-2 rounded-2xl bg-surface-2 border border-line flex items-center gap-2.5">
               <div className="text-left">
                 <span className="text-[10px] uppercase font-mono text-faint block leading-none">
-                  Presupuesto Est.
+                  {t('shoppingKpiEstBudget')}
                 </span>
                 <span className="font-mono font-bold text-xs text-accent-text">
-                  {fmtMoney(totalEstimatedCost, settings.currency)}
+                  {fmtMoney(totalEstimatedCost, currency, lang)}
                 </span>
               </div>
             </div>
@@ -288,10 +307,10 @@ export function ShoppingView() {
             type="button"
             onClick={handleCopyList}
             className="px-3.5 py-2 rounded-2xl bg-surface-2 hover:bg-surface-3 border border-line text-xs font-semibold text-text flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
-            title="Copiar lista de compras formateada para enviar a proveedores o WhatsApp"
+            title={t('shoppingCopyListTitle')}
           >
             <Copy size={14} className="text-accent-text" />
-            <span>Copiar lista</span>
+            <span>{t('shoppingCopyListBtn')}</span>
           </button>
         </div>
       </div>
@@ -309,7 +328,7 @@ export function ShoppingView() {
             }`}
           >
             <ShoppingCart size={15} />
-            <span>Por comprar</span>
+            <span>{t('shoppingTabPending')}</span>
             <span
               className={`px-1.5 py-0.2 rounded-full font-mono text-[10px] ${
                 activeTab === 'pending' ? 'bg-accent text-accent-ink font-bold' : 'bg-surface-3 text-muted'
@@ -329,7 +348,7 @@ export function ShoppingView() {
             }`}
           >
             <Truck size={15} />
-            <span>Pedidos en camino</span>
+            <span>{t('shoppingTabOrders')}</span>
             {activeOrders.length > 0 && (
               <span
                 className={`px-1.5 py-0.2 rounded-full font-mono text-[10px] ${
@@ -351,7 +370,7 @@ export function ShoppingView() {
             }`}
           >
             <CheckCircle2 size={15} />
-            <span>Comprados / Historial</span>
+            <span>{t('shoppingTabHistory')}</span>
             {historyItems.length > 0 && (
               <span className="text-[10px] font-mono text-faint">({historyItems.length})</span>
             )}
@@ -364,7 +383,7 @@ export function ShoppingView() {
           className="px-3.5 py-1.5 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
         >
           <Plus size={14} />
-          <span>{showForm ? 'Cerrar formulario' : 'Añadir filamento'}</span>
+          <span>{showForm ? t('shoppingCloseFormBtn') : t('shoppingAddFilamentBtn')}</span>
         </button>
       </div>
 
@@ -374,11 +393,11 @@ export function ShoppingView() {
           <div className="flex items-center gap-2 text-warn-text">
             <Sparkles size={16} />
             <h3 className="font-display font-bold text-sm">
-              Sugerencias automáticas por bajo stock ({suggestions.length})
+              {t('shoppingSuggestionsTitle', { count: suggestions.length })}
             </h3>
           </div>
           <p className="text-xs text-warn-text/90">
-            Estos carretes llegaron al umbral de reserva o están vacíos y no tienen respaldo. Agrégalos con un clic:
+            {t('shoppingSuggestionsDesc')}
           </p>
 
           <div className="flex flex-wrap gap-2 pt-1">
@@ -395,11 +414,11 @@ export function ShoppingView() {
                 />
                 <span className="font-medium">{r.colorName}</span>
                 <span className="text-[10px] text-faint">
-                  ({r.brand} {r.material})
+                  ({r.brand} {getMaterialLabel(r.material, lang)})
                 </span>
                 {r.price ? (
                   <span className="font-mono text-[10px] text-accent-text">
-                    {fmtMoney(r.price, settings.currency)}
+                    {fmtMoney(r.price, currency, lang)}
                   </span>
                 ) : null}
                 <Plus size={13} className="text-warn ml-0.5" />
@@ -418,32 +437,32 @@ export function ShoppingView() {
           <div className="flex items-center justify-between border-b border-line/60 pb-3">
             <span className="font-display font-bold text-sm text-text flex items-center gap-2">
               <Plus size={16} className="text-accent-text" />
-              <span>Añadir filamento a la lista de compras</span>
+              <span>{t('shoppingFormTitle')}</span>
             </span>
             <button
               type="button"
               onClick={() => setShowForm(false)}
               className="text-xs text-muted hover:text-text cursor-pointer"
             >
-              Cancelar
+              {t('actionCancel')}
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
             <div className="sm:col-span-2">
-              <label className="label">Descripción o color</label>
+              <label className="label">{t('shoppingFieldLabel')}</label>
               <input
                 type="text"
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
-                placeholder="Ej. PLA+ Blanco nieve, PETG Translúcido..."
+                placeholder={t('shoppingFieldLabelPlaceholder')}
                 className="field"
                 required
               />
             </div>
 
             <div>
-              <label className="label">Material</label>
+              <label className="label">{t('dryingColMaterial')}</label>
               <select
                 value={material}
                 onChange={(e) => setMaterial(e.target.value as Material)}
@@ -451,19 +470,19 @@ export function ShoppingView() {
               >
                 {MATERIALS.map((m) => (
                   <option key={m} value={m}>
-                    {m}
+                    {getMaterialLabel(m, lang)}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="label">Marca</label>
+              <label className="label">{t('editorFieldBrand')}</label>
               <input
                 type="text"
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
-                placeholder="Ej. Anycubic, Sunlu..."
+                placeholder={t('shoppingFieldBrandPlaceholder')}
                 className="field"
               />
             </div>
@@ -471,7 +490,7 @@ export function ShoppingView() {
 
           {/* Quick brand chips */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-muted mr-1">Marcas rápidas:</span>
+            <span className="text-[11px] text-muted mr-1">{t('shoppingQuickBrands')}</span>
             {QUICK_BRANDS.map((b) => (
               <button
                 key={b}
@@ -491,7 +510,7 @@ export function ShoppingView() {
           {/* Color & Palette Selection */}
           <div className="p-3 rounded-xl bg-surface-2/60 border border-line space-y-2">
             <div className="flex items-center justify-between">
-              <label className="label mb-0">Color del filamento</label>
+              <label className="label mb-0">{t('shoppingFieldColor')}</label>
               <span className="text-[11px] text-muted font-mono">{colorName} ({colorHex})</span>
             </div>
 
@@ -502,7 +521,7 @@ export function ShoppingView() {
                   value={colorHex}
                   onChange={(e) => setColorHex(e.target.value)}
                   className="swatch"
-                  title="Elegir con selector"
+                  title={t('colorPickerTitle')}
                 />
                 <input
                   type="text"
@@ -540,7 +559,7 @@ export function ShoppingView() {
           {/* Quantity & Estimated Price */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div>
-              <label className="label">Cantidad de bobinas</label>
+              <label className="label">{t('shoppingFieldQty')}</label>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -568,12 +587,12 @@ export function ShoppingView() {
             </div>
 
             <div>
-              <label className="label">Precio estimado unitario ({settings.currency})</label>
+              <label className="label">{t('shoppingFieldEstPrice', { currency })}</label>
               <input
                 type="text"
                 value={estimatedPrice}
                 onChange={(e) => setEstimatedPrice(e.target.value)}
-                placeholder="Ej. 68900"
+                placeholder={t('shoppingFieldEstPricePlaceholder')}
                 className="field font-mono"
               />
             </div>
@@ -584,7 +603,7 @@ export function ShoppingView() {
                 className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong font-semibold text-xs transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Plus size={16} />
-                <span>Añadir a la lista</span>
+                <span>{t('shoppingFormSubmitBtn')}</span>
               </button>
             </div>
           </div>
@@ -600,9 +619,9 @@ export function ShoppingView() {
                 <ShoppingCart size={24} />
               </div>
               <div className="space-y-1">
-                <p className="font-display font-bold text-sm text-text">No tienes filamentos por comprar</p>
+                <p className="font-display font-bold text-sm text-text">{t('shoppingEmptyPendingTitle')}</p>
                 <p className="text-xs text-muted max-w-md mx-auto">
-                  Agrega nuevos carretes con el botón superior o cuando una bobina baje del nivel mínimo recomendado aparecerá sugerida aquí.
+                  {t('shoppingEmptyPendingDesc')}
                 </p>
               </div>
               <button
@@ -611,7 +630,7 @@ export function ShoppingView() {
                 className="px-4 py-2 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong text-xs font-semibold inline-flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
               >
                 <Plus size={14} />
-                <span>Añadir primer filamento</span>
+                <span>{t('shoppingEmptyPendingBtn')}</span>
               </button>
             </div>
           ) : (
@@ -626,7 +645,7 @@ export function ShoppingView() {
                     type="button"
                     onClick={() => handleToggleDone(item)}
                     className="w-5 h-5 rounded-lg border border-line hover:border-accent flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-                    title="Marcar como completado"
+                    title={t('shoppingMarkDoneTitle')}
                   >
                     {item.done && <Check size={13} strokeWidth={3} className="text-accent-text" />}
                   </button>
@@ -645,7 +664,7 @@ export function ShoppingView() {
                       </span>
                       {item.material && (
                         <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-surface-2 border border-line text-muted">
-                          {item.material}
+                          {getMaterialLabel(item.material, lang)}
                         </span>
                       )}
                       {item.brand && (
@@ -658,16 +677,16 @@ export function ShoppingView() {
                     <div className="flex items-center gap-3 text-xs text-muted mt-0.5">
                       {item.estimatedPrice ? (
                         <span className="font-mono text-accent-text font-medium">
-                          {fmtMoney(item.estimatedPrice * (item.qty || 1), settings.currency)}
+                          {fmtMoney(item.estimatedPrice * (item.qty || 1), currency, lang)}
                           {(item.qty || 1) > 1 && (
                             <span className="text-faint text-[10px] ml-1">
-                              ({fmtMoney(item.estimatedPrice, settings.currency)} c/u)
+                              {t('shoppingEachPrice', { price: fmtMoney(item.estimatedPrice, currency, lang) })}
                             </span>
                           )}
                         </span>
                       ) : null}
                       <span className="text-[11px] text-faint">
-                        Agregado {fmtDate(item.createdAt)}
+                        {t('shoppingAddedDate', { date: fmtDate(item.createdAt, lang) })}
                       </span>
                     </div>
                   </div>
@@ -681,7 +700,7 @@ export function ShoppingView() {
                       type="button"
                       onClick={() => handleQtyChange(item, -1)}
                       className="w-6 h-6 rounded-lg flex items-center justify-center text-muted hover:text-text hover:bg-surface-3 transition-colors cursor-pointer"
-                      title="Reducir cantidad"
+                      title={t('shoppingQtyDecreaseTitle')}
                     >
                       <Minus size={12} />
                     </button>
@@ -692,7 +711,7 @@ export function ShoppingView() {
                       type="button"
                       onClick={() => handleQtyChange(item, 1)}
                       className="w-6 h-6 rounded-lg flex items-center justify-center text-muted hover:text-text hover:bg-surface-3 transition-colors cursor-pointer"
-                      title="Aumentar cantidad"
+                      title={t('shoppingQtyIncreaseTitle')}
                     >
                       <Plus size={12} />
                     </button>
@@ -703,10 +722,10 @@ export function ShoppingView() {
                     type="button"
                     onClick={() => handleMoveToOrder(item)}
                     className="px-2.5 py-1.5 rounded-xl bg-surface-2 hover:bg-surface-3 text-text text-xs font-medium border border-line flex items-center gap-1.5 transition-all cursor-pointer"
-                    title="Pasar a 'Pedidos en camino' con fecha de llegada estimada"
+                    title={t('shoppingMoveToOrderTitle')}
                   >
                     <Truck size={13} className="text-accent-text" />
-                    <span className="hidden sm:inline">Pedido en camino</span>
+                    <span className="hidden sm:inline">{t('shoppingMoveToOrderBtn')}</span>
                   </button>
 
                   {/* Recibido en taller -> ALWAYS converts into sealed inventory roll */}
@@ -714,10 +733,10 @@ export function ShoppingView() {
                     type="button"
                     onClick={() => convertShoppingToRoll(item)}
                     className="px-3 py-1.5 rounded-xl bg-ok/15 hover:bg-ok/25 text-ok-text border border-ok/30 text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer"
-                    title="¡Llegó al taller! Crea automáticamente una nueva bobina sellada en tu estantería"
+                    title={t('shoppingReceiveToShelfTitle')}
                   >
                     <PackageCheck size={14} />
-                    <span>Recibido en taller</span>
+                    <span>{t('shoppingReceiveToShelfBtn')}</span>
                   </button>
 
                   {/* Delete */}
@@ -725,7 +744,7 @@ export function ShoppingView() {
                     type="button"
                     onClick={() => deleteShopping(item.id)}
                     className="p-1.5 rounded-lg text-faint hover:text-crit-text hover:bg-surface-2 transition-colors cursor-pointer"
-                    title="Eliminar de la lista"
+                    title={t('shoppingDeleteItemTitle')}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -745,9 +764,9 @@ export function ShoppingView() {
                 <Truck size={24} />
               </div>
               <div className="space-y-1">
-                <p className="font-display font-bold text-sm text-text">No hay pedidos en tránsito</p>
+                <p className="font-display font-bold text-sm text-text">{t('shoppingEmptyOrdersTitle')}</p>
                 <p className="text-xs text-muted max-w-md mx-auto">
-                  Cuando compres un carrete en tienda o por paquetería, márcalo como "Pedido en camino" para ver cuándo llegará al taller.
+                  {t('shoppingEmptyOrdersDesc')}
                 </p>
               </div>
             </div>
@@ -773,7 +792,7 @@ export function ShoppingView() {
                           {order.colorName}
                         </span>
                         <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-surface-2 border border-line text-muted">
-                          {order.material}
+                          {getMaterialLabel(order.material, lang)}
                         </span>
                         <span className="text-[11px] font-medium text-faint">
                           {order.brand}
@@ -783,11 +802,11 @@ export function ShoppingView() {
                       <div className="flex items-center gap-3 text-xs text-muted mt-1">
                         <span className="flex items-center gap-1">
                           <Clock size={12} className="text-faint" />
-                          <span>Pedido el {fmtDate(order.orderedAt)}</span>
+                          <span>{t('shoppingOrderedDate', { date: fmtDate(order.orderedAt, lang) })}</span>
                         </span>
                         <span>·</span>
                         <span className="font-medium text-text">
-                          Llegada est.: {fmtDate(order.expectedArrival)}
+                          {t('shoppingEstArrivalDate', { date: fmtDate(order.expectedArrival, lang) })}
                         </span>
                       </div>
                     </div>
@@ -805,10 +824,12 @@ export function ShoppingView() {
                       }`}
                     >
                       {daysLeft < 0
-                        ? `Retrasado ${Math.abs(daysLeft)}d`
+                        ? t('shoppingOrderDelayed', { days: Math.abs(daysLeft) })
                         : daysLeft === 0
-                        ? '¡Llega hoy!'
-                        : `Llega en ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`}
+                        ? t('shoppingOrderArrivesToday')
+                        : t(daysLeft === 1 ? 'shoppingOrderArrivesInOne' : 'shoppingOrderArrivesIn', {
+                            days: daysLeft,
+                          })}
                     </div>
 
                     {/* Recibido en taller */}
@@ -816,10 +837,10 @@ export function ShoppingView() {
                       type="button"
                       onClick={() => markOrderReceived(order)}
                       className="px-3.5 py-1.5 rounded-xl bg-ok/15 hover:bg-ok/25 text-ok-text border border-ok/30 text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer"
-                      title="¡Llegó el paquete! Ingresa la nueva bobina a tu estantería"
+                      title={t('shoppingOrderReceiveTitle')}
                     >
                       <PackageCheck size={14} />
-                      <span>Recibido en taller</span>
+                      <span>{t('shoppingReceiveToShelfBtn')}</span>
                     </button>
 
                     {/* Delete order */}
@@ -827,7 +848,7 @@ export function ShoppingView() {
                       type="button"
                       onClick={() => deleteOrder(order.id)}
                       className="p-1.5 rounded-lg text-faint hover:text-crit-text hover:bg-surface-2 transition-colors cursor-pointer"
-                      title="Cancelar / eliminar pedido"
+                      title={t('shoppingOrderDeleteTitle')}
                     >
                       <Trash2 size={14} />
                     </button>
@@ -843,7 +864,7 @@ export function ShoppingView() {
       {activeTab === 'history' && (
         <div className="space-y-3">
           <div className="flex items-center justify-between text-xs text-muted">
-            <span>Historial de artículos finalizados o marcados</span>
+            <span>{t('shoppingHistorySubtitle')}</span>
             {historyItems.length > 0 && (
               <button
                 type="button"
@@ -851,14 +872,14 @@ export function ShoppingView() {
                 className="text-faint hover:text-crit-text flex items-center gap-1 transition-colors cursor-pointer"
               >
                 <Trash2 size={12} />
-                <span>Limpiar historial</span>
+                <span>{t('shoppingClearHistoryBtn')}</span>
               </button>
             )}
           </div>
 
           {historyItems.length === 0 ? (
             <div className="p-12 rounded-3xl bg-surface-1 border border-dashed border-line text-center text-xs text-faint">
-              No hay elementos en el historial de compras.
+              {t('shoppingEmptyHistory')}
             </div>
           ) : (
             historyItems.map((item) => (
@@ -871,7 +892,7 @@ export function ShoppingView() {
                     type="button"
                     onClick={() => handleToggleDone(item)}
                     className="w-5 h-5 rounded-lg bg-ok border border-ok text-white flex items-center justify-center shrink-0 cursor-pointer"
-                    title="Desmarcar / volver a poner en compras"
+                    title={t('shoppingUncheckHistoryTitle')}
                   >
                     <Check size={13} strokeWidth={3} />
                   </button>
@@ -883,7 +904,7 @@ export function ShoppingView() {
 
                   <div className="min-w-0">
                     <span className="text-xs line-through block truncate">
-                      {item.qty || 1}x {item.brand} {item.material} · {item.label}
+                      {item.qty || 1}x {item.brand} {item.material ? getMaterialLabel(item.material, lang) : ''} · {item.label}
                     </span>
                   </div>
                 </div>
@@ -893,16 +914,17 @@ export function ShoppingView() {
                     type="button"
                     onClick={() => convertShoppingToRoll(item)}
                     className="px-2.5 py-1 rounded-lg bg-surface-2 hover:bg-surface-3 text-text text-xs font-medium border border-line flex items-center gap-1 transition-all cursor-pointer"
-                    title="Ingresar como nueva bobina a la estantería"
+                    title={t('shoppingHistoryAddToShelfTitle')}
                   >
                     <PackageCheck size={12} className="text-accent-text" />
-                    <span>Ingresar a estantería</span>
+                    <span>{t('shoppingHistoryAddToShelfBtn')}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => deleteShopping(item.id)}
                     className="p-1 rounded-md text-faint hover:text-crit-text transition-colors cursor-pointer"
+                    title={t('shoppingDeleteItemTitle')}
                   >
                     <Trash2 size={13} />
                   </button>

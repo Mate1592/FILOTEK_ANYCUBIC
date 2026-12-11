@@ -2,10 +2,39 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { FilotecaApi } from '../src/shared/types';
 
 const inv = (ch: string, ...args: unknown[]) => ipcRenderer.invoke(ch, ...args);
+const isPreviewChannel = process.argv.includes('--filoteca-channel=preview');
 
 const api: FilotecaApi = {
   isElectron: true,
   platform: process.platform,
+  ...(isPreviewChannel
+    ? {}
+    : {
+        opportunities: {
+          list: () => inv('opportunities:list'),
+          chooseFolder: () => inv('opportunities:chooseFolder'),
+          importReport: () => inv('opportunities:importReport'),
+          review: (key, decision) => inv('opportunities:review', key, decision),
+          selectModel: (key, attribution) => inv('opportunities:selectModel', key, attribution),
+          prepareSlice: (key) => inv('opportunities:prepareSlice', key),
+          readModel: (key) => inv('opportunities:readModel', key),
+          saveImages: (key, images) => inv('opportunities:saveImages', key, images),
+          thumbnail: (key) => inv('opportunities:thumbnail', key),
+          reveal: (key) => inv('opportunities:reveal', key),
+        },
+        slicing: {
+          connection: () => inv('slicing:connection'),
+          chooseExecutable: () => inv('slicing:chooseExecutable'),
+          chooseModel: () => inv('slicing:chooseModel'),
+          profiles: (printer) => inv('slicing:profiles', printer),
+          retryWithBaseProfile: (jobId) => inv('slicing:retryWithBaseProfile', jobId),
+          start: (request) => inv('slicing:start', request),
+          list: () => inv('slicing:list'),
+          cancel: (jobId) => inv('slicing:cancel', jobId),
+          preview: (jobId) => inv('slicing:preview', jobId),
+          reveal: (jobId) => inv('slicing:reveal', jobId),
+        },
+      }),
   db: {
     load: () => inv('db:load'),
     upsertRoll: (r) => inv('db:upsertRoll', r),

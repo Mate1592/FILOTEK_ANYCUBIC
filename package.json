@@ -1,7 +1,7 @@
 {
   "name": "filoteca",
   "productName": "Filoteca",
-  "version": "2.0.0",
+  "version": "2.1.0-preview.1",
   "description": "Inventario de filamento para impresión 3D",
   "author": "TermuxX solutions",
   "private": true,
@@ -16,6 +16,8 @@
     "start": "electron .",
     "dist": "npm run build && electron-builder --win --x64 --publish never",
     "dist:portable": "npm run build && electron-builder --win portable --x64 --publish never",
+    "dist:experimental": "npm run build && electron-builder --win portable --x64 --publish never --config.directories.output=release/experimental",
+    "dist:preview": "node scripts/dist-preview.mjs",
     "test:gcode": "npx tsx scripts/test-gcode-advanced.mjs",
     "test:tools": "npx tsx scripts/test-workshop-tools.mjs",
     "test:e2e": "node e2e/run.mjs",
@@ -33,7 +35,8 @@
       "es",
       "en-US",
       "pt-BR",
-      "pt-PT"
+      "pt-PT",
+      "it"
     ],
     "files": [
       "dist/**/*",
@@ -86,7 +89,10 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Filoteca"
+      "shortcutName": "Filoteca",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
     },
     "portable": {
       "artifactName": "Filoteca-Portable-${version}.exe"

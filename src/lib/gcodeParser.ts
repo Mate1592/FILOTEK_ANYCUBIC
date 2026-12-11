@@ -1,6 +1,58 @@
-import type { GcodeFilamentMatch, GcodeJob, Roll } from '../shared/types';
+import type { GcodeFilamentMatch, GcodeJob, Language, Roll } from '../shared/types';
 import { normHex, nowIso } from './roll';
 import { matchSlotToRoll } from './colorMath';
+
+interface GcodeLabels {
+  plate: string;
+  more: string;
+  genericBrand: string;
+  mismatchReason: string;
+  missingColorReason: (slotNumber: number) => string;
+  paintInfoMismatchReason: (paintCount: number, usedCount: number) => string;
+}
+
+const GCODE_LABELS: Record<Language, GcodeLabels> = {
+  es: {
+    plate: 'Placa',
+    more: 'más',
+    genericBrand: 'Genérico',
+    mismatchReason: 'Discrepancia en lista de colores y materiales del laminador',
+    missingColorReason: (n) => `Ranura #${n} no tiene color definido en el archivo`,
+    paintInfoMismatchReason: (p, u) =>
+      `El número de filamentos en paint_info (${p}) no coincide con las ranuras usadas (${u})`,
+  },
+  en: {
+    plate: 'Plate',
+    more: 'more',
+    genericBrand: 'Generic',
+    mismatchReason: 'Mismatch between slicer color and material lists',
+    missingColorReason: (n) => `Slot #${n} has no color defined in the file`,
+    paintInfoMismatchReason: (p, u) =>
+      `Filament count in paint_info (${p}) does not match used slots (${u})`,
+  },
+  pt: {
+    plate: 'Placa',
+    more: 'mais',
+    genericBrand: 'Genérico',
+    mismatchReason: 'Discrepância na lista de cores e materiais do fatiador',
+    missingColorReason: (n) => `Slot #${n} não tem cor definida no arquivo`,
+    paintInfoMismatchReason: (p, u) =>
+      `O número de filamentos em paint_info (${p}) não coincide com os slots usados (${u})`,
+  },
+  it: {
+    plate: 'Piatto',
+    more: 'altri',
+    genericBrand: 'Generico',
+    mismatchReason: 'Discrepanza tra le liste di colori e materiali dello slicer',
+    missingColorReason: (n) => `Lo slot #${n} non ha un colore definito nel file`,
+    paintInfoMismatchReason: (p, u) =>
+      `Il numero di filamenti in paint_info (${p}) non corrisponde agli slot utilizzati (${u})`,
+  },
+};
+
+function gcodeLabels(lang: Language = 'es'): GcodeLabels {
+  return GCODE_LABELS[lang] ?? GCODE_LABELS.es;
+}
 
 const MATERIAL_DENSITY: Record<string, number> = {
   PLA: 1.24,
@@ -91,18 +143,24 @@ export function cleanModelName(raw: string): string {
 }
 
 /** Formatea los nombres de modelos en un título legible (ej. "EXTERN, THOMAS") */
-export function formatJobName(models: string[], plateIndex: number, dateLabel?: string): string {
+export function formatJobName(
+  models: string[],
+  plateIndex: number,
+  dateLabel?: string,
+  lang: Language = 'es',
+): string {
+  const L = gcodeLabels(lang);
   const cleaned = models.map(cleanModelName).filter(Boolean);
   const allGeneric = cleaned.length === 0 || cleaned.every((m) => /^plate_\d+(_\d+)?$/i.test(m));
 
   if (allGeneric) {
-    return `Placa ${plateIndex}${dateLabel ? ` · ${dateLabel}` : ''}`;
+    return `${L.plate} ${plateIndex}${dateLabel ? ` · ${dateLabel}` : ''}`;
   }
 
   if (cleaned.length <= 3) {
     return cleaned.join(', ');
   }
-  return `${cleaned.slice(0, 3).join(', ')} +${cleaned.length - 3} más`;
+  return `${cleaned.slice(0, 3).join(', ')} +${cleaned.length - 3} ${L.more}`;
 }
 
 const KNOWN_BRANDS: Array<[RegExp, string]> = [
@@ -164,19 +222,28 @@ const MODIFIER_PREFIXES = new Set([
 ]);
 
 /** Extrae metadatos de configuración de filamento a partir de un string de perfil */
-export function parseGcodeSettingsId(raw: string): { brand: string; material: string; finish: string } {
+export function parseGcodeSettingsId(
+  raw: string,
+  lang: Language = 'es',
+): { brand: string; material: string; finish: string } {
+  const L = gcodeLabels(lang);
   const clean = raw.replace(/^"|"$/g, '').trim();
   const beforeAt = clean.split(' @ ')[0] || clean;
   const lower = beforeAt.toLowerCase();
 
-  let brand = 'Genérico';
+  let brand = L.genericBrand;
   for (const [rx, label] of KNOWN_BRANDS) {
     if (rx.test(beforeAt)) {
       brand = label;
       break;
     }
   }
-  if (brand === 'Genérico' && !lower.startsWith('generic') && !lower.startsWith('genérico')) {
+  if (
+    brand === L.genericBrand &&
+    !lower.startsWith('generic') &&
+    !lower.startsWith('genérico') &&
+    !lower.startsWith('generico')
+  ) {
     const parts = beforeAt.split(/\s+/).filter(Boolean);
     const firstToken = parts[0]?.toUpperCase();
     if (parts.length > 1 && firstToken && !BARE_MATERIALS.has(firstToken) && !MODIFIER_PREFIXES.has(firstToken)) {
@@ -304,7 +371,9 @@ export function parseGcodeText(
   filepath: string = '',
   rolls: Roll[] = [],
   savedMappings?: Record<string, string>,
+  lang: Language = 'es',
 ): GcodeJob | null {
+  const L = gcodeLabels(lang);
   const lines = content.split(/\r?\n/);
 
   let scanned: string[];
@@ -899,7 +968,7 @@ export function parseGcodeText(
 
   if (colorsList.length > 0 && typesList.length > 0 && colorsList.length !== typesList.length) {
     manualReviewRequired = true;
-    manualReviewReason = 'Discrepancia en lista de colores y materiales del laminador';
+    manualReviewReason = L.mismatchReason;
   }
 
   // Extraer ranuras usadas (donde gramos > 0)
@@ -949,15 +1018,15 @@ export function parseGcodeText(
     usedIndexOrder++;
 
     const hex = rawColor ? normHex(rawColor) : '#888888';
-    const parsedSetting = settingsIdList[slotIdx] ? parseGcodeSettingsId(settingsIdList[slotIdx]) : null;
+    const parsedSetting = settingsIdList[slotIdx] ? parseGcodeSettingsId(settingsIdList[slotIdx], lang) : null;
     const rawType = typesList[slotIdx] ? normalizeMaterialToken(typesList[slotIdx]) : '';
     const materialName = rawType || parsedSetting?.material || 'PLA';
-    const brand = parsedSetting?.brand || 'Genérico';
+    const brand = parsedSetting?.brand || L.genericBrand;
     const finish = parsedSetting?.finish || 'glossy';
 
     if (!rawColor) {
       manualReviewRequired = true;
-      manualReviewReason = `Ranura #${slotIdx + 1} no tiene color definido en el archivo`;
+      manualReviewReason = L.missingColorReason(slotIdx + 1);
     }
 
     const d = diameters[slotIdx] || diameters[0] || 1.75;
@@ -1008,9 +1077,9 @@ export function parseGcodeText(
       if (filamentColourInfo[0]) rawColor = normHex(filamentColourInfo[0]);
     }
     const hex = rawColor ? normHex(rawColor) : '#888888';
-    const parsedSetting0 = settingsIdList[0] ? parseGcodeSettingsId(settingsIdList[0]) : null;
+    const parsedSetting0 = settingsIdList[0] ? parseGcodeSettingsId(settingsIdList[0], lang) : null;
     const mat = typesList[0] ? normalizeMaterialToken(typesList[0]) : parsedSetting0?.material || 'PLA';
-    const brand = parsedSetting0?.brand || 'Genérico';
+    const brand = parsedSetting0?.brand || L.genericBrand;
     const finish = parsedSetting0?.finish || 'glossy';
     const g = totalGramsReported > 0 ? totalGramsReported : 25;
     const d = diameters[0] || 1.75;
@@ -1036,14 +1105,14 @@ export function parseGcodeText(
   if (paintInfo.length > 0) {
     if (paintInfo.length !== usedSlots.length) {
       manualReviewRequired = true;
-      manualReviewReason = `El número de filamentos en paint_info (${paintInfo.length}) no coincide con las ranuras usadas (${usedSlots.length})`;
+      manualReviewReason = L.paintInfoMismatchReason(paintInfo.length, usedSlots.length);
     }
   }
 
   const totalGrams = usedSlots.reduce((acc, s) => acc + s.grams, 0);
   const filamentLengthMm = Math.round(usedSlots.reduce((acc, s) => acc + (s.lengthMm || 0), 0) * 10) / 10;
   const filamentVolumeCm3 = Math.round(usedSlots.reduce((acc, s) => acc + (s.volumeCm3 || 0), 0) * 100) / 100;
-  const cleanJobName = formatJobName(rawModels, plateIndex, dateLabel);
+  const cleanJobName = formatJobName(rawModels, plateIndex, dateLabel, lang);
 
   // Extraer PID y placa del nombre del archivo o ruta
   let pid: number | undefined = undefined;

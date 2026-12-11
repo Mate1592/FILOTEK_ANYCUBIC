@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Calculator, Layers, Scale, Wrench, X } from 'lucide-react';
+import { Box, Calculator, Layers, Scale, Wrench, X } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { useI18n } from '../../lib/i18n';
 import { api } from '../../lib/api';
@@ -15,9 +15,12 @@ import {
 } from './QuoteCalculatorTool';
 import { SlicerBatchTool, flattenGcodeJobs, type BatchItem } from './SlicerBatchTool';
 import { FilamentMathTool } from './FilamentMathTool';
+import { SliceTool } from './SliceTool';
 
 export function ToolsView() {
   const { t } = useI18n();
+  const language = useStore((s) => s.settings.language) ?? 'es';
+  const sliceTabLabel = { es: 'Laminar STL', en: 'Slice STL', pt: 'Fatiar STL', it: 'Affetta STL' }[language];
   const rolls = useStore((s) => s.rolls);
   const settings = useStore((s) => s.settings);
   const toolsTab = useStore((s) => s.toolsTab);
@@ -235,6 +238,16 @@ export function ToolsView() {
               <Scale size={13} />
               <span>{t('toolsTabMath')}</span>
             </button>
+            {api.slicing && <button
+              type="button"
+              role="tab"
+              aria-selected={toolsTab === 'slice'}
+              data-testid="tools-tab-slice"
+              onClick={() => setToolsTab('slice')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all ${
+                toolsTab === 'slice' ? 'bg-elevated text-text shadow-xs font-semibold' : 'text-muted hover:text-text'
+              }`}
+            ><Box size={13} />{sliceTabLabel}</button>}
           </div>
         </div>
 
@@ -257,6 +270,7 @@ export function ToolsView() {
         {toolsTab === 'quote' && <QuoteCalculatorTool state={quoteState} setState={setQuoteState} />}
         {toolsTab === 'batch' && <SlicerBatchTool items={batchItems} setItems={setBatchItems} />}
         {toolsTab === 'math' && <FilamentMathTool />}
+        {toolsTab === 'slice' && api.slicing && <SliceTool slicing={api.slicing} />}
       </div>
     </div>
   );

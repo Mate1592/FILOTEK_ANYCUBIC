@@ -13,7 +13,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useStore, useUnreviewedGcodeCount, type View } from '../../store/useStore';
-import { isDesktop } from '../../lib/api';
+import { api, isDesktop } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 
 export function TitleBar() {
@@ -27,6 +27,10 @@ export function TitleBar() {
   const unreviewedCount = useUnreviewedGcodeCount();
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '';
+  const isPreview = appVersion.toLowerCase().includes('preview');
+  const isExperimental = appVersion.toLowerCase().includes('experimental');
+  const brandBadge = isPreview ? 'Preview' : isExperimental ? 'Experimental' : '3D';
 
   useEffect(() => {
     if (searchFocusTick > 0 && searchInputRef.current) {
@@ -39,16 +43,16 @@ export function TitleBar() {
     <header className="h-12 bg-surface-1/80 backdrop-blur-md border-b border-line flex items-center justify-between px-3 shrink-0 drag select-none z-30">
       {/* Brand / Logo */}
       <div className="flex items-center gap-2.5 mr-4 no-drag">
-        {/* Custom Filoteca Spool Logo */}
-        <div className="w-7 h-7 rounded-lg bg-surface-2 border border-line flex items-center justify-center text-accent-text shadow-xs">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="9" />
-            <circle cx="12" cy="12" r="3.5" />
-            <path d="M12 3v5.5" />
-            <path d="M12 15.5V21" />
-            <path d="M3 12h5.5" />
-            <path d="M15.5 12H21" />
-          </svg>
+        {/* Custom Filoteca App Icon */}
+        <div className="w-7 h-7 rounded-lg bg-surface-2 border border-line flex items-center justify-center shadow-xs overflow-hidden shrink-0">
+          <img
+            src="./icon.png"
+            alt=""
+            width={28}
+            height={28}
+            className="w-full h-full object-cover"
+            draggable={false}
+          />
         </div>
 
         <div className="flex flex-col">
@@ -56,13 +60,19 @@ export function TitleBar() {
             Filoteca
           </span>
           <span className="font-mono text-[9px] uppercase tracking-widest text-faint leading-none mt-0.5">
-            Taller 3D
+            {brandBadge}
           </span>
         </div>
       </div>
 
       {/* Navigation Tabs */}
       <nav className="flex items-center gap-1 no-drag bg-surface-2/80 p-0.5 rounded-xl border border-line">
+        {!isPreview && api.opportunities && <button
+          type="button" title="Oportunidades semanales" aria-label="Oportunidades semanales" data-testid="tab-opportunities"
+          onClick={() => setView('opportunities')}
+          className={`px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${view === 'opportunities'
+            ? 'bg-elevated text-text shadow-xs font-semibold' : 'text-muted hover:text-text'}`}
+        ><Sparkles size={13} /><span className="hidden xl:inline">Oportunidades</span></button>}
         <button
           type="button"
           onClick={() => setView('shelf')}

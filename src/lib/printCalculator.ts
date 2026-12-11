@@ -46,6 +46,7 @@ export interface PrintQuoteInput {
   // Riesgo, ganancia, impuestos, lote y precio objetivo
   failurePct?: number;
   profitPct?: number;
+  profitPerUnit?: number;
   pricingMode?: PricingMode;
   taxPct?: number;
   batchUnits?: number;
@@ -231,7 +232,10 @@ export function calculatePrintQuote(input: PrintQuoteInput): PrintQuoteResult {
     profitAmount = fin(subtotalBeforeTax - productionCost, 0);
   } else {
     const pct = nn(input.profitPct);
-    if (pricingMode === 'margin') {
+    if (input.profitPerUnit !== undefined) {
+      profitAmount = fin(nn(input.profitPerUnit) * batchUnits, 0);
+      subtotalBeforeTax = fin(productionCost + profitAmount, 0);
+    } else if (pricingMode === 'margin') {
       const safeMarginPct = Math.min(pct, 99.9);
       subtotalBeforeTax = fin(productionCost > 0 ? productionCost / (1 - safeMarginPct / 100) : 0, 0);
       profitAmount = fin(subtotalBeforeTax - productionCost, 0);
@@ -413,6 +417,33 @@ const QUOTE_LABELS: Record<Language, QuoteLabels> = {
     unitPrice: 'Preço unitário',
     notes: 'Observações',
   },
+  it: {
+    quoteTitle: 'Preventivo di Stampa 3D',
+    project: 'Progetto',
+    untitled: 'Stampa 3D',
+    date: 'Data',
+    client: 'Cliente',
+    currency: 'Valuta',
+    units: 'Unità',
+    printTime: 'Tempo stimato',
+    totalFilament: 'Filamento totale',
+    materials: 'Materiali',
+    gramsUnit: 'g',
+    costBreakdown: 'Dettaglio dei costi',
+    materialCost: 'Filamento',
+    electricityCost: 'Energia elettrica',
+    machineCost: 'Utilizzo macchina',
+    laborCost: 'Manodopera',
+    flatFeeCost: 'Materiali di consumo / costo fisso',
+    failureBuffer: 'Margine di scarto / fallimento',
+    productionCost: 'Costo di produzione',
+    profit: 'Margine / profitto',
+    subtotal: 'Subtotale',
+    tax: 'Imposte',
+    total: 'Totale',
+    unitPrice: 'Prezzo unitario',
+    notes: 'Note',
+  },
 };
 
 function formatDurationHours(hours: number): string {
@@ -489,7 +520,7 @@ export function formatQuoteHtml(
   opts: QuoteFormatOptions,
 ): string {
   const labels = QUOTE_LABELS[opts.lang] || QUOTE_LABELS.es;
-  const langAttr = opts.lang === 'en' || opts.lang === 'pt' ? opts.lang : 'es';
+  const langAttr = opts.lang === 'en' || opts.lang === 'pt' || opts.lang === 'it' ? opts.lang : 'es';
   const workshop = escapeHtml(opts.workshopName?.trim() || 'Filoteca');
   const jobTitle = escapeHtml(input.jobName?.trim() || labels.untitled);
   const dateText = escapeHtml(opts.quoteDate?.trim() || new Date().toISOString().slice(0, 10));

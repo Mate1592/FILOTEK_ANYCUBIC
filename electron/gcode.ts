@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import type { GcodeJob, Roll } from '../src/shared/types';
+import type { GcodeJob, Language, Roll } from '../src/shared/types';
 import { cleanModelName, formatJobName, parseGcodeText } from '../src/lib/gcodeParser';
 
 const MAX_ARCHIVE_BYTES = 150 * 1024 * 1024; // 150 MB
@@ -455,6 +455,7 @@ export function parseGcodePlatesFromDisk(
   thumbnailsDir?: string,
   rolls: Roll[] = [],
   savedMappings?: Record<string, string>,
+  lang: Language = 'es',
 ): GcodeJob[] {
   try {
     if (!fs.existsSync(filePath)) return [];
@@ -498,7 +499,7 @@ export function parseGcodePlatesFromDisk(
 
       const jobs: GcodeJob[] = [];
       for (const plate of plates) {
-        const job = parseGcodeText(plate.text, filename, filePath, rolls, savedMappings);
+        const job = parseGcodeText(plate.text, filename, filePath, rolls, savedMappings, lang);
         if (!job) continue;
 
         job.plateIndex = plate.plateIndex;
@@ -528,7 +529,7 @@ export function parseGcodePlatesFromDisk(
         }
 
         const dateLabel = job.slicedAt ? job.slicedAt.replace('T', ' ').slice(0, 19) : undefined;
-        job.jobName = formatJobName(job.modelNames || [], job.plateIndex, dateLabel);
+        job.jobName = formatJobName(job.modelNames || [], job.plateIndex, dateLabel, lang);
         const modelsKey = (job.modelNames || []).map(cleanModelName).sort().join('_') || 'plate';
         job.sessionKey = `${job.pid || 'job'}_p${job.plateIndex}_${modelsKey}`;
 
@@ -541,7 +542,7 @@ export function parseGcodePlatesFromDisk(
 
     // Archivo plano .gcode / .metadata
     const content = safeReadGcodeFile(targetPath);
-    const job = parseGcodeText(content, filename, filePath, rolls, savedMappings);
+    const job = parseGcodeText(content, filename, filePath, rolls, savedMappings, lang);
     if (!job) return [];
 
     persistThumbnailsForJob(job, targetPath, thumbnailsDir);
@@ -558,7 +559,7 @@ export function parseGcodePlatesFromDisk(
             const names = data.bbox_objects.map((o: any) => o.name).filter(Boolean);
             if (names.length > 0) {
               job.modelNames = names;
-              job.jobName = formatJobName(names, job.plateIndex, job.slicedAt?.replace('T', ' '));
+              job.jobName = formatJobName(names, job.plateIndex, job.slicedAt?.replace('T', ' '), lang);
             }
           }
         } catch {
@@ -576,7 +577,7 @@ export function parseGcodePlatesFromDisk(
               const base = path.basename(raw).replace(/\.[^/.]+$/, '');
               if (base) {
                 job.modelNames = [base];
-                job.jobName = formatJobName([base], job.plateIndex, job.slicedAt?.replace('T', ' '));
+                job.jobName = formatJobName([base], job.plateIndex, job.slicedAt?.replace('T', ' '), lang);
               }
             }
           } catch {
@@ -603,8 +604,9 @@ export function parseGcodeFileFromDisk(
   thumbnailsDir?: string,
   rolls: Roll[] = [],
   savedMappings?: Record<string, string>,
+  lang: Language = 'es',
 ): GcodeJob | null {
-  const plates = parseGcodePlatesFromDisk(filePath, thumbnailsDir, rolls, savedMappings);
+  const plates = parseGcodePlatesFromDisk(filePath, thumbnailsDir, rolls, savedMappings, lang);
   if (plates.length === 0) return null;
   const primary = plates[0];
   if (plates.length > 1) {

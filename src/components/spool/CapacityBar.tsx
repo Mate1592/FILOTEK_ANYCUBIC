@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { memo } from 'react';
 import { fmtGRaw, type StockLevel } from '../../lib/roll';
+import { useI18n } from '../../lib/i18n';
 
 interface CapacityBarProps {
   remaining: number;
@@ -17,6 +18,7 @@ export const CapacityBar = memo(function CapacityBar({
   level,
   className = '',
 }: CapacityBarProps) {
+  const { lang, t } = useI18n();
   const reduce = useReducedMotion();
   const used = Math.max(0, initial - remaining);
 
@@ -32,8 +34,8 @@ export const CapacityBar = memo(function CapacityBar({
   return (
     <div className={`w-full flex flex-col gap-1.5 ${className}`}>
       <div className="flex justify-between items-center text-[11px] font-mono text-muted">
-        <span>Restante: {fmtGRaw(remaining)}g</span>
-        <span>Usado: {fmtGRaw(used)}g</span>
+        <span>{t('remaining')}: {fmtGRaw(remaining, lang)}g</span>
+        <span>{t('capacityUsedLabel')}: {fmtGRaw(used, lang)}g</span>
       </div>
       <div className="h-1.5 w-full bg-surface-3 rounded-full overflow-hidden flex relative">
         <motion.div

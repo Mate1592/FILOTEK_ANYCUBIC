@@ -128,7 +128,15 @@ export async function waitForAppReady(page, timeout = DEFAULT_TIMEOUT) {
     { timeout },
   );
   await page.waitForFunction(
-    () => !document.body.innerText.includes('Iniciando taller Filoteca'),
+    () => {
+      const text = document.body.innerText;
+      return (
+        !text.includes('Iniciando taller Filoteca') &&
+        !text.includes('Starting Filoteca workshop') &&
+        !text.includes('Iniciando oficina Filoteca') &&
+        !text.includes('Avvio laboratorio Filoteca')
+      );
+    },
     null,
     { timeout },
   );
@@ -324,7 +332,7 @@ export async function launchFiloteca(opts = {}) {
 export async function dismissOnboarding(page) {
   const modal = page.locator('div.fixed.inset-0.z-50').first();
   await modal.waitFor({ state: 'visible', timeout: DEFAULT_TIMEOUT });
-  await modal.getByRole('button', { name: /^(Omitir|Skip|Pular)$/i }).click();
+  await modal.getByRole('button', { name: /^(Omitir|Skip|Pular|Salta)$/i }).click();
   await modal.waitFor({ state: 'hidden', timeout: DEFAULT_TIMEOUT });
 }
 
@@ -338,12 +346,13 @@ export async function completeOnboarding(page, { language, currency, theme } = {
       es: /Español/i,
       en: /English/i,
       pt: /Portugu[eê]s/i,
+      it: /Italiano/i,
     }[language];
     if (langRegex) {
       await modal.getByRole('button', { name: langRegex }).click();
     }
   }
-  await modal.getByRole('button', { name: /(Siguiente|Next|Avan[cç]ar)/i }).click();
+  await modal.getByRole('button', { name: /(Siguiente|Next|Avan[cç]ar|Avanti)/i }).click();
 
   // Step 2: Currency & Theme
   await modal.getByRole('button', { name: /\bCOP\b/i }).waitFor({ state: 'visible', timeout: DEFAULT_TIMEOUT });
@@ -352,26 +361,28 @@ export async function completeOnboarding(page, { language, currency, theme } = {
   }
   if (theme) {
     const themeRegex = {
-      dark: /(Modo Oscuro|Dark Mode|Modo Escuro)/i,
-      light: /(Modo Claro|Light Mode|Modo Claro)/i,
+      dark: /(Modo Oscuro|Dark Mode|Modo Escuro|Modalit[àa] Scura)/i,
+      light: /(Modo Claro|Light Mode|Modo Claro|Modalit[àa] Chiara)/i,
       system: /(Sistema|System)/i,
     }[theme];
     if (themeRegex) {
       await modal.getByRole('button', { name: themeRegex }).click();
     }
   }
-  await modal.getByRole('button', { name: /(Siguiente|Next|Avan[cç]ar)/i }).click();
+  await modal.getByRole('button', { name: /(Siguiente|Next|Avan[cç]ar|Avanti)/i }).click();
 
   // Step 3 -> Step 4 -> Step 5
   await modal.locator('span', { hasText: /Filoteca · 3 \/ 5/ }).waitFor({ state: 'visible', timeout: DEFAULT_TIMEOUT });
-  await modal.getByRole('button', { name: /(Siguiente|Next|Avan[cç]ar)/i }).click();
+  await modal.getByRole('button', { name: /(Siguiente|Next|Avan[cç]ar|Avanti)/i }).click();
   await modal.locator('span', { hasText: /Filoteca · 4 \/ 5/ }).waitFor({ state: 'visible', timeout: DEFAULT_TIMEOUT });
-  await modal.getByRole('button', { name: /(Siguiente|Next|Avan[cç]ar)/i }).click();
+  await modal.getByRole('button', { name: /(Siguiente|Next|Avan[cç]ar|Avanti)/i }).click();
   await modal.locator('span', { hasText: /Filoteca · 5 \/ 5/ }).waitFor({ state: 'visible', timeout: DEFAULT_TIMEOUT });
 
   // Step 5: Finish
   await modal
-    .getByRole('button', { name: /(¡Comenzar en el taller!|Get Started!|Come[cç]ar na oficina!)/i })
+    .getByRole('button', {
+      name: /(¡Comenzar en el taller!|Get Started!|Come[cç]ar na oficina!|Inizia in laboratorio!)/i,
+    })
     .click();
   await modal.waitFor({ state: 'hidden', timeout: DEFAULT_TIMEOUT });
 }

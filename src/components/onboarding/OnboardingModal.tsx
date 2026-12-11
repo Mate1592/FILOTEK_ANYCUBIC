@@ -27,8 +27,47 @@ interface OnboardingModalProps {
 
 const TOTAL_STEPS = 5;
 
+type TourLangDescKey =
+  | 'tourLangEsDesc'
+  | 'tourLangEnDesc'
+  | 'tourLangPtDesc'
+  | 'tourLangItDesc';
+
+const LANG_OPTIONS: ReadonlyArray<{
+  code: Language;
+  label: string;
+  flag: string;
+  descKey: TourLangDescKey;
+}> = [
+  {
+    code: 'es',
+    label: 'Español',
+    flag: '🇨🇴',
+    descKey: 'tourLangEsDesc',
+  },
+  {
+    code: 'en',
+    label: 'English',
+    flag: '🇺🇸',
+    descKey: 'tourLangEnDesc',
+  },
+  {
+    code: 'pt',
+    label: 'Português',
+    flag: '🇧🇷',
+    descKey: 'tourLangPtDesc',
+  },
+  {
+    code: 'it',
+    label: 'Italiano',
+    flag: '🇮🇹',
+    descKey: 'tourLangItDesc',
+  },
+];
+
 export function OnboardingModal({ onClose }: OnboardingModalProps) {
-  const settings = useStore((s) => s.settings);
+  const currency = useStore((s) => s.settings.currency);
+  const themePref = useStore((s) => s.settings.theme);
   const setSetting = useStore((s) => s.setSetting);
   const { t, lang } = useI18n();
 
@@ -101,66 +140,28 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 pt-2">
-                  {/* Español */}
-                  <button
-                    type="button"
-                    onClick={() => setLanguage('es')}
-                    className={`flex items-center justify-between p-4 rounded-2xl border transition-all text-left ${
-                      lang === 'es'
-                        ? 'border-accent bg-accent/10 shadow-sm ring-1 ring-accent'
-                        : 'border-line hover:border-line-strong bg-surface-2/50'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <span className="text-2xl">🇨🇴</span>
-                      <div>
-                        <div className="font-semibold text-text text-base">Español</div>
-                        <div className="text-xs text-muted">América Latina / España (COP nativo)</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+                  {LANG_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      onClick={() => setLanguage(opt.code)}
+                      className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all text-left ${
+                        lang === opt.code
+                          ? 'border-accent bg-accent/10 shadow-sm ring-1 ring-accent'
+                          : 'border-line hover:border-line-strong bg-surface-2/50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-2xl shrink-0">{opt.flag}</span>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-text text-base">{opt.label}</div>
+                          <div className="text-xs text-muted leading-snug">{t(opt.descKey)}</div>
+                        </div>
                       </div>
-                    </div>
-                    {lang === 'es' && <Check size={18} className="text-accent-text shrink-0" />}
-                  </button>
-
-                  {/* English */}
-                  <button
-                    type="button"
-                    onClick={() => setLanguage('en')}
-                    className={`flex items-center justify-between p-4 rounded-2xl border transition-all text-left ${
-                      lang === 'en'
-                        ? 'border-accent bg-accent/10 shadow-sm ring-1 ring-accent'
-                        : 'border-line hover:border-line-strong bg-surface-2/50'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <span className="text-2xl">🇺🇸</span>
-                      <div>
-                        <div className="font-semibold text-text text-base">English</div>
-                        <div className="text-xs text-muted">United States / Global Maker community</div>
-                      </div>
-                    </div>
-                    {lang === 'en' && <Check size={18} className="text-accent-text shrink-0" />}
-                  </button>
-
-                  {/* Português */}
-                  <button
-                    type="button"
-                    onClick={() => setLanguage('pt')}
-                    className={`flex items-center justify-between p-4 rounded-2xl border transition-all text-left ${
-                      lang === 'pt'
-                        ? 'border-accent bg-accent/10 shadow-sm ring-1 ring-accent'
-                        : 'border-line hover:border-line-strong bg-surface-2/50'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <span className="text-2xl">🇧🇷</span>
-                      <div>
-                        <div className="font-semibold text-text text-base">Português</div>
-                        <div className="text-xs text-muted">Brasil / Portugal</div>
-                      </div>
-                    </div>
-                    {lang === 'pt' && <Check size={18} className="text-accent-text shrink-0" />}
-                  </button>
+                      {lang === opt.code && <Check size={18} className="text-accent-text shrink-0 ml-2" />}
+                    </button>
+                  ))}
                 </div>
               </motion.div>
             )}
@@ -193,17 +194,17 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                     </label>
                     <div className="grid grid-cols-4 gap-2">
                       {[
-                        { code: 'COP', symbol: '$ COP', desc: 'Colombia' },
-                        { code: 'USD', symbol: '$ USD', desc: 'Global' },
-                        { code: 'EUR', symbol: '€ EUR', desc: 'Europa' },
-                        { code: 'BRL', symbol: 'R$ BRL', desc: 'Brasil' },
+                        { code: 'COP', symbol: '$ COP', desc: t('tourCurrencyCopDesc') },
+                        { code: 'USD', symbol: '$ USD', desc: t('tourCurrencyUsdDesc') },
+                        { code: 'EUR', symbol: '€ EUR', desc: t('tourCurrencyEurDesc') },
+                        { code: 'BRL', symbol: 'R$ BRL', desc: t('tourCurrencyBrlDesc') },
                       ].map((c) => (
                         <button
                           key={c.code}
                           type="button"
                           onClick={() => setCurrency(c.code)}
                           className={`p-3 rounded-xl border text-center transition-all ${
-                            settings.currency === c.code
+                            currency === c.code
                               ? 'border-accent bg-accent/15 text-text font-bold ring-1 ring-accent'
                               : 'border-line bg-surface-2/40 text-muted hover:text-text'
                           }`}
@@ -226,7 +227,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                         { key: 'system', label: t('tourThemeSystem'), icon: Laptop },
                       ].map((th) => {
                         const Icon = th.icon;
-                        const active = settings.theme === th.key;
+                        const active = themePref === th.key;
                         return (
                           <button
                             key={th.key}
@@ -283,9 +284,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
 
                 <div className="p-3 rounded-xl bg-accent/10 border border-accent/20 flex items-center gap-2 text-xs text-text">
                   <Sparkles size={16} className="text-accent-text shrink-0" />
-                  <span>
-                    Gira las bobinas con el cursor para apreciar el acabado, o haz clic en cualquier tarjeta para abrir el visor táctil 360°.
-                  </span>
+                  <span>{t('tourStep3Tip')}</span>
                 </div>
               </motion.div>
             )}
@@ -324,7 +323,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
 
                 <div className="p-3 rounded-xl bg-surface-2 border border-line flex items-center justify-between text-xs text-muted font-mono">
                   <span>Anycubic Slicer Next · OrcaSlicer</span>
-                  <span className="text-accent-text font-bold">100% Offline</span>
+                  <span className="text-accent-text font-bold">{t('settingsVersionOffline')}</span>
                 </div>
               </motion.div>
             )}
@@ -369,7 +368,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                           {t('donateWompi')}
                         </div>
                         <div className="text-[11px] text-faint">
-                          Wompi · PSE · Nequi · Bancolombia · Tarjetas
+                          {t('donateWompiMethods')}
                         </div>
                       </div>
                     </div>
@@ -390,7 +389,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
                           {t('donatePayPal')}
                         </div>
                         <div className="text-[11px] text-faint">
-                          PayPal · USD / EUR / Global
+                          {t('donatePayPalMethods')}
                         </div>
                       </div>
                     </div>

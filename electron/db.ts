@@ -2,8 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js';
 import type { DbSnapshot, GcodeJob, ProductOrder, Roll, Settings, ShoppingItem, UsageEntry } from '../src/shared/types';
+import type { SliceJob } from '../src/shared/slicing';
+import type { Opportunity, OpportunityRecommendation } from '../src/shared/opportunities';
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 4;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -27,6 +29,20 @@ CREATE TABLE IF NOT EXISTS shopping (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS gcode_jobs (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS project_jobs (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  created_at TEXT NOT NULL,
+  data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS project_jobs_created ON project_jobs(created_at DESC);
+CREATE TABLE IF NOT EXISTS research_opportunities (
+  id TEXT PRIMARY KEY,
+  week TEXT NOT NULL,
+  data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS opportunity_week ON research_opportunities(week DESC);
 `;
 
 /**
@@ -66,34 +82,40 @@ export class FilotecaDb {
     } else {
       this.db = new this.SQL.Database();
     }
-    let prevSchema = 0;
-    if (!needsFlush) {
+    if (!needsFlush && this.schemaVersion(this.db) < SCHEMA_VERSION) {
       try {
-        const rows = this.all<{ value: string }>('SELECT value FROM meta WHERE key = ?', ['schema']);
-        prevSchema = rows[0] ? Number(rows[0].value) || 0 : 0;
-      } catch {
-        prevSchema = 0;
+        fs.copyFileSync(this.file, `${this.file}.before-v${SCHEMA_VERSION}`, fs.constants.COPYFILE_EXCL);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
       }
     }
-    this.db.exec(SCHEMA);
-    try {
-      this.db.exec("ALTER TABLE usage ADD COLUMN origin TEXT DEFAULT 'manual'");
-      needsFlush = true;
-    } catch {
-      /* columna ya existe */
-    }
-    try {
-      this.db.exec("ALTER TABLE usage ADD COLUMN job_name TEXT DEFAULT ''");
-      needsFlush = true;
-    } catch {
-      /* columna ya existe */
-    }
-    if (needsFlush || prevSchema < SCHEMA_VERSION) {
-      this.db.run('INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)', ['schema', String(SCHEMA_VERSION)]);
-      needsFlush = true;
-    }
-    if (needsFlush) {
+    if (this.migrate(this.db) || needsFlush) {
       this.flushNow();
+    }
+  }
+
+  private schemaVersion(db: Database) {
+    const hasMeta = db.exec("SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta'").length > 0;
+    return hasMeta ? Number(db.exec("SELECT value FROM meta WHERE key='schema'")[0]?.values[0]?.[0] ?? 0) : 0;
+  }
+
+  private migrate(db: Database): boolean {
+    db.exec('BEGIN');
+    try {
+      db.exec(SCHEMA);
+      const version = this.schemaVersion(db);
+      if (version > SCHEMA_VERSION) throw new Error('La base pertenece a una versión más reciente de Filoteca.');
+      const columns = db.exec('PRAGMA table_info(usage)')[0].values.map((column) => column[1]);
+      if (!columns.includes('origin')) db.exec("ALTER TABLE usage ADD COLUMN origin TEXT DEFAULT 'manual'");
+      if (!columns.includes('job_name')) db.exec("ALTER TABLE usage ADD COLUMN job_name TEXT DEFAULT ''");
+      if (version !== SCHEMA_VERSION) {
+        db.run('INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)', ['schema', String(SCHEMA_VERSION)]);
+      }
+      db.exec('COMMIT');
+      return version !== SCHEMA_VERSION || !columns.includes('origin') || !columns.includes('job_name');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
     }
   }
 
@@ -279,6 +301,66 @@ export class FilotecaDb {
     this.tx(() => this.db.run('INSERT OR REPLACE INTO settings(key, value) VALUES (?,?)', [key, JSON.stringify(value)]));
   }
 
+  getSliceJob(id: string): SliceJob | undefined {
+    const row = this.all<{ data: string }>('SELECT data FROM project_jobs WHERE id = ?', [id])[0];
+    return row ? JSON.parse(row.data) as SliceJob : undefined;
+  }
+
+  listOpportunities(): Opportunity[] {
+    return this.all<{ data: string }>('SELECT data FROM research_opportunities ORDER BY week DESC, id LIMIT 150')
+      .map(({ data }) => JSON.parse(data) as Opportunity);
+  }
+
+  getOpportunity(key: string): Opportunity | undefined {
+    const row = this.all<{ data: string }>('SELECT data FROM research_opportunities WHERE id = ?', [key])[0];
+    return row ? JSON.parse(row.data) as Opportunity : undefined;
+  }
+
+  importOpportunities(recommendations: OpportunityRecommendation[]): number {
+    const fresh = recommendations.filter((item) => !this.getOpportunity(`${item.week}_${item.id}`));
+    if (!fresh.length) return 0;
+    this.tx(() => {
+      for (const item of fresh) {
+        const key = `${item.week}_${item.id}`;
+        const card: Opportunity = { ...item, key, review: 'pending', model: null, listing: null };
+        this.db.run('INSERT OR IGNORE INTO research_opportunities(id,week,data) VALUES (?,?,?)', [key, item.week, JSON.stringify(card)]);
+      }
+    });
+    return fresh.length;
+  }
+
+  saveOpportunity(card: Opportunity) {
+    this.tx(() => this.db.run('UPDATE research_opportunities SET data = ? WHERE id = ?', [JSON.stringify(card), card.key]));
+    this.flushNow();
+  }
+
+  listSliceJobs(): SliceJob[] {
+    return this.all<{ data: string }>('SELECT data FROM project_jobs ORDER BY created_at DESC, id DESC LIMIT 100')
+      .map((row) => JSON.parse(row.data) as SliceJob);
+  }
+
+  saveSliceJob(job: SliceJob) {
+    this.tx(() => {
+      this.db.run('INSERT OR IGNORE INTO projects(id, name) VALUES (?,?)', [job.projectId, job.name]);
+      this.db.run(
+        'INSERT INTO project_jobs(id, project_id, created_at, data) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',
+        [job.jobId, job.projectId, job.createdAt, JSON.stringify(job)],
+      );
+    });
+    this.flushNow();
+  }
+
+  interruptSliceJobs() {
+    const transition = this.db.prepare(
+      `UPDATE project_jobs
+        SET data = json_set(data, '$.status', 'interrupted', '$.stage', NULL, '$.updatedAt', ?)
+        WHERE json_extract(data, '$.status') IN ('queued', 'running', 'canceling')`,
+    );
+    transition.run([new Date().toISOString()]);
+    transition.free();
+    if (this.db.getRowsModified()) this.flushNow();
+  }
+
   replaceAll(data: Omit<DbSnapshot, 'settings'>) {
     this.tx(() => {
       this.db.run('DELETE FROM rolls');
@@ -312,7 +394,7 @@ export class FilotecaDb {
       for (const t of ['rolls', 'usage', 'settings']) {
         if (!tables.includes(t)) throw new Error(`falta la tabla "${t}"`);
       }
-      candidate.exec(SCHEMA);
+      this.migrate(candidate);
     } catch (e) {
       throw new Error(`El archivo no es un backup válido de Filoteca (${(e as Error).message}).`);
     }

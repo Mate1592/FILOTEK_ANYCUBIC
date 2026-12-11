@@ -160,7 +160,7 @@ Configura tema, idioma, umbrales de alerta, tiempos de reabastecimiento y compor
 
 ## 🌍 Multi-Idioma, Moneda Local y Temas
 
-- **3 Idiomas Integrados** — Español 🇨🇴, English 🇺🇸 y Português 🇧🇷.
+- **4 Idiomas Integrados** — Español 🇨🇴, English 🇺🇸, Português 🇧🇷 e Italiano 🇮🇹. [Guía de traducción](docs/localization.md).
 - **Soporte de Moneda Local** — COP (\$), USD (\$), EUR (€), BRL (R\$) y más.
 - **Modo Oscuro y Claro** — Estética pulida de taller maker diseñada para tu estudio.
 

@@ -12,6 +12,8 @@ import {
   screen,
   shell,
   Tray,
+  type IpcMainInvokeEvent,
+  type NativeImage,
 } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +21,12 @@ import { exec } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { FilotecaDb } from './db';
 import { parseGcodeFileFromDisk } from './gcode';
-import type { FileFilter, GcodeJob, Result, Settings } from '../src/shared/types';
+import { getMainMessages, localeToLang, normalizeMainLang } from './i18n';
+import { installLanguagePack } from '../src/shared/i18nCatalog';
+import { SLICER_EXECUTABLE_SETTING, SlicingService } from './slicing';
+import { OpportunitiesService, RESEARCH_FOLDER_SETTING } from './opportunities';
+import type { SliceRequest } from '../src/shared/slicing';
+import type { FileFilter, GcodeJob, Language, Result, Settings } from '../src/shared/types';
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'filoteca-media', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
@@ -29,7 +36,31 @@ app.setName('Filoteca');
 if (process.env.FILOTECA_USERDATA) app.setPath('userData', process.env.FILOTECA_USERDATA);
 app.setAppUserModelId('app.filoteca.desktop');
 
+// Limpieza automática única de cachés de shaders GPU obsoletos al cambiar de versión de Filoteca/Electron
+// (evita pantallas negras o demoras largas de D3D11/Dawn tras actualizar sobre un perfil anterior).
+try {
+  const ud = app.getPath('userData');
+  const marker = path.join(ud, 'gpu-cache-version.txt');
+  const currentVer = `${app.getVersion()}-${process.versions.electron}`;
+  const prevVer = fs.existsSync(marker) ? fs.readFileSync(marker, 'utf8').trim() : '';
+  if (prevVer !== currentVer) {
+    for (const dir of ['GPUCache', 'GrShaderCache', 'DawnGraphiteCache', 'DawnWebGPUCache']) {
+      const target = path.join(ud, dir);
+      if (fs.existsSync(target)) {
+        fs.rmSync(target, { recursive: true, force: true });
+      }
+    }
+    fs.mkdirSync(ud, { recursive: true });
+    fs.writeFileSync(marker, currentVer, 'utf8');
+  }
+} catch {
+  /* ignore */
+}
+
 const isDev = !!process.env.VITE_DEV_SERVER_URL;
+const isPreviewBuild =
+  app.getVersion().toLowerCase().includes('preview') ||
+  process.env.FILOTECA_CHANNEL?.toLowerCase() === 'preview';
 const TITLEBAR_HEIGHT = 44;
 const MIN_W = 960;
 const MIN_H = 620;
@@ -39,11 +70,18 @@ let tray: Tray | null = null;
 let closeToTray = false;
 let quitting = false;
 let db: FilotecaDb;
+let slicing: SlicingService | null = null;
+let opportunities: OpportunitiesService | null = null;
 let cachedSettings: Partial<Settings> = {};
 function refreshSettingsCache() {
   cachedSettings = db.getSettings();
 }
+function getMainLang(): Language {
+  return normalizeMainLang(cachedSettings.language);
+}
 let tempScanTimer: NodeJS.Timeout | null = null;
+let tempRescanInterval: NodeJS.Timeout | null = null;
+let tempScanInFlight = false;
 let initialTempScanScheduled = false;
 let companionCheckInFlight = false;
 
@@ -55,10 +93,16 @@ function resource(...p: string[]) {
     : path.join(__dirname, '..', '..', 'build', ...p);
 }
 
-function appIcon() {
+let cachedIcon: NativeImage | null = null;
+function appIconPath(): string {
   const ico = resource('icon.ico');
   const png = resource('icon.png');
-  return nativeImage.createFromPath(fs.existsSync(ico) ? ico : png);
+  return fs.existsSync(ico) ? ico : png;
+}
+function appIcon(): NativeImage {
+  if (cachedIcon) return cachedIcon;
+  cachedIcon = nativeImage.createFromPath(appIconPath());
+  return cachedIcon;
 }
 
 // ---------------------------------------------------------- estado ventana
@@ -72,21 +116,31 @@ interface WinState {
 const stateFile = () => path.join(app.getPath('userData'), 'window-state.json');
 
 function readWinState(): WinState {
-  const def: WinState = { width: 1360, height: 860, maximized: false };
+  const primary = screen.getPrimaryDisplay().workArea;
+  const def: WinState = {
+    width: Math.min(1360, primary.width),
+    height: Math.min(860, primary.height),
+    maximized: false,
+  };
   try {
     const s = JSON.parse(fs.readFileSync(stateFile(), 'utf8')) as WinState;
+    let targetArea = primary;
     // Asegura que la ventana caiga dentro de algún monitor visible.
     if (s.x !== undefined && s.y !== undefined) {
-      const visible = screen.getAllDisplays().some((d) => {
+      const matched = screen.getAllDisplays().find((d) => {
         const b = d.workArea;
         return s.x! < b.x + b.width - 80 && s.x! + s.width > b.x + 80 && s.y! >= b.y - 10 && s.y! < b.y + b.height - 60;
       });
-      if (!visible) {
+      if (!matched) {
         delete s.x;
         delete s.y;
+      } else {
+        targetArea = matched.workArea;
       }
     }
-    return { ...def, ...s, width: Math.max(MIN_W, s.width), height: Math.max(MIN_H, s.height) };
+    const width = Math.min(targetArea.width, Math.max(MIN_W, s.width || def.width));
+    const height = Math.min(targetArea.height, Math.max(MIN_H, s.height || def.height));
+    return { ...def, ...s, width, height };
   } catch {
     return def;
   }
@@ -113,6 +167,7 @@ function overlayColors(dark: boolean) {
 function createWindow() {
   const st = readWinState();
   const dark = nativeTheme.shouldUseDarkColors;
+  const iconFile = appIconPath();
   win = new BrowserWindow({
     x: st.x,
     y: st.y,
@@ -122,12 +177,13 @@ function createWindow() {
     minHeight: MIN_H,
     show: false,
     title: 'Filoteca',
-    icon: appIcon(),
+    icon: iconFile,
     backgroundColor: dark ? '#0d0e10' : '#f4f3ef',
     titleBarStyle: 'hidden',
     titleBarOverlay: overlayColors(dark),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
+      additionalArguments: isPreviewBuild ? ['--filoteca-channel=preview'] : [],
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
@@ -135,15 +191,48 @@ function createWindow() {
     },
   });
 
-  if (st.maximized) win.maximize();
-  win.once('ready-to-show', () => {
-    win?.show();
+  try {
+    const img = appIcon();
+    if (!img.isEmpty()) win.setIcon(img);
+  } catch {
+    /* ignore */
+  }
+
+  let initialShown = false;
+  let showFallbackTimer: NodeJS.Timeout | null = null;
+  const revealWindow = () => {
+    if (initialShown || !win || win.isDestroyed()) return;
+    initialShown = true;
+    if (showFallbackTimer) {
+      clearTimeout(showFallbackTimer);
+      showFallbackTimer = null;
+    }
+    // Maximizar SOLO cuando el contenido ya está listo para pintarse (evita ventana en negro previa en Windows)
+    if (st.maximized) win.maximize();
+    win.show();
+    win.focus();
     if (!initialTempScanScheduled) {
       initialTempScanScheduled = true;
       tempScanTimer = setTimeout(() => {
         tempScanTimer = null;
         void scanRecentTempSlices();
-      }, 1000);
+      }, 3500);
+    }
+  };
+
+  win.once('ready-to-show', revealWindow);
+  win.webContents.once('did-finish-load', () => {
+    if (!initialShown) {
+      showFallbackTimer = setTimeout(revealWindow, 180);
+    }
+  });
+  showFallbackTimer = setTimeout(revealWindow, 3000);
+
+  let reloadedOnCrash = false;
+  win.webContents.on('render-process-gone', (_e, details) => {
+    if (!reloadedOnCrash && details.reason !== 'clean-exit' && win && !win.isDestroyed()) {
+      reloadedOnCrash = true;
+      win.webContents.reload();
     }
   });
 
@@ -177,50 +266,69 @@ function createWindow() {
 }
 
 // --------------------------------------------------------------------- tray
+let lastTrayMenuLang: Language | null = null;
+
+function showMainWindow() {
+  if (!win) createWindow();
+  if (win?.isMinimized()) win.restore();
+  win?.show();
+  win?.focus();
+}
+
+function buildTrayMenu(lang: Language): Menu {
+  const m = getMainMessages(lang).tray;
+  return Menu.buildFromTemplate([
+    { label: m.open, click: showMainWindow },
+    {
+      label: m.newRoll,
+      click: () => {
+        showMainWindow();
+        win?.webContents.send('menu-action', 'new-roll');
+      },
+    },
+    {
+      label: m.shopping,
+      click: () => {
+        showMainWindow();
+        win?.webContents.send('menu-action', 'view-shopping');
+      },
+    },
+    { type: 'separator' },
+    {
+      label: m.quit,
+      click: () => {
+        quitting = true;
+        app.quit();
+      },
+    },
+  ]);
+}
+
+function refreshTrayMenu(force = false) {
+  if (!tray) return;
+  const lang = getMainLang();
+  if (!force && lastTrayMenuLang === lang) return;
+  tray.setToolTip(getMainMessages(lang).tray.tooltip);
+  tray.setContextMenu(buildTrayMenu(lang));
+  lastTrayMenuLang = lang;
+}
+
 function setTray(enabled: boolean, toTray: boolean) {
   closeToTray = enabled && toTray;
   if (!enabled) {
     tray?.destroy();
     tray = null;
+    lastTrayMenuLang = null;
     return;
   }
-  if (tray) return;
+  if (tray) {
+    refreshTrayMenu();
+    return;
+  }
   const img = appIcon().resize({ width: 16, height: 16 });
   tray = new Tray(img);
-  tray.setToolTip('Filoteca');
-  const show = () => {
-    if (!win) createWindow();
-    win?.show();
-    win?.focus();
-  };
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: 'Abrir Filoteca', click: show },
-      {
-        label: 'Nuevo rollo…',
-        click: () => {
-          show();
-          win?.webContents.send('menu-action', 'new-roll');
-        },
-      },
-      {
-        label: 'Lista de compras',
-        click: () => {
-          show();
-          win?.webContents.send('menu-action', 'view-shopping');
-        },
-      },
-      { type: 'separator' },
-      {
-        label: 'Salir',
-        click: () => {
-          quitting = true;
-          app.quit();
-        },
-      },
-    ]),
-  );
-  tray.on('click', show);
+  tray.on('click', showMainWindow);
+  refreshTrayMenu(true);
 }
 
 // ---------------------------------------------------------------------- IPC
@@ -259,6 +367,10 @@ let companionCheckInterval: NodeJS.Timeout | null = null;
 
 function handleIncomingGcodeFile(fullPath: string) {
   if (!fullPath) return;
+  if (slicing) {
+    const projectPath = path.relative(slicing.root, path.resolve(fullPath));
+    if (!path.isAbsolute(projectPath) && projectPath !== '..' && !projectPath.startsWith('..' + path.sep)) return;
+  }
   const lower = path.basename(fullPath).toLowerCase();
   if (lower.endsWith('.tmp') || lower.endsWith('.crdownload') || lower.endsWith('.part')) return;
   if (!lower.endsWith('.metadata') && !lower.endsWith('.gcode')) return;
@@ -277,11 +389,13 @@ function handleIncomingGcodeFile(fullPath: string) {
       processedGcodeKeys.add(key);
 
       const snapshot = db.load();
+      const lang = getMainLang();
       const job = parseGcodeFileFromDisk(
         fullPath,
         getThumbnailsDir(),
         snapshot.rolls,
         snapshot.settings.rememberedMappings,
+        lang,
       );
       if (job) {
         db.upsertGcodeJob(job);
@@ -289,9 +403,10 @@ function handleIncomingGcodeFile(fullPath: string) {
         if (win) {
           win.webContents.send('gcode-imported', job);
           if (Notification.isSupported()) {
+            const notif = getMainMessages(lang).notifications.gcodeDetected;
             new Notification({
-              title: 'Laminado detectado',
-              body: `${job.jobName} (${job.totalGrams} g) listo en Bandeja.`,
+              title: notif.title,
+              body: notif.body(job.jobName, job.totalGrams),
               icon: appIcon(),
             }).show();
           }
@@ -354,14 +469,20 @@ function startTempDirWatcher() {
       }
     }
   }
+
+  if (tempRescanInterval) clearInterval(tempRescanInterval);
+  tempRescanInterval = setInterval(() => {
+    void scanRecentTempSlices(Date.now() - 10 * 60 * 1000);
+  }, 30_000);
 }
 
-async function scanRecentTempSlices() {
-  if (quitting) return;
-  const tempDirs = getSlicerTempDirs();
+async function scanRecentTempSlices(cutoffMs = Date.now() - 24 * 3600 * 1000) {
+  if (quitting || tempScanInFlight) return;
+  tempScanInFlight = true;
+  const customFolder = cachedSettings.watchedGcodeFolder;
+  const tempDirs = [...new Set([...getSlicerTempDirs(), ...(customFolder ? [customFolder] : [])].map((dir) => path.resolve(dir)))];
   try {
-    const recentFiles: string[] = [];
-    const cutoffMs = Date.now() - 24 * 3600 * 1000;
+    const recentFiles: Array<{ path: string; key: string }> = [];
 
     async function walk(dir: string, depth = 0) {
       if (depth > 5 || quitting) return;
@@ -378,7 +499,8 @@ async function scanRecentTempSlices() {
               try {
                 const stat = await fs.promises.stat(full);
                 if (stat.mtimeMs > cutoffMs) {
-                  recentFiles.push(full);
+                  const key = `${full}:${stat.size}:${stat.mtimeMs}`;
+                  if (!processedGcodeKeys.has(key)) recentFiles.push({ path: full, key });
                 }
               } catch {
                 /* ignore */
@@ -401,16 +523,18 @@ async function scanRecentTempSlices() {
     const snapshot = db.load();
     const existingJobHashes = new Set(snapshot.gcodeJobs.map((j) => j.fileHash || j.filepath));
 
-    for (const file of recentFiles) {
+    for (const { path: file, key } of recentFiles) {
       if (quitting) return;
       await new Promise<void>((r) => setImmediate(r));
       if (quitting) return;
+      processedGcodeKeys.add(key);
       try {
         const job = parseGcodeFileFromDisk(
           file,
           getThumbnailsDir(),
           snapshot.rolls,
           snapshot.settings.rememberedMappings,
+          getMainLang(),
         );
         if (job && !existingJobHashes.has(job.fileHash) && !existingJobHashes.has(job.filepath)) {
           existingJobHashes.add(job.fileHash);
@@ -425,6 +549,8 @@ async function scanRecentTempSlices() {
     }
   } catch (err) {
     console.error('[scanRecentTempSlices] Error:', err);
+  } finally {
+    tempScanInFlight = false;
   }
 }
 
@@ -452,7 +578,7 @@ function startCompanionWatcher() {
   if (companionCheckInterval) clearInterval(companionCheckInterval);
 
   companionCheckInterval = setInterval(async () => {
-    if (quitting || companionCheckInFlight) return;
+    if (quitting || companionCheckInFlight || slicing?.busy) return;
     companionCheckInFlight = true;
     try {
       const settings = cachedSettings;
@@ -463,6 +589,7 @@ function startCompanionWatcher() {
 
       const targetExe = settings.companionSlicerExe || 'AnycubicSlicerNext.exe';
       const isNowRunning = await checkSlicerRunning(targetExe);
+      if (quitting || slicing?.busy) return;
 
       if (!slicerRunning && isNowRunning) {
         // Slicer acaba de abrirse
@@ -509,8 +636,119 @@ function startCompanionWatcher() {
   }, 5000);
 }
 
+function windowHandle<T, Args extends unknown[]>(name: string, fn: (...args: Args) => T | Promise<T>) {
+    ipcMain.handle(name, async (event: IpcMainInvokeEvent, ...args: Args): Promise<Result<T>> => {
+      try {
+        if (!win || event.sender !== win.webContents || event.senderFrame !== event.sender.mainFrame) {
+          return { ok: false, error: getMainMessages(getMainLang()).dialogs.unauthorizedOriginError };
+        }
+        return { ok: true, data: await fn(...args) };
+      } catch (error) {
+        return { ok: false, error: (error as Error).message || String(error) };
+      }
+    });
+}
+
+function registerSlicingIpc() {
+  if (!slicing) return;
+  const svc = slicing;
+  function sliceHandle<T, Args extends unknown[]>(name: string, fn: (...args: Args) => T | Promise<T>) {
+    windowHandle(`slicing:${name}`, fn);
+  }
+  sliceHandle('connection', () => svc.connection());
+  sliceHandle('chooseExecutable', async () => {
+    const result = await dialog.showOpenDialog(win!, {
+      title: getMainMessages(getMainLang()).dialogs.chooseSlicerMcpTitle,
+      defaultPath: svc.executable(),
+      properties: ['openFile'],
+      filters: [{ name: 'Anycubic Slicer MCP', extensions: ['exe'] }],
+    });
+    if (result.canceled || !result.filePaths[0]) return false;
+    await svc.setExecutable(result.filePaths[0]);
+    return true;
+  });
+  sliceHandle('chooseModel', async () => {
+    const result = await dialog.showOpenDialog(win!, {
+      title: getMainMessages(getMainLang()).dialogs.chooseStlTitle,
+      properties: ['openFile'],
+      filters: [{ name: 'STL', extensions: ['stl'] }],
+    });
+    return result.canceled || !result.filePaths[0] ? null : svc.selectModel(result.filePaths[0]);
+  });
+  sliceHandle('profiles', (printer: string) => svc.profiles(printer));
+  sliceHandle('retryWithBaseProfile', (jobId: string) => svc.retryWithBaseProfile(jobId));
+  sliceHandle('start', (request: SliceRequest) => svc.start(request));
+  sliceHandle('list', () => db.listSliceJobs());
+  sliceHandle('cancel', (jobId: string) => svc.cancel(jobId));
+  sliceHandle('preview', (jobId: string) => svc.preview(jobId));
+  sliceHandle('reveal', async (jobId: string) => {
+    const error = await shell.openPath(await svc.outputFolder(jobId));
+    if (error) throw new Error(error);
+  });
+}
+
+function registerOpportunitiesIpc() {
+  if (!opportunities) return;
+  const opp = opportunities;
+  windowHandle('opportunities:list', () => opp.refresh());
+  windowHandle('opportunities:chooseFolder', async () => {
+    const result = await dialog.showOpenDialog(win!, {
+      title: 'Carpeta de investigación semanal', defaultPath: opp.folder(), properties: ['openDirectory'],
+    });
+    if (result.canceled || !result.filePaths[0]) return false;
+    await opp.setFolder(result.filePaths[0]);
+    return true;
+  });
+  windowHandle('opportunities:importReport', async () => {
+    const result = await dialog.showOpenDialog(win!, {
+      title: 'Importar informe semanal', defaultPath: opp.folder(), properties: ['openFile'],
+      filters: [{ name: 'Informe JSON', extensions: ['json'] }],
+    });
+    return result.canceled || !result.filePaths[0] ? 0 : opp.importFile(result.filePaths[0]);
+  });
+  windowHandle('opportunities:review', (key: string, decision: 'approved' | 'discarded') => opp.review(key, decision));
+  windowHandle('opportunities:selectModel', async (key: string, attribution: string | null) => {
+    const result = await dialog.showOpenDialog(win!, {
+      title: 'Seleccionar STL propio o autorizado', properties: ['openFile'],
+      filters: [{ name: 'STL', extensions: ['stl'] }],
+    });
+    return result.canceled || !result.filePaths[0] ? null : opp.attachModel(key, result.filePaths[0], attribution);
+  });
+  windowHandle('opportunities:prepareSlice', (key: string) => {
+    if (!slicing) throw new Error(getMainMessages(getMainLang()).dialogs.unauthorizedOriginError);
+    return slicing.selectModel(opp.modelPath(key));
+  });
+  windowHandle('opportunities:readModel', (key: string) => opp.readModel(key));
+  windowHandle('opportunities:saveImages', (key: string, images: Uint8Array[]) => opp.saveImages(key, images));
+  windowHandle('opportunities:thumbnail', (key: string) => opp.thumbnail(key));
+  windowHandle('opportunities:reveal', async (key: string) => {
+    const error = await shell.openPath(await opp.outputFolder(key));
+    if (error) throw new Error(error);
+  });
+}
+
+let cachedLanguagePack: unknown = null;
+
+function registerLanguagePack() {
+  cachedLanguagePack = null;
+  try {
+    const file = path.join(app.getPath('userData'), 'translations.v1.json');
+    if (fs.existsSync(file)) {
+      if (fs.statSync(file).size > 1024 * 1024) throw new Error('Language pack exceeds 1 MiB');
+      const data: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(file)));
+      if (!installLanguagePack(data)) throw new Error('Invalid language pack');
+      cachedLanguagePack = data;
+    }
+  } catch {
+    console.warn('[localization] Using bundled catalogs because translations.v1.json could not be loaded.');
+  }
+}
+
 function registerIpc() {
-  handle('db:load', () => db.load());
+  handle('db:load', () => {
+    const snap = db.load();
+    return cachedLanguagePack ? { ...snap, languagePack: cachedLanguagePack } : snap;
+  });
   handle('db:upsertRoll', (r) => db.upsertRoll(r));
   handle('db:upsertRolls', (r) => db.upsertRolls(r));
   handle('db:deleteRoll', (id) => db.deleteRoll(id));
@@ -524,21 +762,27 @@ function registerIpc() {
   handle('db:upsertGcodeJob', (j) => db.upsertGcodeJob(j));
   handle('db:deleteGcodeJob', (id) => db.deleteGcodeJob(id));
   handle('db:setSetting', (k, v) => {
+    if (k === SLICER_EXECUTABLE_SETTING || k === RESEARCH_FOLDER_SETTING) {
+      throw new Error(getMainMessages(getMainLang()).dialogs.changePathInToolError);
+    }
     db.setSetting(k, v);
     refreshSettingsCache();
     if (k === 'watchedGcodeFolder') {
       setupWatchedFolder(String(v || ''));
+    } else if (k === 'language' && tray !== null) {
+      refreshTrayMenu();
     }
   });
   handle('db:replaceAll', (d) => db.replaceAll(d));
   handle('db:path', () => db.file);
 
   handle('backup:create', async () => {
+    const msgs = getMainMessages(getMainLang()).dialogs;
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
     const r = await dialog.showSaveDialog(win!, {
-      title: 'Guardar copia de seguridad',
+      title: msgs.backupCreateTitle,
       defaultPath: path.join(app.getPath('documents'), `filoteca-backup-${stamp}.db`),
-      filters: [{ name: 'Backup de Filoteca', extensions: ['db'] }],
+      filters: [{ name: msgs.backupFilterName, extensions: ['db'] }],
     });
     if (r.canceled || !r.filePath) return null;
     db.backupTo(r.filePath);
@@ -546,15 +790,21 @@ function registerIpc() {
   });
 
   handle('backup:restore', async () => {
+    const msgs = getMainMessages(getMainLang()).dialogs;
     const r = await dialog.showOpenDialog(win!, {
-      title: 'Restaurar copia de seguridad',
+      title: msgs.backupRestoreTitle,
       properties: ['openFile'],
-      filters: [{ name: 'Backup de Filoteca', extensions: ['db'] }],
+      filters: [{ name: msgs.backupFilterName, extensions: ['db'] }],
     });
     if (r.canceled || !r.filePaths[0]) return false;
+    if (slicing?.busy) throw new Error(msgs.slicingBusyRestoreError);
     db.restoreFrom(r.filePaths[0]);
+    db.interruptSliceJobs();
     refreshSettingsCache();
     setupWatchedFolder(cachedSettings.watchedGcodeFolder || '');
+    if (tray !== null) {
+      refreshTrayMenu();
+    }
     return true;
   });
 
@@ -573,16 +823,17 @@ function registerIpc() {
     if (r.canceled || !r.filePaths[0]) return null;
     const p = r.filePaths[0];
     const stat = fs.statSync(p);
-    if (stat.size > 25 * 1024 * 1024) throw new Error('El archivo es demasiado grande (máx. 25 MB).');
+    if (stat.size > 25 * 1024 * 1024) throw new Error(getMainMessages(getMainLang()).dialogs.fileTooLargeError);
     return { name: path.basename(p), content: fs.readFileSync(p, 'utf8') };
   });
 
   ipcMain.handle('file:openMultiple', async (_e, filters?: FileFilter[]): Promise<string[]> => {
     try {
       const activeWin = win && !win.isDestroyed() ? win : undefined;
+      const msgs = getMainMessages(getMainLang()).dialogs;
       const defaultFilters: FileFilter[] = [
-        { name: 'Archivos de laminador (.gcode, .3mf, .metadata)', extensions: ['gcode', '3mf', 'metadata'] },
-        { name: 'Todos los archivos', extensions: ['*'] },
+        { name: msgs.slicerFilesFilter, extensions: ['gcode', '3mf', 'metadata'] },
+        { name: msgs.allFilesFilter, extensions: ['*'] },
       ];
       const opts: Electron.OpenDialogOptions = {
         properties: ['openFile', 'multiSelections'],
@@ -629,17 +880,24 @@ function registerIpc() {
 
   handle('file:parseGcodePath', async (filepath: string) => {
     const snapshot = db.load();
-    return parseGcodeFileFromDisk(filepath, getThumbnailsDir(), snapshot.rolls, snapshot.settings.rememberedMappings);
+    return parseGcodeFileFromDisk(
+      filepath,
+      getThumbnailsDir(),
+      snapshot.rolls,
+      snapshot.settings.rememberedMappings,
+      getMainLang(),
+    );
   });
 
   handle('file:parseGcodeBatch', async (filepaths: string[]): Promise<GcodeJob[]> => {
     if (!Array.isArray(filepaths) || filepaths.length === 0) return [];
     const snapshot = db.load();
     const thumbsDir = getThumbnailsDir();
+    const lang = getMainLang();
     const jobs: GcodeJob[] = [];
     for (const fp of filepaths) {
       if (typeof fp !== 'string' || !fp) continue;
-      const job = parseGcodeFileFromDisk(fp, thumbsDir, snapshot.rolls, snapshot.settings.rememberedMappings);
+      const job = parseGcodeFileFromDisk(fp, thumbsDir, snapshot.rolls, snapshot.settings.rememberedMappings, lang);
       if (job) jobs.push(job);
     }
     return jobs;
@@ -717,7 +975,13 @@ if (!app.requestSingleInstanceLock()) {
     }
     if (target && fs.existsSync(target)) {
       const snapshot = db.load();
-      const job = parseGcodeFileFromDisk(target, getThumbnailsDir(), snapshot.rolls, snapshot.settings.rememberedMappings);
+      const job = parseGcodeFileFromDisk(
+        target,
+        getThumbnailsDir(),
+        snapshot.rolls,
+        snapshot.settings.rememberedMappings,
+        getMainLang(),
+      );
       if (job) {
         db.upsertGcodeJob(job);
         win.webContents.send('gcode-imported', job);
@@ -726,6 +990,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(async () => {
+    registerLanguagePack();
     const MEDIA_MIME: Record<string, string> = {
       '.png': 'image/png',
       '.jpg': 'image/jpeg',
@@ -782,11 +1047,31 @@ if (!app.requestSingleInstanceLock()) {
     db = new FilotecaDb(app.getPath('userData'));
     try {
       await db.init();
+      db.interruptSliceJobs();
     } catch (err) {
-      dialog.showErrorBox('Filoteca', `No se pudo abrir la base de datos:\n${(err as Error).message}`);
+      const msgs = getMainMessages(localeToLang(app.getLocale())).dialogs;
+      dialog.showErrorBox(msgs.dbOpenErrorTitle, msgs.dbOpenErrorBody((err as Error).message));
+      app.exit(1);
+      return;
+    }
+    if (!isPreviewBuild) {
+      slicing = new SlicingService(db, app.getPath('userData'));
+      const executableFolder = path.dirname(app.getPath('exe'));
+      const packageRoot = !app.isPackaged ? path.join(app.getAppPath(), 'release', 'experimental')
+        : process.env.PORTABLE_EXECUTABLE_DIR ?? (path.basename(executableFolder) === 'win-unpacked'
+          ? path.dirname(executableFolder) : executableFolder);
+      const releaseRoot = path.dirname(packageRoot);
+      const researchRoot = path.basename(releaseRoot) === 'experimental' && path.basename(packageRoot) === app.getVersion()
+        ? releaseRoot : packageRoot;
+      opportunities = new OpportunitiesService(db, app.getPath('userData'),
+        process.env.FILOTECA_RESEARCH_DIR || path.join(researchRoot, 'investigacion-semanal'));
     }
     refreshSettingsCache();
     registerIpc();
+    if (!isPreviewBuild) {
+      registerSlicingIpc();
+      registerOpportunitiesIpc();
+    }
     createWindow();
 
     // Activa carpeta vigilada si está configurada
@@ -814,7 +1099,13 @@ if (!app.requestSingleInstanceLock()) {
     if (initialTarget && fs.existsSync(initialTarget)) {
       setTimeout(() => {
         const snapshot = db.load();
-        const job = parseGcodeFileFromDisk(initialTarget, getThumbnailsDir(), snapshot.rolls, snapshot.settings.rememberedMappings);
+        const job = parseGcodeFileFromDisk(
+          initialTarget,
+          getThumbnailsDir(),
+          snapshot.rolls,
+          snapshot.settings.rememberedMappings,
+          getMainLang(),
+        );
         if (job && win) {
           db.upsertGcodeJob(job);
           win.webContents.send('gcode-imported', job);
@@ -823,8 +1114,12 @@ if (!app.requestSingleInstanceLock()) {
     }
   });
 
-  app.on('before-quit', () => {
+  app.on('before-quit', (event) => {
     quitting = true;
+    if (slicing?.busy) {
+      event.preventDefault();
+      void slicing.stop()?.finally(() => app.quit());
+    }
     if (tempScanTimer) {
       clearTimeout(tempScanTimer);
       tempScanTimer = null;
@@ -832,6 +1127,10 @@ if (!app.requestSingleInstanceLock()) {
     if (companionCheckInterval) {
       clearInterval(companionCheckInterval);
       companionCheckInterval = null;
+    }
+    if (tempRescanInterval) {
+      clearInterval(tempRescanInterval);
+      tempRescanInterval = null;
     }
     try {
       db?.flushNow();
