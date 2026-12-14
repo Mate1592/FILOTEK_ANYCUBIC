@@ -1,18 +1,18 @@
 <h1 align="center">Filoteca 🧵</h1>
 
-[English](README.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md)
-
-> Gracias a [@ACAsquare19](https://github.com/ACAsquare19) por los seis idiomas, los formatos regionales y la barra adaptable.
-
 <p align="center">
   <b>Inventario de Filamento para Impresión 3D — Visual, Inteligente y 100% Offline</b>
+</p>
+
+<p align="center">
+  <a href="README.md">🇺🇸 English</a> · <a href="#">🇨🇴 Español</a> · <a href="README.it.md">🇮🇹 Italiano</a> · <a href="README.pt.md">🇧🇷 Português</a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?style=flat-square&logo=windows" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/Licencia-MIT-green?style=flat-square" alt="MIT License" />
   <img src="https://img.shields.io/badge/100%25-Offline-4CAF50?style=flat-square" alt="100% Offline" />
-  <img src="https://img.shields.io/badge/Versión-v2.1.1-blue?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Versión-v2.1.2-blue?style=flat-square" alt="Version" />
 </p>
 
 > Desarrollado por **TermuxX solutions** — Una aplicación de escritorio moderna que transforma las típicas hojas de cálculo de filamento en una estantería 3D interactiva para tu taller. Gestiona tus bobinas visualmente, controla el consumo en tiempo real, recibe alertas de reabastecimiento y sincroniza automáticamente con tu laminador.
@@ -160,7 +160,7 @@ Configura tema, idioma, umbrales de alerta, tiempos de reabastecimiento y compor
 
 ## 🌍 Multi-Idioma, Moneda Local y Temas
 
-- **4 Idiomas Integrados** — Español 🇨🇴, English 🇺🇸, Português 🇧🇷 e Italiano 🇮🇹. [Guía de traducción](docs/localization.md).
+- **6 Idiomas Integrados** — Español 🇨🇴, English 🇺🇸, Português 🇧🇷, Italiano 🇮🇹, Deutsch 🇩🇪 y Français 🇫🇷. [Guía de traducción](docs/localization.es.md).
 - **Soporte de Moneda Local** — COP (\$), USD (\$), EUR (€), BRL (R\$) y más.
 - **Modo Oscuro y Claro** — Estética pulida de taller maker diseñada para tu estudio.
 
@@ -172,13 +172,10 @@ Tus datos nunca salen de tu computador. Sin cuentas, sin nube, sin internet, sin
 
 ---
 
-## 🚀 Descarga Rápida (Sin Instalación)
+## 🚀 Descarga para Windows 10/11 x64
 
-1. Ve a **[Releases](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases)**.
-2. Descarga **`Filoteca-Portable-2.1.1.exe`**.
-3. Doble clic para iniciar — funciona desde tu escritorio o una memoria USB.
-
-*(También hay disponible un instalador clásico `Filoteca-Setup-2.1.1.exe` si prefieres accesos directos en el Menú Inicio).*
+- **[Instalador · recomendado](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/download/v2.1.2/Filoteca-Setup-2.1.2.exe)**. Instálalo una vez y abre Filoteca desde el menú Inicio para que arranque más rápido.
+- **[Portable](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/download/v2.1.2/Filoteca-Portable-2.1.2.exe)**. Ábrelo con doble clic sin instalar. Extrae sus archivos automáticamente en cada inicio, por lo que puede tardar más.
 
 ---
 
@@ -186,6 +183,7 @@ Tus datos nunca salen de tu computador. Sin cuentas, sin nube, sin internet, sin
 
 - **Dudas, ideas y fotos de talleres:** [GitHub Discussions](https://github.com/Mate1592/FILOTEK_ANYCUBIC/discussions)
 - **Reporte de errores o sugerencias:** [GitHub Issues](https://github.com/Mate1592/FILOTEK_ANYCUBIC/issues)
+- **Colaboradores:** Agradecimiento especial a [@ACAsquare19](https://github.com/ACAsquare19) por su aporte en la localización a 6 idiomas, formatos regionales y mejoras en la barra adaptable.
 
 ---
 

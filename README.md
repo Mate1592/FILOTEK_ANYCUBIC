@@ -1,18 +1,18 @@
 <h1 align="center">Filoteca 🧵</h1>
 
-[English](README.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md)
-
-> Thanks to [@ACAsquare19](https://github.com/ACAsquare19) for the six languages, regional formats and adaptive toolbar.
-
 <p align="center">
   <b>3D Printing Filament Inventory — Visual, Smart & 100% Offline</b>
+</p>
+
+<p align="center">
+  <a href="#">🇺🇸 English</a> · <a href="README.es.md">🇪🇸 Español</a> · <a href="README.it.md">🇮🇹 Italiano</a> · <a href="README.pt.md">🇧🇷 Português</a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?style=flat-square&logo=windows" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT License" />
   <img src="https://img.shields.io/badge/100%25-Offline-4CAF50?style=flat-square" alt="100% Offline" />
-  <img src="https://img.shields.io/badge/Version-v2.1.1-blue?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v2.1.2-blue?style=flat-square" alt="Version" />
 </p>
 
 > Developed by **TermuxX solutions** — A modern desktop app that turns boring filament spreadsheets into an interactive 3D workshop shelf. Manage spools visually, track consumption in real time, get smart restock alerts, and connect seamlessly with your slicer.
@@ -160,7 +160,7 @@ Configure theme, language, alert thresholds, restock lead times, and slicer comp
 
 ## 🌍 Multi-Language, Currency & Themes
 
-- **4 Languages Built-In** — English, Español 🇨🇴, Português 🇧🇷, and Italiano 🇮🇹. [Updating translations](docs/localization.md).
+- **6 Languages Built-In** — English 🇺🇸, Español 🇨🇴, Português 🇧🇷, Italiano 🇮🇹, Deutsch 🇩🇪, and Français 🇫🇷. [Updating translations](docs/localization.md).
 - **Local Currency Support** — COP (\$), USD (\$), EUR (€), BRL (R\$), and more.
 - **Dark & Light Modes** — A polished maker aesthetic designed for your workshop.
 
@@ -172,13 +172,10 @@ Your data never leaves your computer. No accounts, no cloud, no internet require
 
 ---
 
-## 🚀 Quick Start (No Installation Required)
+## 🚀 Download for Windows 10/11 x64
 
-1. Go to **[Releases](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases)**.
-2. Download **`Filoteca-Portable-2.1.1.exe`**.
-3. Double-click to launch — runs from your desktop or a USB drive.
-
-*(An optional installer `Filoteca-Setup-2.1.1.exe` is also available if you prefer Start Menu shortcuts).*
+- **[Installer · recommended](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/download/v2.1.2/Filoteca-Setup-2.1.2.exe)**. Install once, then open Filoteca from the Start menu for faster startup.
+- **[Portable](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/download/v2.1.2/Filoteca-Portable-2.1.2.exe)**. Double-click the file to run without installing. It unpacks automatically on each launch, so startup can take longer.
 
 ---
 
@@ -186,6 +183,7 @@ Your data never leaves your computer. No accounts, no cloud, no internet require
 
 - **Discussions & Ideas:** [GitHub Discussions](https://github.com/Mate1592/FILOTEK_ANYCUBIC/discussions)
 - **Bug Reports & Suggestions:** [GitHub Issues](https://github.com/Mate1592/FILOTEK_ANYCUBIC/issues)
+- **Contributors:** Special thanks to [@ACAsquare19](https://github.com/ACAsquare19) for contributing the 6-language localization, regional formats, and adaptive toolbar improvements.
 
 ---
 

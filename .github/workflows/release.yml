@@ -5,8 +5,9 @@ on:
     tags:
       - 'v*'
       - '!v*-preview.*'
-      # 2.1.1 is published with the verified Windows binaries from the release draft.
+      # These tags use the Windows binaries already verified in their release drafts.
       - '!v2.1.1'
+      - '!v2.1.2'
   workflow_dispatch:
     inputs:
       tag_name:

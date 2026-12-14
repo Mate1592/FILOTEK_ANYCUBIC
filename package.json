@@ -1,7 +1,7 @@
 {
   "name": "filoteca",
   "productName": "Filoteca",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "Inventario de filamento para impresión 3D",
   "author": "TermuxX solutions",
   "private": true,

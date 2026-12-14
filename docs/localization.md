@@ -4,7 +4,7 @@
 
 [Back to README](../README.md)
 
-Filoteca 2.1.1 includes six UI catalogs as separate UTF-8 JSON files under `src/shared/locales/`:
+Filoteca 2.1.2 includes six UI catalogs as separate UTF-8 JSON files under `src/shared/locales/`:
 
 - `src/shared/locales/es.json` (Spanish — reference catalog)
 - `src/shared/locales/en.json` (English)
