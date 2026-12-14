@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">🇺🇸 English</a> · <a href="#">🇨🇴 Español</a> · <a href="README.it.md">🇮🇹 Italiano</a> · <a href="README.pt.md">🇧🇷 Português</a>
+  <a href="../../README.md">🇺🇸 English</a> · <a href="#">🇨🇴 Español</a> · <a href="README.it.md">🇮🇹 Italiano</a> · <a href="README.pt.md">🇧🇷 Português</a>
 </p>
 
 <p align="center">
@@ -28,13 +28,13 @@ Cada bobina de tu inventario se renderiza como un **modelo 3D realista** que ref
 <td width="50%">
 
 ### ☀️ Modo Claro
-![Estantería Modo Claro](docs/screenshots/gallery/01-shelf-light.png)
+![Estantería Modo Claro](../screenshots/gallery/01-shelf-light.png)
 
 </td>
 <td width="50%">
 
 ### 🌙 Modo Oscuro
-![Estantería Modo Oscuro](docs/screenshots/gallery/03-shelf-dark.png)
+![Estantería Modo Oscuro](../screenshots/gallery/03-shelf-dark.png)
 
 </td>
 </tr>
@@ -49,12 +49,12 @@ Cada bobina de tu inventario se renderiza como un **modelo 3D realista** que ref
 <tr>
 <td width="50%">
 
-![Detalle — PETG Blanco Nube 100%](docs/screenshots/gallery/04-spool-detail.png)
+![Detalle — PETG Blanco Nube 100%](../screenshots/gallery/04-spool-detail.png)
 
 </td>
 <td width="50%">
 
-![Detalle — PLA Negro Carbón 87%](docs/screenshots/gallery/05-spool-detail-2.png)
+![Detalle — PLA Negro Carbón 87%](../screenshots/gallery/05-spool-detail-2.png)
 
 </td>
 </tr>
@@ -66,7 +66,7 @@ Cada bobina de tu inventario se renderiza como un **modelo 3D realista** que ref
 
 Filoteca vigila la carpeta temporal de tu laminador en segundo plano. En el momento en que laminas un modelo, aparece automáticamente en la **Bandeja Companion** de Filoteca — sin exportar archivos, sin arrastrar y soltar, sin buscar carpetas.
 
-![Bandeja Companion — Trabajos del Laminador Auto-Detectados](docs/screenshots/gallery/10-companion-tray.png)
+![Bandeja Companion — Trabajos del Laminador Auto-Detectados](../screenshots/gallery/10-companion-tray.png)
 
 - **Detección Instantánea en Segundo Plano** — Lamina tu modelo y Filoteca lo captura silenciosamente. Una insignia sutil `Bandeja (2)` se enciende en la barra de título.
 - **Emparejamiento Automático de Color** — Cada ranura de color se empareja automáticamente con la mejor bobina de tu inventario según similitud de color, marca y tipo de material.
@@ -82,7 +82,7 @@ Filoteca vigila la carpeta temporal de tu laminador en segundo plano. En el mome
 
 Un panel de analíticas integrado te ofrece una vista panorámica de todo tu inventario con gráficos interactivos e indicadores clave de rendimiento.
 
-![Panel de Estadísticas — Materiales, Marcas y KPIs](docs/screenshots/gallery/07-statistics.png)
+![Panel de Estadísticas — Materiales, Marcas y KPIs](../screenshots/gallery/07-statistics.png)
 
 - **Distribución por Material** — Visualiza cómo se compone tu inventario por tipo de filamento (PLA, PETG, ABS, TPU, etc.) con gráficos de dona interactivos.
 - **Panorama de Marcas** — Controla qué marcas dominan tu estantería y compara el valor del inventario entre proveedores.
@@ -95,14 +95,14 @@ Un panel de analíticas integrado te ofrece una vista panorámica de todo tu inv
 
 No te quedes sin filamento a mitad de una impresión. Filoteca monitorea tus patrones de consumo y te avisa antes de que sea tarde.
 
-![Previsión Inteligente de Reabastecimiento](docs/screenshots/gallery/08-replenishment.png)
+![Previsión Inteligente de Reabastecimiento](../screenshots/gallery/08-replenishment.png)
 
 - **Previsión de Consumo** — Rastrea tu uso de los últimos 30 días por bobina y estima cuándo se agotará.
 - **Alertas Semáforo** — 🔴 Crítico (pide ya), 🟡 Próximo (planifica), 🟢 Listo (todo bien).
 - **Detección de Bobinas de Respaldo** — ¿Ya tienes un rollo sellado de repuesto? Filoteca lo detecta y ajusta la urgencia.
 - **Lista de Compras en Un Clic** — Añade bobinas con bajo stock directamente a tu lista de suministros.
 
-![Lista de Compras con Sugerencias Automáticas](docs/screenshots/gallery/09-shopping.png)
+![Lista de Compras con Sugerencias Automáticas](../screenshots/gallery/09-shopping.png)
 
 ---
 
@@ -110,7 +110,7 @@ No te quedes sin filamento a mitad de una impresión. Filoteca monitorea tus pat
 
 Registra nuevos rollos de filamento rápidamente con chips de marca, paleta de colores hexadecimal, presets de material y una vista previa 3D en vivo que se actualiza mientras escribes.
 
-![Modal para Añadir Nueva Bobina](docs/screenshots/gallery/06-add-roll.png)
+![Modal para Añadir Nueva Bobina](../screenshots/gallery/06-add-roll.png)
 
 ---
 
@@ -119,7 +119,7 @@ Registra nuevos rollos de filamento rápidamente con chips de marca, paleta de c
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/assets/anycubic-slicer-next.png" width="90" alt="Anycubic Slicer Next Gen" />
+      <img src="../assets/anycubic-slicer-next.png" width="90" alt="Anycubic Slicer Next Gen" />
       <br /><br />
       <b>Anycubic Slicer Next Gen</b>
       <br />
@@ -127,7 +127,7 @@ Registra nuevos rollos de filamento rápidamente con chips de marca, paleta de c
       <p>Detección automática de piezas laminadas, ranuras multicolor, vistas previas de placa y estimaciones de material.</p>
     </td>
     <td align="center" width="50%">
-      <img src="docs/assets/orcaslicer.png" width="90" alt="OrcaSlicer" />
+      <img src="../assets/orcaslicer.png" width="90" alt="OrcaSlicer" />
       <br /><br />
       <b>OrcaSlicer</b>
       <br />
@@ -154,13 +154,13 @@ Filoteca 2.0 incorpora un conjunto integral de utilidades de taller para potenci
 
 Configura tema, idioma, umbrales de alerta, tiempos de reabastecimiento y comportamiento del companion — todo desde un panel de ajustes limpio.
 
-![Panel de Ajustes](docs/screenshots/gallery/02-settings.png)
+![Panel de Ajustes](../screenshots/gallery/02-settings.png)
 
 ---
 
 ## 🌍 Multi-Idioma, Moneda Local y Temas
 
-- **6 Idiomas Integrados** — Español 🇨🇴, English 🇺🇸, Português 🇧🇷, Italiano 🇮🇹, Deutsch 🇩🇪 y Français 🇫🇷. [Guía de traducción](docs/localization/localization.es.md).
+- **6 Idiomas Integrados** — Español 🇨🇴, English 🇺🇸, Português 🇧🇷, Italiano 🇮🇹, Deutsch 🇩🇪 y Français 🇫🇷. [Guía de traducción](../localization/localization.es.md).
 - **Soporte de Moneda Local** — COP (\$), USD (\$), EUR (€), BRL (R\$) y más.
 - **Modo Oscuro y Claro** — Estética pulida de taller maker diseñada para tu estudio.
 
@@ -218,7 +218,7 @@ npm run dist:portable
 
 ## 📄 Licencia
 
-Distribuido bajo la Licencia MIT. Consulta [`LICENSE`](LICENSE) para más detalles.
+Distribuido bajo la Licencia MIT. Consulta [`LICENSE`](../../LICENSE) para más detalles.
 
 ---
 

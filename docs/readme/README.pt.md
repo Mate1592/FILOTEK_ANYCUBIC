@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">🇺🇸 English</a> · <a href="README.es.md">🇪🇸 Español</a> · <a href="README.it.md">🇮🇹 Italiano</a> · <a href="#">🇧🇷 Português</a>
+  <a href="../../README.md">🇺🇸 English</a> · <a href="README.es.md">🇪🇸 Español</a> · <a href="README.it.md">🇮🇹 Italiano</a> · <a href="#">🇧🇷 Português</a>
 </p>
 
 <p align="center">
@@ -28,13 +28,13 @@ Cada carretel do seu inventário é renderizado como um **modelo 3D realista** q
 <td width="50%">
 
 ### ☀️ Modo Claro
-![Estante Modo Claro](docs/screenshots/gallery/01-shelf-light.png)
+![Estante Modo Claro](../screenshots/gallery/01-shelf-light.png)
 
 </td>
 <td width="50%">
 
 ### 🌙 Modo Escuro
-![Estante Modo Escuro](docs/screenshots/gallery/03-shelf-dark.png)
+![Estante Modo Escuro](../screenshots/gallery/03-shelf-dark.png)
 
 </td>
 </tr>
@@ -49,12 +49,12 @@ Cada carretel do seu inventário é renderizado como um **modelo 3D realista** q
 <tr>
 <td width="50%">
 
-![Detalhe — PETG Blanco Nube 100%](docs/screenshots/gallery/04-spool-detail.png)
+![Detalhe — PETG Blanco Nube 100%](../screenshots/gallery/04-spool-detail.png)
 
 </td>
 <td width="50%">
 
-![Detalhe — PLA Negro Carbón 87%](docs/screenshots/gallery/05-spool-detail-2.png)
+![Detalhe — PLA Negro Carbón 87%](../screenshots/gallery/05-spool-detail-2.png)
 
 </td>
 </tr>
@@ -66,7 +66,7 @@ Cada carretel do seu inventário é renderizado como um **modelo 3D realista** q
 
 O Filoteca monitora a pasta temporária do seu fatiador em segundo plano. No instante em que você fatia um modelo, ele aparece automaticamente na **Bandeja Companion** do Filoteca — sem exportações manuais, sem arrastar e soltar, sem procurar pastas.
 
-![Bandeja Companion — Trabalhos Auto-Detectados](docs/screenshots/gallery/10-companion-tray.png)
+![Bandeja Companion — Trabalhos Auto-Detectados](../screenshots/gallery/10-companion-tray.png)
 
 - **Detecção Instantânea em Segundo Plano** — Fatie seu modelo e o Filoteca captura tudo silenciosamente. Um selo discreto `Bandeja (2)` acende na barra de título.
 - **Correspondência Automática de Cores** — Cada slot de cor é associado automaticamente ao melhor carretel do seu estoque com base em semelhança de cor, marca e material.
@@ -82,7 +82,7 @@ O Filoteca monitora a pasta temporária do seu fatiador em segundo plano. No ins
 
 Um painel analítico integrado oferece uma visão geral de todo o estoque da sua oficina com gráficos interativos e indicadores-chave de desempenho.
 
-![Painel de Estatísticas — Materiais, Marcas e KPIs](docs/screenshots/gallery/07-statistics.png)
+![Painel de Estatísticas — Materiais, Marcas e KPIs](../screenshots/gallery/07-statistics.png)
 
 - **Distribuição por Material** — Veja como seu estoque se divide por tipo de filamento (PLA, PETG, ABS, TPU, etc.) com gráficos de rosca interativos.
 - **Panorama de Marcas** — Acompanhe quais marcas dominam sua estante e compare o valor do estoque entre fornecedores.
@@ -95,14 +95,14 @@ Um painel analítico integrado oferece uma visão geral de todo o estoque da sua
 
 Nunca mais fique sem filamento no meio de uma impressão. O Filoteca acompanha seus padrões de consumo e avisa antes que seja tarde.
 
-![Previsão Inteligente de Reabastecimento](docs/screenshots/gallery/08-replenishment.png)
+![Previsão Inteligente de Reabastecimento](../screenshots/gallery/08-replenishment.png)
 
 - **Previsão de Consumo** — Monitora seu uso dos últimos 30 dias por carretel e estima quando ele vai acabar.
 - **Alertas Semáforo** — 🔴 Crítico (compre agora), 🟡 Em breve (planeje), 🟢 Pronto (tudo certo).
 - **Detecção de Carretéis Reserva** — Já tem um rolo lacrado de reposição? O Filoteca detecta e ajusta a urgência.
 - **Lista de Compras em Um Clique** — Adicione carretéis com baixo estoque diretamente à sua lista de compras.
 
-![Lista de Compras com Sugestões Automáticas](docs/screenshots/gallery/09-shopping.png)
+![Lista de Compras com Sugestões Automáticas](../screenshots/gallery/09-shopping.png)
 
 ---
 
@@ -110,7 +110,7 @@ Nunca mais fique sem filamento no meio de uma impressão. O Filoteca acompanha s
 
 Cadastre novos rolos de filamento rapidamente com chips de marca, paleta de cores hexadecimal, presets de material e uma prévia 3D ao vivo que atualiza enquanto você digita.
 
-![Modal para Adicionar Novo Carretel](docs/screenshots/gallery/06-add-roll.png)
+![Modal para Adicionar Novo Carretel](../screenshots/gallery/06-add-roll.png)
 
 ---
 
@@ -119,7 +119,7 @@ Cadastre novos rolos de filamento rapidamente com chips de marca, paleta de core
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/assets/anycubic-slicer-next.png" width="90" alt="Anycubic Slicer Next Gen" />
+      <img src="../assets/anycubic-slicer-next.png" width="90" alt="Anycubic Slicer Next Gen" />
       <br /><br />
       <b>Anycubic Slicer Next Gen</b>
       <br />
@@ -127,7 +127,7 @@ Cadastre novos rolos de filamento rapidamente com chips de marca, paleta de core
       <p>Detecção automática de projetos fatiados, slots multicoloridos, prévias de mesa e estimativas de material.</p>
     </td>
     <td align="center" width="50%">
-      <img src="docs/assets/orcaslicer.png" width="90" alt="OrcaSlicer" />
+      <img src="../assets/orcaslicer.png" width="90" alt="OrcaSlicer" />
       <br /><br />
       <b>OrcaSlicer</b>
       <br />
@@ -154,13 +154,13 @@ O Filoteca 2.x reúne um conjunto dedicado de utilitários offline para agilizar
 
 Configure tema, cor de destaque, idioma, limites de alerta, prazos de reabastecimento e comportamento do companion do fatiador — tudo em um painel limpo.
 
-![Painel de Configurações](docs/screenshots/gallery/02-settings.png)
+![Painel de Configurações](../screenshots/gallery/02-settings.png)
 
 ---
 
 ## 🌍 Multi-Idioma, Moeda Local e Temas
 
-- **6 Idiomas Integrados** — English 🇺🇸, Español 🇨🇴, Português 🇧🇷, Italiano 🇮🇹, Deutsch 🇩🇪 e Français 🇫🇷. [Guia de traduções](docs/localization/localization.pt.md).
+- **6 Idiomas Integrados** — English 🇺🇸, Español 🇨🇴, Português 🇧🇷, Italiano 🇮🇹, Deutsch 🇩🇪 e Français 🇫🇷. [Guia de traduções](../localization/localization.pt.md).
 - **Suporte a Moeda Local** — COP (\$), USD (\$), EUR (€), BRL (R\$) e mais.
 - **Modos Escuro e Claro** — Estética maker refinada pensada para a sua oficina.
 

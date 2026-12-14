@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">🇺🇸 English</a> · <a href="README.es.md">🇪🇸 Español</a> · <a href="#">🇮🇹 Italiano</a> · <a href="README.pt.md">🇧🇷 Português</a>
+  <a href="../../README.md">🇺🇸 English</a> · <a href="README.es.md">🇪🇸 Español</a> · <a href="#">🇮🇹 Italiano</a> · <a href="README.pt.md">🇧🇷 Português</a>
 </p>
 
 <p align="center">
@@ -28,13 +28,13 @@ Ogni bobina del tuo inventario viene renderizzata come un **modello 3D realistic
 <td width="50%">
 
 ### ☀️ Modalità Chiara
-![Scaffale Modalità Chiara](docs/screenshots/gallery/01-shelf-light.png)
+![Scaffale Modalità Chiara](../screenshots/gallery/01-shelf-light.png)
 
 </td>
 <td width="50%">
 
 ### 🌙 Modalità Scura
-![Scaffale Modalità Scura](docs/screenshots/gallery/03-shelf-dark.png)
+![Scaffale Modalità Scura](../screenshots/gallery/03-shelf-dark.png)
 
 </td>
 </tr>
@@ -49,12 +49,12 @@ Ogni bobina del tuo inventario viene renderizzata come un **modello 3D realistic
 <tr>
 <td width="50%">
 
-![Dettaglio Bobina — PETG Blanco Nube 100%](docs/screenshots/gallery/04-spool-detail.png)
+![Dettaglio Bobina — PETG Blanco Nube 100%](../screenshots/gallery/04-spool-detail.png)
 
 </td>
 <td width="50%">
 
-![Dettaglio Bobina — PLA Negro Carbón 87%](docs/screenshots/gallery/05-spool-detail-2.png)
+![Dettaglio Bobina — PLA Negro Carbón 87%](../screenshots/gallery/05-spool-detail-2.png)
 
 </td>
 </tr>
@@ -66,7 +66,7 @@ Ogni bobina del tuo inventario viene renderizzata come un **modello 3D realistic
 
 Filoteca monitora in background la cartella temporanea del tuo slicer. Nel momento in cui esegui lo slicing di un modello, appare automaticamente nella **Coda Slicer** di Filoteca — senza esportazioni manuali, senza trascinare file e senza cercare cartelle.
 
-![Coda Slicer — Lavori Rilevati Automaticamente](docs/screenshots/gallery/10-companion-tray.png)
+![Coda Slicer — Lavori Rilevati Automaticamente](../screenshots/gallery/10-companion-tray.png)
 
 - **Rilevamento Istantaneo in Background** — Esegui lo slicing del modello e Filoteca lo rileva silenziosamente. Un badge discreto `Coda Slicer (2)` si accende nella barra del titolo.
 - **Abbinamento Automatico dei Colori** — Ogni slot colore viene abbinato automaticamente alla bobina più adatta del tuo inventario in base a somiglianza cromatica, marca e materiale.
@@ -82,7 +82,7 @@ Filoteca monitora in background la cartella temporanea del tuo slicer. Nel momen
 
 Una dashboard analitica integrata ti offre una visione completa del tuo inventario con grafici interattivi e indicatori chiave di prestazione.
 
-![Dashboard Statistiche — Materiali, Marche e KPI](docs/screenshots/gallery/07-statistics.png)
+![Dashboard Statistiche — Materiali, Marche e KPI](../screenshots/gallery/07-statistics.png)
 
 - **Distribuzione per Materiale** — Visualizza la ripartizione del tuo inventario per tipo di filamento (PLA, PETG, ABS, TPU, ecc.) con grafici a ciambella interattivi.
 - **Panoramica Marche** — Scopri quali marche dominano il tuo scaffale e confronta il valore dell'inventario tra i fornitori.
@@ -95,14 +95,14 @@ Una dashboard analitica integrata ti offre una visione completa del tuo inventar
 
 Non rimanere mai più senza filamento a metà stampa. Filoteca monitora i tuoi ritmi di consumo e ti avvisa prima che sia troppo tardi.
 
-![Previsione Intelligente di Rifornimento](docs/screenshots/gallery/08-replenishment.png)
+![Previsione Intelligente di Rifornimento](../screenshots/gallery/08-replenishment.png)
 
 - **Previsione dei Consumi** — Analizza l'utilizzo degli ultimi 30 giorni per ogni bobina e stima quando si esaurirà.
 - **Avvisi a Semaforo** — 🔴 Critico (ordina ora), 🟡 In esaurimento (pianifica), 🟢 Pronto (tutto ok).
 - **Rilevamento Bobine di Scorta** — Hai già una bobina sigillata di ricambio? Filoteca la rileva e adatta l'urgenza.
 - **Lista della Spesa in Un Clic** — Aggiungi le bobine con scorte basse direttamente alla tua lista acquisti.
 
-![Lista della Spesa con Suggerimenti Automatici](docs/screenshots/gallery/09-shopping.png)
+![Lista della Spesa con Suggerimenti Automatici](../screenshots/gallery/09-shopping.png)
 
 ---
 
@@ -110,7 +110,7 @@ Non rimanere mai più senza filamento a metà stampa. Filoteca monitora i tuoi r
 
 Registra rapidamente nuove bobine con chip rapidi per le marche, palette colori esadecimale, preset di materiale e un'anteprima 3D dal vivo che si aggiorna mentre scrivi.
 
-![Finestra Aggiungi Nuova Bobina](docs/screenshots/gallery/06-add-roll.png)
+![Finestra Aggiungi Nuova Bobina](../screenshots/gallery/06-add-roll.png)
 
 ---
 
@@ -119,7 +119,7 @@ Registra rapidamente nuove bobine con chip rapidi per le marche, palette colori 
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/assets/anycubic-slicer-next.png" width="90" alt="Anycubic Slicer Next Gen" />
+      <img src="../assets/anycubic-slicer-next.png" width="90" alt="Anycubic Slicer Next Gen" />
       <br /><br />
       <b>Anycubic Slicer Next Gen</b>
       <br />
@@ -127,7 +127,7 @@ Registra rapidamente nuove bobine con chip rapidi per le marche, palette colori 
       <p>Rilevamento automatico dei progetti elaborati, slot multicolore, anteprime dei piatti e stime del materiale.</p>
     </td>
     <td align="center" width="50%">
-      <img src="docs/assets/orcaslicer.png" width="90" alt="OrcaSlicer" />
+      <img src="../assets/orcaslicer.png" width="90" alt="OrcaSlicer" />
       <br /><br />
       <b>OrcaSlicer</b>
       <br />
@@ -154,13 +154,13 @@ Filoteca 2.x include una suite dedicata di utilità offline per semplificare la 
 
 Configura tema, colore di accento, lingua, soglie di avviso, tempi di rifornimento e comportamento del companion dello slicer — tutto da un pannello pulito e intuitivo.
 
-![Pannello Impostazioni](docs/screenshots/gallery/02-settings.png)
+![Pannello Impostazioni](../screenshots/gallery/02-settings.png)
 
 ---
 
 ## 🌍 Multi-Lingua, Valuta Locale e Temi
 
-- **6 Lingue Integrate** — English 🇺🇸, Español 🇨🇴, Português 🇧🇷, Italiano 🇮🇹, Deutsch 🇩🇪 e Français 🇫🇷. [Guida alle traduzioni](docs/localization/localization.it.md).
+- **6 Lingue Integrate** — English 🇺🇸, Español 🇨🇴, Português 🇧🇷, Italiano 🇮🇹, Deutsch 🇩🇪 e Français 🇫🇷. [Guida alle traduzioni](../localization/localization.it.md).
 - **Supporto Valuta Locale** — COP (\$), USD (\$), EUR (€), BRL (R\$) e altro.
 - **Modalità Scura e Chiara** — Un'estetica maker curata e progettata per il tuo laboratorio.
 

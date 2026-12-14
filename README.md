@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#">🇺🇸 English</a> · <a href="README.es.md">🇪🇸 Español</a> · <a href="README.it.md">🇮🇹 Italiano</a> · <a href="README.pt.md">🇧🇷 Português</a>
+  <a href="#">🇺🇸 English</a> · <a href="docs/readme/README.es.md">🇪🇸 Español</a> · <a href="docs/readme/README.it.md">🇮🇹 Italiano</a> · <a href="docs/readme/README.pt.md">🇧🇷 Português</a>
 </p>
 
 <p align="center">
