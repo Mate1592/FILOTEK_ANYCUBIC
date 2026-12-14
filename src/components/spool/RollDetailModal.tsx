@@ -107,7 +107,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
           className="relative w-full max-w-3xl rounded-3xl bg-elevated border border-line shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Top Bar with actions */}
+          {/* Barra superior de acciones */}
           <div className="flex items-center justify-between p-5 border-b border-line bg-surface-1/50 sticky top-0 z-20">
             <div className="flex items-center gap-3">
               <span
@@ -149,6 +149,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                     done: false,
                     createdAt: nowIso(),
                     sourceRollId: roll.id,
+                    colorName: roll.colorName, productId: roll.productId,
                     estimatedPrice: roll.price,
                   });
                   toast({
@@ -200,9 +201,9 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
             </div>
           </div>
 
-          {/* Modal Body */}
+          {/* Contenido del diálogo */}
           <div className="overflow-y-auto p-6 space-y-6">
-            {/* Main Spool + Disk Gauge Showcase */}
+            {/* Vista del rollo e indicador circular */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center p-6 rounded-2xl bg-surface-2/40 border border-line">
               <div className="flex flex-col items-center justify-center relative">
                 <div className="w-56 h-56 relative drop-shadow-xl">
@@ -221,7 +222,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                 </div>
               </div>
 
-              {/* Disk usage gauges & live numbers */}
+              {/* Indicadores de consumo y valores actuales */}
               <div className="space-y-4">
                 <div className="flex items-center gap-4 p-4 rounded-xl bg-surface-1 border border-line shadow-xs">
                   <div className="relative w-18 h-18 flex items-center justify-center shrink-0">
@@ -252,7 +253,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                   level={level}
                 />
 
-                {/* Primary Action Button */}
+                {/* Acción principal */}
                 <button
                   type="button"
                   onClick={() => onOpenQuickUse(roll)}
@@ -281,7 +282,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
               </div>
             </div>
 
-            {/* Technical Specs & Details Grid */}
+            {/* Especificaciones técnicas y detalles */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-3.5 rounded-xl bg-surface-1 border border-line">
                 <div className="flex items-center gap-1.5 text-muted text-xs mb-1">
@@ -324,7 +325,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
               </div>
             </div>
 
-            {/* Store, Purchase, and Shipping Info */}
+            {/* Tienda, compra y envío */}
             <div className="p-4 rounded-2xl bg-surface-1 border border-line space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-mono text-muted uppercase tracking-wider flex items-center gap-1.5 font-semibold">
@@ -342,7 +343,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                 <div className="p-2.5 rounded-xl bg-surface-2/60 border border-line/60">
                   <span className="text-faint text-[10px] block uppercase font-mono">{t('rollDetailSpoolPrice')}</span>
                   <span className="font-mono font-bold text-text text-sm">
-                    {fmtMoney(roll.price, currency, lang)}
+                    {roll.price > 0 ? fmtMoney(roll.price, currency, lang) : t('pricePending')}
                   </span>
                 </div>
 
@@ -386,9 +387,9 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
               </div>
             </div>
 
-            {/* Status & Location Section */}
+            {/* Estado y ubicación */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Status pill changer */}
+              {/* Selector de estado */}
               <div className="p-4 rounded-xl bg-surface-1 border border-line space-y-2">
                 <label className="label">{t('rollDetailStatusLabel')}</label>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -409,7 +410,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
                 </div>
               </div>
 
-              {/* Location editor */}
+              {/* Editor de ubicación */}
               <div className="p-4 rounded-xl bg-surface-1 border border-line space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="label">{t('rollDetailLocationLabel')}</label>
@@ -453,7 +454,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
               </div>
             </div>
 
-            {/* Notes if any */}
+            {/* Notas, si las hay */}
             {roll.notes && (
               <div className="p-4 rounded-xl bg-surface-1 border border-line">
                 <span className="text-[11px] font-mono text-muted uppercase tracking-wider block mb-1">
@@ -465,7 +466,7 @@ export function RollDetailModal({ roll, onClose, onOpenQuickUse }: RollDetailMod
               </div>
             )}
 
-            {/* Usage History */}
+            {/* Historial de consumo */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-display font-bold text-sm text-text flex items-center gap-2">

@@ -247,7 +247,7 @@ export const SpoolCard = memo(function SpoolCard({
 
   const handleCardClick = useCallback(
     (e: React.MouseEvent) => {
-      // If clicking an action button, don't open details
+      // Pulsar un botón de acción no abre el detalle.
       if ((e.target as HTMLElement).closest('button')) return;
       select(roll.id);
     },
@@ -288,7 +288,7 @@ export const SpoolCard = memo(function SpoolCard({
       onClick={handleCardClick}
       onKeyDown={handleKeyDown}
     >
-      {/* Top row: Brand + Material Tag + Stock Alert Badge */}
+      {/* Fila superior: marca, material y aviso de existencias */}
       <div className="flex items-start justify-between gap-2 z-10">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-nowrap min-w-0">
@@ -311,7 +311,7 @@ export const SpoolCard = memo(function SpoolCard({
           </h3>
         </div>
 
-        {/* Stock status indicator */}
+        {/* Indicador de existencias */}
         <div className="flex items-center gap-1 shrink-0">
           {backedUp ? (
             <span
@@ -353,7 +353,7 @@ export const SpoolCard = memo(function SpoolCard({
             />
           )}
 
-          {/* Quick options menu trigger */}
+          {/* Botón de opciones rápidas */}
           <div className="relative">
             <button
               ref={menuButtonRef}
@@ -428,6 +428,7 @@ export const SpoolCard = memo(function SpoolCard({
                         done: false,
                         createdAt: nowIso(),
                         sourceRollId: roll.id,
+                    colorName: roll.colorName, productId: roll.productId,
                         estimatedPrice: roll.price,
                       });
                       toast({
@@ -464,9 +465,9 @@ export const SpoolCard = memo(function SpoolCard({
         </div>
       </div>
 
-      {/* Center: Spool Visual + Disk Gauge Ring with Grams & % */}
+      {/* Centro: rollo e indicador circular de gramos y porcentaje */}
       <div className="relative py-4 flex items-center justify-center my-1">
-        {/* Realistic parametric spool */}
+        {/* Modelo paramétrico del rollo */}
         <div className="w-36 h-36 relative transition-transform duration-300 group-hover:scale-105">
           <Spool3D
             id={roll.id}
@@ -481,7 +482,7 @@ export const SpoolCard = memo(function SpoolCard({
           />
         </div>
 
-        {/* Floating Radial Disk Gauge at bottom corner */}
+        {/* Indicador circular flotante en la esquina inferior */}
         <div
           className={`absolute bottom-0 right-1 flex items-center justify-center rounded-full bg-surface-1 p-1 border border-line-strong shadow-md transition-transform duration-300 ${
             isHovered ? 'scale-110 shadow-lg' : ''
@@ -507,7 +508,7 @@ export const SpoolCard = memo(function SpoolCard({
         </div>
       </div>
 
-      {/* Bottom section: Capacity Bar + Location + Quick Use buttons */}
+      {/* Parte inferior: capacidad, ubicación y botones de consumo rápido */}
       <div className="space-y-3 z-10">
         <CapacityBar
           remaining={roll.remainingWeight}
@@ -523,11 +524,11 @@ export const SpoolCard = memo(function SpoolCard({
           </div>
 
           <div className="font-mono text-[11px] font-medium text-text">
-            {fmtMoney(roll.price, currency, lang)}
+            {roll.price > 0 ? fmtMoney(roll.price, currency, lang) : t('pricePending')}
           </div>
         </div>
 
-        {/* Quick action: "Usé X gramos" button pills */}
+        {/* Botones de consumo rápido «Usé X gramos» */}
         <div className="grid grid-cols-4 gap-1 pt-1" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"

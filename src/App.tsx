@@ -1,3 +1,4 @@
+import { jobDisplayName } from './lib/jobDisplayName';
 import React, { Suspense, lazy, useEffect, useState, useRef } from 'react';
 import { useStore, useSelectedRoll } from './store/useStore';
 import { TitleBar } from './components/layout/TitleBar';
@@ -11,7 +12,7 @@ import { useI18n, t as translate } from './lib/i18n';
 import type { GcodeJob, Roll } from './shared/types';
 import { parseGcodeText } from './lib/gcodeParser';
 import { groupInventoryForReplenishment } from './lib/replenishment';
-import { fmtDate } from './lib/roll';
+import { fmtDate, fmtNum } from './lib/roll';
 import { spoolViewer } from './components/spool3d/SpoolViewerManager';
 import { AlertCircle, RefreshCw, Printer } from 'lucide-react';
 
@@ -43,7 +44,7 @@ function ReplenishmentWatcher() {
   const productOverrides = useStore((s) => s.settings.productOverrides);
   const notifiedUrgentRef = useRef<Set<string>>(new Set());
 
-  // Urgent replenishment check: Native notification when a product enters order_now
+  // Aviso nativo cuando un producto pasa al estado order_now.
   useEffect(() => {
     if (!loaded) return;
     const currentSettings = useStore.getState().settings;
@@ -97,7 +98,7 @@ function WeeklyResearchWatcher() {
           current.setView('opportunities');
         }
       } catch {
-        // Research updates should never delay or interrupt the inventory.
+        // Las actualizaciones de investigación no deben retrasar ni interrumpir el inventario.
       }
     }
     const initial = setTimeout(() => void check(), 2400);
@@ -107,8 +108,8 @@ function WeeklyResearchWatcher() {
   return null;
 }
 
-const isPreviewBuild =
-  typeof __APP_VERSION__ !== 'undefined' && __APP_VERSION__.toLowerCase().includes('preview');
+const isExperimentalBuild =
+  typeof __APP_VERSION__ !== 'undefined' && __APP_VERSION__.toLowerCase().includes('experimental');
 
 export function App() {
   const { lang, t } = useI18n();
@@ -140,12 +141,12 @@ export function App() {
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const dragCounter = useRef(0);
 
-  // Initialize DB
+  // Inicializar la base de datos.
   useEffect(() => {
     load();
   }, [load]);
 
-  // Sync <html lang> with active UI language
+  // Sincronizar <html lang> con el idioma de la interfaz.
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -155,13 +156,13 @@ export function App() {
     spoolViewer.notifyLayout(350);
   }, [selectedRoll, editor, view]);
 
-  // Native tray sync on startup & setting changes
+  // Sincronizar la bandeja del sistema al arrancar y al cambiar los ajustes.
   useEffect(() => {
     if (!loaded) return;
     api.win.setTray(!!trayEnabled, !!closeToTray);
   }, [loaded, trayEnabled, closeToTray]);
 
-  // Theme synchronization
+  // Sincronizar el tema.
   useEffect(() => {
     const applyTheme = () => {
       let isDark = false;
@@ -187,7 +188,7 @@ export function App() {
     return () => mql.removeEventListener('change', onChange);
   }, [theme]);
 
-  // Accent palette synchronization (default 'lime' uses base CSS tokens without attribute overhead)
+  // Sincronizar el color de acento. El valor predeterminado 'lime' usa las variables CSS base sin atributo adicional.
   useEffect(() => {
     if (!accentPalette || accentPalette === 'lime') {
       delete document.documentElement.dataset.palette;
@@ -196,15 +197,15 @@ export function App() {
     }
   }, [accentPalette]);
 
-  // Global Keyboard shortcuts & Electron menu actions
+  // Atajos de teclado globales y acciones del menú de Electron.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ctrl+N or Cmd+N
+      // Ctrl+N o Cmd+N
       if ((e.ctrlKey || e.metaKey) && (e.key === 'n' || e.key === 'N')) {
         e.preventDefault();
         openEditor({ mode: 'new' });
       }
-      // Ctrl+F or Cmd+F
+      // Ctrl+F o Cmd+F
       else if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F')) {
         e.preventDefault();
         focusSearch();
@@ -223,7 +224,7 @@ export function App() {
 
     window.addEventListener('keydown', handleKeyDown);
 
-    // Listen to tray menu actions from main process
+    // Escuchar las acciones del menú de la bandeja que envía el proceso principal.
     const unbind = api.win.onMenuAction((action) => {
       if (action === 'new-roll') openEditor({ mode: 'new' });
       else if (action === 'view-shopping') setView('shopping');
@@ -235,7 +236,7 @@ export function App() {
     };
   }, [openEditor, focusSearch, quickUseRoll, editor, selectedRoll, select, setView]);
 
-  // Slicer G-code auto-import from Electron watcher or CLI argument
+  // Importar G-code desde el monitor de Electron o desde un argumento de la CLI.
   useEffect(() => {
     const unbind = api.win.onGcodeImported(async (job) => {
       await upsertGcodeJob(job);
@@ -244,8 +245,8 @@ export function App() {
         kind: 'info',
         title: translate('toastNewSlicerTitle', currentLang),
         body: translate('toastNewSlicerBody', currentLang, {
-          name: job.jobName || job.filename,
-          grams: job.totalGrams,
+          name: jobDisplayName(job, currentLang) || job.filename,
+          grams: fmtNum(job.totalGrams, 1, currentLang),
         }),
         action: {
           label: translate('toastViewInboxAction', currentLang),
@@ -264,7 +265,7 @@ export function App() {
     };
   }, [upsertGcodeJob, toast, setView]);
 
-  // Drag and drop handlers for .gcode and .3mf
+  // Gestionar archivos .gcode y .3mf arrastrados a la ventana.
   const handleDragEnter = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -506,13 +507,13 @@ export function App() {
             {view === 'shopping' && <ShoppingView />}
             {view === 'inbox' && <InboxView />}
             {view === 'tools' && <ToolsView />}
-            {!isPreviewBuild && api.opportunities && view === 'opportunities' && <OpportunitiesView />}
+            {isExperimentalBuild && api.opportunities && view === 'opportunities' && <OpportunitiesView />}
             {view === 'settings' && <SettingsView />}
           </Suspense>
         )}
       </main>
 
-      {/* Drag & Drop Overlay */}
+      {/* Zona de recepción de archivos arrastrados */}
       {isDraggingFile && (
         <div className="absolute inset-0 z-50 pointer-events-none flex items-center justify-center bg-bg/85 backdrop-blur-xs border-2 border-dashed border-accent m-3 rounded-3xl">
           <div className="flex flex-col items-center gap-3 text-center p-6">
@@ -533,7 +534,7 @@ export function App() {
         </div>
       )}
 
-      {/* Modals & Dialogs */}
+      {/* Ventanas y diálogos */}
       <Suspense fallback={null}>
         {selectedRoll && (
           <RollDetailModal
@@ -568,13 +569,13 @@ export function App() {
         />
       )}
 
-      {/* Onboarding Tour for first-time users */}
+      {/* Recorrido de bienvenida en el primer uso */}
       {!onboardingCompleted && loaded && (
         <OnboardingModal />
       )}
 
       <ReplenishmentWatcher />
-      {!isPreviewBuild && api.opportunities && <WeeklyResearchWatcher />}
+      {isExperimentalBuild && api.opportunities && <WeeklyResearchWatcher />}
       <Toasts />
     </div>
   );

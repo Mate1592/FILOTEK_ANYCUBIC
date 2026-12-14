@@ -11,7 +11,7 @@ interface GcodeLabels {
   paintInfoMismatchReason: (paintCount: number, usedCount: number) => string;
 }
 
-const GCODE_LABELS: Record<Language, GcodeLabels> = {
+const GCODE_LABELS: Record<Exclude<Language, 'de' | 'fr'>, GcodeLabels> = {
   es: {
     plate: 'Placa',
     more: 'más',
@@ -51,7 +51,7 @@ const GCODE_LABELS: Record<Language, GcodeLabels> = {
 };
 
 function gcodeLabels(lang: Language = 'es'): GcodeLabels {
-  return GCODE_LABELS[lang] ?? GCODE_LABELS.es;
+  return lang === 'de' || lang === 'fr' ? GCODE_LABELS.es : GCODE_LABELS[lang] ?? GCODE_LABELS.es;
 }
 
 const MATERIAL_DENSITY: Record<string, number> = {
@@ -324,7 +324,7 @@ export function isValidPngBase64(b64: string): boolean {
     if (!tailBytes || tailBytes.length < 8) return false;
 
     const last12 = tailBytes.slice(-12);
-    // Chunk IEND: 49 45 4E 44 (+ CRC AE 42 60 82)
+    // Bloque IEND: 49 45 4E 44 (+ CRC AE 42 60 82)
     for (let i = 0; i <= last12.length - 8; i++) {
       if (
         last12[i] === 0x49 &&
@@ -537,7 +537,7 @@ export function parseGcodeText(
       }
     }
 
-    // source_info JSON (Anycubic / Orca / Bambu)
+    // JSON source_info de Anycubic, Orca y Bambu
     if (l.startsWith('; source_info =') || l.startsWith('; source_info:')) {
       try {
         const jsonStr = l.slice(l.indexOf('{'));
@@ -547,11 +547,11 @@ export function parseGcodeText(
           rawModels = obj.models.map((m: any) => m.name || '').filter(Boolean);
         }
       } catch {
-        /* ignore json error */
+        /* Ignorar errores al leer el JSON. */
       }
     }
 
-    // PrusaSlicer objects_info JSON
+    // JSON objects_info de PrusaSlicer
     if (l.startsWith('; objects_info =')) {
       try {
         const jsonStr = l.slice(l.indexOf('{'));
@@ -565,11 +565,11 @@ export function parseGcodeText(
           }
         }
       } catch {
-        /* ignore */
+        /* Ignorar */
       }
     }
 
-    // OrcaSlicer / PrusaSlicer / BambuStudio / Klipper object names
+    // Nombres de objetos de OrcaSlicer, PrusaSlicer, BambuStudio y Klipper
     if (l.startsWith('; printing object ') || l.startsWith('EXCLUDE_OBJECT_DEFINE NAME=')) {
       const m = l.match(/;\s*printing object\s+([^\s]+)/i) || l.match(/EXCLUDE_OBJECT_DEFINE\s+NAME=([^\s]+)/i);
       if (m && m[1]) {
@@ -580,17 +580,17 @@ export function parseGcodeText(
       }
     }
 
-    // paint_info JSON
+    // JSON paint_info
     if (l.startsWith('; paint_info =')) {
       try {
         const jsonStr = l.slice(l.indexOf('['));
         paintInfo = JSON.parse(jsonStr);
       } catch {
-        /* ignore */
+        /* Ignorar */
       }
     }
 
-    // Cura ;SETTING_3 fragments
+    // Fragmentos ;SETTING_3 de Cura
     if (l.startsWith(';SETTING_3')) {
       curaSetting3Raw += l.replace(/^;SETTING_3\s*/, '');
     }
@@ -835,7 +835,7 @@ export function parseGcodeText(
         .filter(Boolean);
     }
 
-    // Filament settings ID
+    // Identificador del perfil del filamento
     if (cleanL.startsWith('filament_settings_id') && cleanL.includes('=')) {
       settingsIdList = cleanL
         .split('=')[1]

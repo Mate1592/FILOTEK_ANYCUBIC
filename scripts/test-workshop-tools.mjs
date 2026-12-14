@@ -20,7 +20,7 @@ import {
   formatQuoteText,
   formatQuoteHtml,
 } from '../src/lib/printCalculator.ts';
-import { TRANSLATIONS, installLanguagePack, t } from '../src/lib/i18n.ts';
+import { TRANSLATIONS, installLanguagePack, t } from '../src/shared/i18nCatalog.ts';
 import {
   getLevelLabel,
   getStatusLabel,
@@ -69,7 +69,7 @@ console.log('▶ Grupo 1: filamentMath.ts (presets, conversiones y tara)...');
   assert.equal(getMaterialDensity('ABS'), 1.04);
   assert.equal(getMaterialDensity('PLA-CF'), 1.29);
 
-  // Round-trip 1.75 mm y 2.85 mm
+  // Conversión de ida y vuelta con diámetros de 1,75 mm y 2,85 mm
   const m175 = gramsToMeters(1000, 1.75, 1.24);
   assert(Math.abs(m175 - 335.28) < 0.2, `1000g PLA 1.75mm esperado ~335.28m, obtenido ${m175}`);
   assert(Math.abs(metersToGrams(m175, 1.75, 1.24) - 1000) < 1e-6);
@@ -82,7 +82,7 @@ console.log('▶ Grupo 1: filamentMath.ts (presets, conversiones y tara)...');
   assert(Math.abs(cm3 - 100) < 1e-9);
   assert(Math.abs(cm3ToGrams(cm3, 1.27) - 127) < 1e-9);
 
-  // Edge cases
+  // Casos límite
   for (const bad of [0, -10, Number.NaN, Number.POSITIVE_INFINITY]) {
     assert.equal(gramsToMeters(bad, 1.75, 1.24), 0);
     assert.equal(metersToGrams(bad, 1.75, 1.24), 0);
@@ -135,7 +135,7 @@ console.log('▶ Grupo 2: printCalculator.ts (costos, margen/markup, lote, overr
     machineHourlyRate: 2500, // 10000
     laborHourlyRate: 20000,
     setupMinutes: 15,        // 0.25h -> 5000
-    postProcessMinutes: 15,  // 0.25h * 2 units -> 10000
+    postProcessMinutes: 15,  // 0,25 h × 2 unidades = 10000
     postProcessPerUnit: true,
     flatFee: 1590,
     failurePct: 10,
@@ -157,7 +157,7 @@ console.log('▶ Grupo 2: printCalculator.ts (costos, margen/markup, lote, overr
   assert(Math.abs(res.directCost - 40000) < 1e-6);
   assert(Math.abs(res.failureBufferCost - 4000) < 1e-6);
   assert(Math.abs(res.productionCost - 44000) < 1e-6);
-  // Margin 50% doubles productionCost
+  // Un margen del 50 % duplica productionCost.
   assert(Math.abs(res.subtotalBeforeTax - 88000) < 1e-6);
   assert(Math.abs(res.profitAmount - 44000) < 1e-6);
   assert(Math.abs(res.taxAmount - 88000 * 0.19) < 1e-6);
@@ -172,7 +172,7 @@ console.log('▶ Grupo 2: printCalculator.ts (costos, margen/markup, lote, overr
     res.shares.failurePct;
   assert(Math.abs(shareSum - 100) < 1e-9);
 
-  // Amortization + 100% margin clamp + zero input safety
+  // Amortización, límite del margen al 100 % y entradas nulas
   const amortRes = calculatePrintQuote({
     materials: [],
     printHours: 2,
@@ -183,7 +183,7 @@ console.log('▶ Grupo 2: printCalculator.ts (costos, margen/markup, lote, overr
     maintenancePerHour: 100,
     preferMachineAmortization: true,
     pricingMode: 'margin',
-    profitPct: 100, // clamp to 99.9
+    profitPct: 100, // Limitar a 99,9.
   });
   assert.equal(amortRes.effectiveMachineHourlyRate, 600);
   assert(Number.isFinite(amortRes.totalWithTax) && amortRes.totalWithTax > 0);
@@ -196,7 +196,7 @@ console.log('▶ Grupo 2: printCalculator.ts (costos, margen/markup, lote, overr
   assert.equal(zeroRes.productionCost, 0);
   assert.equal(zeroRes.shares.materialPct, 0);
 
-  // Override targetTotalPrice below cost
+  // Fijar targetTotalPrice por debajo del costo.
   const belowCostRes = calculatePrintQuote({
     ...quoteInput,
     targetTotalPrice: 30000,
@@ -226,7 +226,7 @@ console.log('▶ Grupo 2: printCalculator.ts (costos, margen/markup, lote, overr
   assert(Number.isFinite(extremeRes.totalWithTax), 'totalWithTax debe ser finito ante overflow 1e308');
   assert(Number.isFinite(extremeRes.shares.materialPct), 'shares debe ser finito ante overflow 1e308');
 
-  // Multi-language (ES/EN/PT/IT) & multi-currency + XSS & offline HTML
+  // Cuatro idiomas y varias monedas, escape de HTML y exportación sin conexión
   const expectedQuoteLabels = {
     es: {
       title: 'Cotización de Impresión 3D',
@@ -253,7 +253,7 @@ console.log('▶ Grupo 2: printCalculator.ts (costos, margen/markup, lote, overr
       unit: 'Preço unitário',
     },
     it: {
-      title: 'Preventivo di Stampa 3D',
+      title: 'Preventivo di stampa 3D',
       untitled: 'Stampa 3D',
       breakdown: 'Dettaglio dei costi',
       prod: 'Costo di produzione',
@@ -402,7 +402,7 @@ console.log('▶ Grupo 3: Multi-slicer y .3mf Central-Directory en memoria...');
 // -------------------------------------------------------------
 console.log('▶ Grupo 4: i18n.ts (paridad de claves y placeholders ES/EN/PT/IT)...');
 {
-  const LANGS = ['es', 'en', 'pt', 'it'];
+  const LANGS = ['es', 'en', 'pt', 'it', 'de', 'fr'];
   assert.deepEqual(Object.keys(TRANSLATIONS).sort(), [...LANGS].sort());
 
   const esKeys = Object.keys(TRANSLATIONS.es).sort();
@@ -435,9 +435,9 @@ console.log('▶ Grupo 4: i18n.ts (paridad de claves y placeholders ES/EN/PT/IT)
   assert.equal(t('tabShelf', 'pt'), 'Estante');
   assert.equal(t('tabShelf', 'it'), 'Scaffale');
   assert.equal(t('toolsDraftLoaded', 'it', { source: 'Coda Slicer' }), 'Dati caricati da Coda Slicer');
-  assert.equal(t('tabShelf', 'fr'), TRANSLATIONS.es.tabShelf, 'Idioma desconocido debe caer a es');
+  assert.equal(t('tabShelf', 'xx'), TRANSLATIONS.es.tabShelf, 'Idioma desconocido debe caer a es');
 
-  console.log(`  ✓ i18n.ts verificado (${esKeys.length} claves × 4 idiomas con placeholders exactos).`);
+  console.log(`  ✓ i18n.ts verificado (${esKeys.length} claves × ${LANGS.length} idiomas con placeholders exactos).`);
 }
 
 // -------------------------------------------------------------
@@ -449,13 +449,13 @@ console.log('▶ Grupo 5: roll.ts (etiquetas, COP $ 89.900, fmtNum, fmtDate, fmt
     es: { ok: 'Bien surtido', low: 'Queda poco', critical: 'Crítico', empty: 'Agotado' },
     en: { ok: 'Well stocked', low: 'Running low', critical: 'Critical', empty: 'Empty' },
     pt: { ok: 'Bem abastecido', low: 'Acabando', critical: 'Crítico', empty: 'Esgotado' },
-    it: { ok: 'Ben fornito', low: 'In esaurimento', critical: 'Critico', empty: 'Esaurito' },
+    it: { ok: 'Scorta sufficiente', low: 'In esaurimento', critical: 'Scorta critica', empty: 'Esaurita' },
   };
   const expectedStatuses = {
     es: { sealed: 'Sellado', in_use: 'En uso', dry: 'Seco', empty: 'Agotado' },
     en: { sealed: 'Sealed', in_use: 'In use', dry: 'Dry', empty: 'Empty' },
     pt: { sealed: 'Selado', in_use: 'Em uso', dry: 'Seco', empty: 'Esgotado' },
-    it: { sealed: 'Sigillato', in_use: 'In uso', dry: 'Essiccato', empty: 'Esaurito' },
+    it: { sealed: 'Sigillata', in_use: 'In uso', dry: 'Essiccata', empty: 'Esaurita' },
   };
   const expectedFinishes = {
     es: { matte: 'Mate', glossy: 'Brillante', translucent: 'Translúcido', silk: 'Seda', glitter: 'Glitter' },
@@ -545,7 +545,7 @@ console.log('▶ Grupo 5: roll.ts (etiquetas, COP $ 89.900, fmtNum, fmtDate, fmt
 }
 
 // -------------------------------------------------------------
-// Grupo 6: gcodeParser.ts (default es vs en/pt/it)
+// Grupo 6: gcodeParser.ts (es por defecto y en/pt/it explícitos)
 // -------------------------------------------------------------
 console.log('▶ Grupo 6: gcodeParser.ts (localización ES/EN/PT/IT y default ES)...');
 {
@@ -567,7 +567,7 @@ console.log('▶ Grupo 6: gcodeParser.ts (localización ES/EN/PT/IT y default ES
   assert.deepEqual(parseGcodeSettingsId('Silk PLA', 'it'), { brand: 'Generico', material: 'PLA', finish: 'silk' });
   assert.equal(parseGcodeSettingsId('Generic PETG', 'it').brand, 'Generico');
 
-  // parseGcodeText (default 'es' vs explicit 'en'/'pt'/'it')
+  // parseGcodeText con 'es' por defecto y con 'en', 'pt' e 'it' explícitos
   const mismatchGcode = [
     '; generated by OrcaSlicer 2.3.0 on 2026-10-05 at 10:00:00',
     '; total layers count = 50',

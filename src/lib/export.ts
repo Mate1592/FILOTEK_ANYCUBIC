@@ -54,7 +54,7 @@ export function parseRollsCsv(csvText: string): Roll[] {
   const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
   if (lines.length <= 1) return [];
 
-  // Parse simple CSV with quotes
+  // Leer campos CSV simples entre comillas.
   const parseLine = (line: string): string[] => {
     const res: string[] = [];
     let cur = '';

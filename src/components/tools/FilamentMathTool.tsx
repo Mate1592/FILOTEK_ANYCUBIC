@@ -16,7 +16,7 @@ import {
   gramsToMeters,
   metersToGrams,
 } from '../../lib/filamentMath';
-import { fmtG, getMaterialLabel } from '../../lib/roll';
+import { fmtG, decimal, getMaterialLabel } from '../../lib/roll';
 import { useStore } from '../../store/useStore';
 import { useI18n } from '../../lib/i18n';
 import { MATERIALS, type Diameter, type Material } from '../../shared/types';
@@ -31,7 +31,7 @@ export function FilamentMathTool() {
   const saveRoll = useStore((s) => s.saveRoll);
   const toast = useStore((s) => s.toast);
 
-  // 1. Bidirectional Converter State
+  // 1. Estado del conversor bidireccional
   const [diameter, setDiameter] = useState<Diameter>(1.75);
   const [selectedMaterial, setSelectedMaterial] = useState<Material | 'custom'>('PLA');
   const [customDensity, setCustomDensity] = useState<number | ''>(1.24);
@@ -83,7 +83,7 @@ export function FilamentMathTool() {
     setMetersVal(round2(gramsToMeters(g, diameter, activeDensity)));
   };
 
-  // 2. Scale Tare Estimator State
+  // 2. Estado de la estimación de tara
   const [targetRollId, setTargetRollId] = useState<string>('');
   const [tarePresetId, setTarePresetId] = useState<string>(SPOOL_TARE_PRESETS[0].id);
   const [grossInput, setGrossInput] = useState<number | ''>(750);
@@ -128,7 +128,7 @@ export function FilamentMathTool() {
       toast({
         kind: 'success',
         title: t('tareAppliedToast', {
-          grams: nextWeight.toFixed(1),
+          grams: decimal(nextWeight, 1, lang),
           spool: `${selectedRoll.brand} ${selectedRoll.colorName}`,
         }),
       });
@@ -160,7 +160,7 @@ export function FilamentMathTool() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-        {/* 1. Bidirectional Converter */}
+        {/* 1. Conversor bidireccional */}
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold text-text">
@@ -168,7 +168,7 @@ export function FilamentMathTool() {
               <span>{t('mathConverterTitle')}</span>
             </div>
             <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-surface-2 border border-line text-muted">
-              {t('mathDensityUnit', { density: activeDensity.toFixed(2) })}
+              {t('mathDensityUnit', { density: decimal(activeDensity, 2, lang) })}
             </span>
           </div>
 
@@ -290,7 +290,7 @@ export function FilamentMathTool() {
           </div>
         </div>
 
-        {/* 2. Scale Tare Estimator */}
+        {/* 2. Estimación de tara con balanza */}
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
           <div>
             <div className="flex items-center gap-2 text-sm font-bold text-text">
@@ -378,12 +378,12 @@ export function FilamentMathTool() {
                 {t('tareNetResultLabel')}
               </span>
               <span className="text-2xl font-mono font-extrabold text-accent-text tabular">
-                {tareResult.netGrams.toFixed(1)} g
+                {decimal(tareResult.netGrams, 1, lang)} g
               </span>
               {tareResult.remainingPct !== null && selectedRoll && (
                 <span className="text-xs font-mono text-muted ml-2">
                   ({t('tareRemainingPct', {
-                    pct: tareResult.remainingPct.toFixed(0),
+                    pct: decimal(tareResult.remainingPct, 0, lang),
                     cap: selectedRoll.initialWeight,
                   })})
                 </span>
@@ -418,7 +418,7 @@ export function FilamentMathTool() {
         </div>
       </div>
 
-      {/* 3. Material & Drying Quick Reference Table */}
+      {/* 3. Tabla de materiales y secado */}
       <div className="rounded-2xl bg-surface-1 border border-line shadow-xs overflow-hidden">
         <div className="p-4 border-b border-line flex items-center gap-2 text-sm font-bold text-text">
           <Thermometer size={16} className="text-accent-text" />
@@ -450,7 +450,7 @@ export function FilamentMathTool() {
                     }`}
                   >
                     <td className="p-3 font-bold text-text">{getMaterialLabel(mat, lang)}</td>
-                    <td className="p-3 font-mono text-muted">{p.densityGcm3.toFixed(2)} g/cm³</td>
+                    <td className="p-3 font-mono text-muted">{decimal(p.densityGcm3, 2, lang)} g/cm³</td>
                     <td className="p-3 font-mono text-text">
                       {p.nozzleTempRange[0]}–{p.nozzleTempRange[1]}°C
                     </td>

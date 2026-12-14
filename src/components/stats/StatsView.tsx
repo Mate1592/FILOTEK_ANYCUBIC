@@ -54,7 +54,7 @@ export function StatsView() {
   const fmtGCb = useCallback((v: number) => fmtG(v, lang), [lang]);
   const fmtMoneyCb = useCallback((v: number) => fmtMoney(v, currency, lang), [currency, lang]);
 
-  // Key stats
+  // Estadísticas principales
   const totalRolls = rolls.length;
   const totalGrams = useMemo(() => rolls.reduce((acc, r) => acc + r.remainingWeight, 0), [rolls]);
   const totalValue = useMemo(() => {
@@ -76,7 +76,7 @@ export function StatsView() {
     return count > 0 ? sumCost / count : 0;
   }, [rolls]);
 
-  // Donut data: By Material
+  // Distribución por material
   const materialData: DonutSegment[] = useMemo(() => {
     const map = new Map<string, number>();
     rolls.forEach((r) => {
@@ -93,7 +93,7 @@ export function StatsView() {
       .sort((a, b) => b.value - a.value);
   }, [rolls, lang]);
 
-  // Donut data: By Brand
+  // Distribución por marca
   const brandData: DonutSegment[] = useMemo(() => {
     const map = new Map<string, number>();
     rolls.forEach((r) => {
@@ -110,7 +110,7 @@ export function StatsView() {
       .sort((a, b) => b.value - a.value);
   }, [rolls]);
 
-  // Most used rolls
+  // Rollos más utilizados
   const mostUsed = useMemo(() => {
     const map = new Map<string, number>();
     usage.forEach((u) => {
@@ -126,7 +126,7 @@ export function StatsView() {
       .slice(0, 5);
   }, [rolls, usage]);
 
-  // Projections: Estimated prints left / days left based on 30-day usage rate
+  // Estimación de impresiones y días restantes según el consumo en 30 días
   const projections = useMemo(() => {
     const now = Date.now();
     const thirtyDaysAgo = now - 30 * 86400000;
@@ -158,7 +158,7 @@ export function StatsView() {
 
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 workbench-bg">
-      {/* KPI Cards Row */}
+      {/* Fila de indicadores */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 rounded-2xl bg-surface-1 border border-line shadow-xs flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-surface-2 border border-line flex items-center justify-center text-accent-text">
@@ -220,7 +220,7 @@ export function StatsView() {
         </div>
       </div>
 
-      {/* Interactive Global Donut Disk Charts (Material & Brand) */}
+      {/* Gráficos circulares interactivos por material y marca */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs flex flex-col items-center">
           <h3 className="font-display font-bold text-base text-text mb-2 self-start">
@@ -237,15 +237,15 @@ export function StatsView() {
         </div>
       </div>
 
-      {/* Treemap (Material -> Brand -> Roll) */}
+      {/* Mapa de árbol: material → marca → rollo */}
       <TreemapChart rolls={rolls} />
 
-      {/* Consumption over time chart */}
+      {/* Evolución del consumo */}
       <ConsumptionChart usage={usage} />
 
-      {/* Rankings & Projections Grid */}
+      {/* Clasificaciones y proyecciones */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Most used rolls */}
+        {/* Rollos más utilizados */}
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-3">
           <div className="flex items-center gap-2">
             <Award size={18} className="text-accent-text" />
@@ -290,7 +290,7 @@ export function StatsView() {
           )}
         </div>
 
-        {/* Projections */}
+        {/* Proyecciones */}
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-3">
           <div className="flex items-center gap-2">
             <Hourglass size={18} className="text-warn" />

@@ -20,6 +20,8 @@ const COLLATOR_LOCALE: Record<Language, string> = {
   en: 'en-US',
   pt: 'pt-BR',
   it: 'it-IT',
+  de: 'de-DE',
+  fr: 'fr-FR',
 };
 const nameCollatorCache = new Map<Language, Intl.Collator>();
 function getNameCollator(lang: Language): Intl.Collator {
@@ -75,13 +77,13 @@ export function ShelfView() {
     setQuickUseRoll(r);
   }, []);
 
-  // Precompute backup roll IDs in O(N)
+  // Calcular de antemano los identificadores de rollos de reserva en O(N).
   const backupRollIds = useMemo(
     () => computeBackupRollIds(rolls, { lowThreshold }),
     [rolls, lowThreshold],
   );
 
-  // Extract distinct materials & brands from existing rolls
+  // Extraer los materiales y marcas distintos de los rollos existentes.
   const availableMaterials = useMemo(
     () => Array.from(new Set(rolls.map((r) => r.material))).sort(),
     [rolls],
@@ -91,14 +93,14 @@ export function ShelfView() {
     [rolls],
   );
 
-  // Filter & sort logic
+  // Filtrado y ordenación
   const filteredRolls = useMemo(() => {
     const q = deferredQuery.toLowerCase().trim();
     const { materials, brands, statuses, lowOnly } = filters;
 
     return rolls
       .filter((roll) => {
-        // Query search
+        // Búsqueda por texto
         if (q) {
           const matches =
             roll.colorName.toLowerCase().includes(q) ||
@@ -110,22 +112,22 @@ export function ShelfView() {
           if (!matches) return false;
         }
 
-        // Material filter
+        // Filtro de material
         if (materials.length > 0 && !materials.includes(roll.material)) {
           return false;
         }
 
-        // Brand filter
+        // Filtro de marca
         if (brands.length > 0 && !brands.includes(roll.brand)) {
           return false;
         }
 
-        // Status filter
+        // Filtro de estado
         if (statuses.length > 0 && !statuses.includes(roll.status)) {
           return false;
         }
 
-        // Low stock only (excluye rollos suplidos por otro carrete en inventario)
+        // Mostrar solo stock bajo, excluyendo rollos cubiertos por otra bobina.
         if (lowOnly) {
           const lvl = stockLevel(roll, { lowThreshold, criticalThreshold });
           if (lvl !== 'low' && lvl !== 'critical' && lvl !== 'empty') return false;
@@ -205,7 +207,7 @@ export function ShelfView() {
     return { startRow, endRow };
   }, []);
 
-  // Track responsive Tailwind column count via window width
+  // Ajustar el número de columnas de Tailwind al ancho de la ventana.
   useEffect(() => {
     const onResize = () => {
       const next = getGridCols(window.innerWidth);
@@ -216,7 +218,7 @@ export function ShelfView() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Dynamically measure rendered SpoolCard height in virtualized mode
+  // Medir la altura real de SpoolCard en la vista virtualizada.
   const isEmpty = filteredRolls.length === 0;
   useEffect(() => {
     if (!isVirtualized || isEmpty) return;
@@ -238,7 +240,7 @@ export function ShelfView() {
     return () => ro.disconnect();
   }, [isVirtualized, cols, isEmpty]);
 
-  // Reset scroll ONLY on query/filter/sort change (never on rolls mutation like -10g) and clamp range
+  // Reiniciar el desplazamiento solo al cambiar búsqueda, filtros u orden. Un consumo como −10 g conserva la posición dentro del rango visible.
   const prevQueryFilterSortRef = useRef({ deferredQuery, filters, sort });
   useLayoutEffect(() => {
     const prev = prevQueryFilterSortRef.current;
@@ -261,7 +263,7 @@ export function ShelfView() {
     }
   }, [deferredQuery, filters, sort, isVirtualized, totalRows, rowStride, computeRange]);
 
-  // rAF-coalesced scroll & container resize listener for row-windowing
+  // Agrupar el desplazamiento y los cambios de tamaño con rAF para actualizar las filas visibles.
   useEffect(() => {
     if (!isVirtualized) return;
     const scrollEl = scrollContainerRef.current;
@@ -297,7 +299,7 @@ export function ShelfView() {
     };
   }, [isVirtualized, totalRows, rowStride, computeRange]);
 
-  // Sync WebGL layout on filter drawer toggle or sorted/filtered list changes
+  // Sincronizar WebGL al abrir los filtros o cambiar la lista ordenada o filtrada.
   const prevShowFiltersBarRef = useRef(showFiltersBar);
   useEffect(() => {
     const filtersToggled = prevShowFiltersBarRef.current !== showFiltersBar;
@@ -318,10 +320,10 @@ export function ShelfView() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Control Bar: Filter pills, sorting, and low stock toggle */}
+      {/* Barra de filtros, ordenación y stock bajo */}
       <div className="p-4 border-b border-line bg-surface-1 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Quick toggle: Low stock only */}
+          {/* Acceso rápido al filtro de stock bajo */}
           <button
             type="button"
             onClick={() => setFilters({ lowOnly: !filters.lowOnly })}
@@ -340,7 +342,7 @@ export function ShelfView() {
             )}
           </button>
 
-          {/* Filter drawer toggle button */}
+          {/* Botón del panel de filtros */}
           <button
             type="button"
             onClick={() => setShowFiltersBar(!showFiltersBar)}
@@ -366,7 +368,7 @@ export function ShelfView() {
           )}
         </div>
 
-        {/* Sort selector + Results count */}
+        {/* Selector de orden y número de resultados */}
         <div className="flex items-center gap-3">
           <span className="text-xs font-mono text-faint">
             {t(rolls.length === 1 ? 'shelfRollsCountOne' : 'shelfRollsCount', {
@@ -402,7 +404,7 @@ export function ShelfView() {
         </div>
       </div>
 
-      {/* Expandable detailed filter panel */}
+      {/* Panel desplegable de filtros detallados */}
       {showFiltersBar && (
         <motion.div
           initial={{ height: 0, opacity: 0 }}
@@ -410,7 +412,7 @@ export function ShelfView() {
           exit={{ height: 0, opacity: 0 }}
           className="border-b border-line bg-surface-2/60 p-4 space-y-3 shrink-0 overflow-hidden text-xs"
         >
-          {/* Materials */}
+          {/* Materiales */}
           <div>
             <span className="text-[11px] font-mono text-muted uppercase tracking-wider block mb-1.5">
               {t('shelfFilterMaterial')}
@@ -433,7 +435,7 @@ export function ShelfView() {
             </div>
           </div>
 
-          {/* Brands */}
+          {/* Marcas */}
           {availableBrands.length > 1 && (
             <div>
               <span className="text-[11px] font-mono text-muted uppercase tracking-wider block mb-1.5">
@@ -460,7 +462,7 @@ export function ShelfView() {
         </motion.div>
       )}
 
-      {/* Shelf Spool Grid */}
+      {/* Cuadrícula de rollos de la estantería */}
       <div ref={scrollContainerRef} className="relative flex-1 overflow-y-auto p-4 sm:p-6 workbench-bg">
         <PendingJobsDrawer />
         {filteredRolls.length === 0 ? (
@@ -541,7 +543,7 @@ export function ShelfView() {
         )}
       </div>
 
-      {/* Quick Use Modal */}
+      {/* Diálogo de consumo rápido */}
       {quickUseRoll && (
         <QuickUseModal
           roll={quickUseRoll}

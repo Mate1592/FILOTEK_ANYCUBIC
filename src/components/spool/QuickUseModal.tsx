@@ -60,7 +60,7 @@ export function QuickUseModal({ roll, onClose }: QuickUseModalProps) {
           className="relative w-full max-w-md rounded-2xl bg-elevated border border-line p-6 shadow-2xl space-y-5"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Header */}
+          {/* Cabecera */}
           <div className="flex items-center justify-between pb-3 border-b border-line">
             <div>
               <span className="text-[11px] font-mono text-muted uppercase tracking-wider">
@@ -83,7 +83,7 @@ export function QuickUseModal({ roll, onClose }: QuickUseModalProps) {
             </button>
           </div>
 
-          {/* Spool comparison preview */}
+          {/* Vista previa comparativa de los rollos */}
           <div className="flex items-center justify-around p-3 rounded-xl bg-surface-2/60 border border-line">
             <div className="text-center">
               <span className="text-[11px] text-faint block mb-1">{t('quickUseCurrentLabel')}</span>
@@ -125,7 +125,7 @@ export function QuickUseModal({ roll, onClose }: QuickUseModalProps) {
             </div>
           </div>
 
-          {/* Form */}
+          {/* Formulario */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="label">{t('quickUseGramsLabel')}</label>
@@ -147,7 +147,7 @@ export function QuickUseModal({ roll, onClose }: QuickUseModalProps) {
               </div>
             </div>
 
-            {/* Quick buttons */}
+            {/* Botones rápidos */}
             <div>
               <span className="text-[11px] text-muted block mb-1.5 font-medium">
                 {t('quickUsePresetsLabel')}
@@ -188,7 +188,7 @@ export function QuickUseModal({ roll, onClose }: QuickUseModalProps) {
               />
             </div>
 
-            {/* Submit */}
+            {/* Enviar formulario */}
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
               <button
                 type="button"

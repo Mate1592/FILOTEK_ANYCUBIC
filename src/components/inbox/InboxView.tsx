@@ -28,17 +28,10 @@ import { useStore } from '../../store/useStore';
 import { useI18n } from '../../lib/i18n';
 import { useBackdropClose } from '../../lib/modalBackdrop';
 import { formatPrintTime } from '../../lib/gcodeParser';
-import { jobDisplayName, manualReviewText } from '../../lib/jobDisplayName';
-import { fmtG, fmtNum, fmtTime, getMaterialLabel, pctRemaining } from '../../lib/roll';
+import { jobDisplayName, manualReviewText, slicerBrand } from '../../lib/jobDisplayName';
+import { decimal, fmtG, fmtNum, fmtTime, getMaterialLabel, pctRemaining } from '../../lib/roll';
 import { api, isDesktop } from '../../lib/api';
 import type { GcodeJob, GcodeJobStatus, Roll } from '../../shared/types';
-
-function normalizeBrandLabel(brand: string | undefined, genericLabel: string): string {
-  if (!brand || brand === 'Genérico' || brand === 'Generic' || brand === 'Generico') {
-    return genericLabel;
-  }
-  return brand;
-}
 
 export function InboxView() {
   const { lang, t } = useI18n();
@@ -509,7 +502,7 @@ export function InboxView() {
                               {job.status === 'printed'
                                 ? t('inboxStatusPrinted')
                                 : job.status === 'failed'
-                                ? `${t('inboxStatusFailed')}${job.printedPercent ? ` (${job.printedPercent}%)` : ''}`
+                                ? t('InboxView_failed_32', { status: t('inboxStatusFailed'), v1: job.printedPercent ? ` (${job.printedPercent}%)` : '' })
                                 : job.status === 'discarded'
                                 ? t('inboxStatusDiscarded')
                                 : t('inboxTabUnreviewed')}
@@ -570,7 +563,7 @@ export function InboxView() {
 
                             {job.dimensions && (
                               <span className="px-2 py-0.5 rounded-lg bg-surface-2 border border-line font-mono text-[10px]">
-                                {job.dimensions.x.toFixed(1)} × {job.dimensions.y.toFixed(1)} × {job.dimensions.z.toFixed(1)} mm
+                                {decimal(job.dimensions.x, 1, lang)} × {decimal(job.dimensions.y, 1, lang)} × {decimal(job.dimensions.z, 1, lang)} mm
                               </span>
                             )}
                           </div>
@@ -615,7 +608,7 @@ export function InboxView() {
                                         </span>
                                         <span className="text-faint">•</span>
                                         <span className="text-muted truncate max-w-[100px]">
-                                          {normalizeBrandLabel(slot.brand, t('commonGenericBrand'))}
+                                          {slicerBrand(slot.brand, lang)}
                                         </span>
                                       </div>
 
@@ -950,7 +943,7 @@ export function InboxView() {
                             style={{ backgroundColor: f.colorHex }}
                           />
                           <span className="text-muted truncate">
-                            {getMaterialLabel(f.materialName, lang)} ({normalizeBrandLabel(f.brand, t('commonGenericBrand'))})
+                            {getMaterialLabel(f.materialName, lang)} ({slicerBrand(f.brand, lang)})
                           </span>
                         </div>
                         <span className="font-mono font-bold text-text">

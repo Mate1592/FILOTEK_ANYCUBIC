@@ -16,7 +16,7 @@ export function ConsumptionChart({ usage, height = 220 }: ConsumptionChartProps)
   const { lang, t } = useI18n();
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  // Group usage by date (YYYY-MM-DD)
+  // Agrupar los consumos por fecha (YYYY-MM-DD).
   const chartData = useMemo(() => {
     if (usage.length === 0) return [];
     const map = new Map<string, number>();
@@ -26,7 +26,7 @@ export function ConsumptionChart({ usage, height = 220 }: ConsumptionChartProps)
     });
 
     const entries = Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-    // Take the last 14 active days or fill gaps
+    // Tomar los últimos 14 días activos o completar los huecos.
     return entries.slice(-14).map(([date, grams]) => ({ date, grams }));
   }, [usage]);
 
@@ -102,7 +102,7 @@ export function ConsumptionChart({ usage, height = 220 }: ConsumptionChartProps)
             </linearGradient>
           </defs>
 
-          {/* Grid lines */}
+          {/* Líneas de la cuadrícula */}
           <line
             x1={PADDING.left}
             y1={height - PADDING.bottom}
@@ -112,7 +112,7 @@ export function ConsumptionChart({ usage, height = 220 }: ConsumptionChartProps)
             strokeWidth={1}
           />
 
-          {/* Area & Line */}
+          {/* Área y línea */}
           {pathArea && <path d={pathArea} fill="url(#area-grad)" />}
           {pathLine && (
             <path
@@ -124,7 +124,7 @@ export function ConsumptionChart({ usage, height = 220 }: ConsumptionChartProps)
             />
           )}
 
-          {/* Points */}
+          {/* Puntos */}
           {points.map((p, i) => (
             <g key={i} className="cursor-pointer">
               <circle

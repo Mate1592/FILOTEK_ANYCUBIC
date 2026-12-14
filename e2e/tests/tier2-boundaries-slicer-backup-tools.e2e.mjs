@@ -135,7 +135,7 @@ async function dropFileOnWindow(page, filename, contentBufferOrText, diskPath = 
         try {
           Object.defineProperty(file, 'path', { value: fPath, configurable: true });
         } catch {
-          // ignore if readonly
+          // Ignorar si es de solo lectura.
         }
       }
       const dt = new DataTransfer();
@@ -172,7 +172,7 @@ function fieldControlByLabel(root, rx, selector = 'input[type="number"], input, 
 
 export const tests = [
   // =========================================================================
-  // F8 Slicer / Inbox Boundaries (11 tests: 8 v1, 3 v2)
+  // F8 — Límites del laminador y la bandeja (11 pruebas: 8 de v1 y 3 de v2)
   // =========================================================================
   {
     id: 'T2-F8-01',
@@ -597,7 +597,7 @@ export const tests = [
   },
 
   // =========================================================================
-  // F9 Backup, Export & Import Boundaries (9 tests: all v1)
+  // F9 — Límites de copia, exportación e importación (9 pruebas de v1)
   // =========================================================================
   {
     id: 'T2-F9-01',
@@ -740,7 +740,7 @@ export const tests = [
     timeoutMs: 120_000,
     name: 'Corrupt .db restore shows Error al restaurar keeping DB intact, and corrupt filoteca.db cold-boot recovers cleanly',
     run: async ({ signal }) => {
-      // Part 1: Restore dialog with corrupt .db file
+      // Parte 1: intentar restaurar un archivo .db dañado desde el diálogo.
       const { app, page, artifactsDir } = sharedCtx;
       await resetDbState(page, {
         rolls: [makeRoll({ id: 'keep-db-1', colorName: 'Intacto DB' })],
@@ -765,7 +765,7 @@ export const tests = [
       assert.equal(data.rolls[0].id, 'keep-db-1');
       assertNoPageErrors(sharedCtx);
 
-      // Part 2: Pre-seeded corrupt filoteca.db on disk recovers cleanly on cold boot
+      // Parte 2: comprobar la recuperación al arrancar con filoteca.db dañado.
       const corruptUd = fs.mkdtempSync(path.join(os.tmpdir(), 'filoteca-e2e-corruptdb-'));
       try {
         const bootCtx = await launchFiloteca({
@@ -939,7 +939,7 @@ export const tests = [
   },
 
   // =========================================================================
-  // F10 Workshop Tools (ToolsView) Boundaries (9 tests: all v2)
+  // F10 — Casos límite de las herramientas del taller (9 pruebas de v2)
   // =========================================================================
   {
     id: 'T2-F10-01',
@@ -1081,7 +1081,7 @@ export const tests = [
       const mainTxt = normalizeNbsp(await page.locator('main').innerText());
       assert.equal(/\b(?:NaN|Infinity)\b/i.test(mainTxt), false, `Quote rendered NaN/Infinity at 100% margin: ${mainTxt}`);
 
-      // Also verify manual target price below production cost warning
+      // Comprobar también el aviso si el precio objetivo manual es inferior al costo de producción.
       const targetToggle = page
         .locator('label', { hasText: /precio objetivo manual|manual target price|pre[cç]o-alvo manual/i })
         .locator('input[type="checkbox"]')
@@ -1365,7 +1365,7 @@ export const tests = [
       assert.equal(await belowWarn.count(), 0);
       assert.equal(/\b(?:NaN|Infinity)\b/i.test(await page.locator('main').innerText()), false);
 
-      // Select seeded roll, set gross < tare, apply to roll, and verify DB clamps remainingWeight=0 & status='empty'
+      // Seleccionar el rollo de ejemplo, introducir un peso bruto inferior a la tara y comprobar en la BD remainingWeight=0 y status='empty'.
       await rollSelect.selectOption('tare-roll');
       await emptyInput.fill('250');
       await grossInput.fill('180');
@@ -1381,6 +1381,6 @@ export const tests = [
   },
 ];
 
-// Keep import referenced for consistent fixture validation
+// Mantener la referencia a la importación para validar los datos de prueba de forma coherente.
 void createAnycubicMetadata;
 void createCsvRolls;

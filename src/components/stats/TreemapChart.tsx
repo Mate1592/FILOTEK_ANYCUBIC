@@ -25,7 +25,7 @@ export function TreemapChart({ rolls, width = 700, height = 340 }: TreemapProps)
   const [hoveredNode, setHoveredNode] = useState<HierarchyRectangularNode<TreeNode> | null>(null);
 
   const rootData = useMemo(() => {
-    // Group: Material -> Brand -> Roll
+    // Agrupación: material → marca → rollo
     const matMap = new Map<string, Map<string, Roll[]>>();
     rolls.forEach((r) => {
       if (r.remainingWeight <= 0) return;

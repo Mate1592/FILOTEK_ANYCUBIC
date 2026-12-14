@@ -1,3 +1,4 @@
+import { jobDisplayName } from '../src/lib/jobDisplayName';
 import {
   app,
   BrowserWindow,
@@ -54,13 +55,14 @@ try {
     fs.writeFileSync(marker, currentVer, 'utf8');
   }
 } catch {
-  /* ignore */
+  /* Ignorar */
 }
 
 const isDev = !!process.env.VITE_DEV_SERVER_URL;
-const isPreviewBuild =
-  app.getVersion().toLowerCase().includes('preview') ||
-  process.env.FILOTECA_CHANNEL?.toLowerCase() === 'preview';
+const isExperimentalBuild =
+  (app.getVersion().toLowerCase().includes('experimental') ||
+    process.env.FILOTECA_CHANNEL?.toLowerCase() === 'experimental') &&
+  process.env.FILOTECA_CHANNEL?.toLowerCase() !== 'preview';
 const TITLEBAR_HEIGHT = 44;
 const MIN_W = 960;
 const MIN_H = 620;
@@ -183,7 +185,7 @@ function createWindow() {
     titleBarOverlay: overlayColors(dark),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
-      additionalArguments: isPreviewBuild ? ['--filoteca-channel=preview'] : [],
+      additionalArguments: isExperimentalBuild ? ['--filoteca-channel=experimental'] : [],
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
@@ -195,7 +197,7 @@ function createWindow() {
     const img = appIcon();
     if (!img.isEmpty()) win.setIcon(img);
   } catch {
-    /* ignore */
+    /* Ignorar */
   }
 
   let initialShown = false;
@@ -265,7 +267,7 @@ function createWindow() {
   else win.loadFile(path.join(__dirname, '..', '..', 'dist', 'index.html'));
 }
 
-// --------------------------------------------------------------------- tray
+// ------------------------------------------------------------------ bandeja del sistema
 let lastTrayMenuLang: Language | null = null;
 
 function showMainWindow() {
@@ -406,7 +408,7 @@ function handleIncomingGcodeFile(fullPath: string) {
             const notif = getMainMessages(lang).notifications.gcodeDetected;
             new Notification({
               title: notif.title,
-              body: notif.body(job.jobName, job.totalGrams),
+              body: notif.body(jobDisplayName(job, lang), job.totalGrams),
               icon: appIcon(),
             }).show();
           }
@@ -423,7 +425,7 @@ function setupWatchedFolder(folderPath: string) {
     try {
       customWatcher.close();
     } catch {
-      /* ignore */
+      /* Ignorar */
     }
     customWatcher = null;
   }
@@ -443,7 +445,7 @@ function startTempDirWatcher() {
     try {
       w.close();
     } catch {
-      /* ignore */
+      /* Ignorar */
     }
   }
   tempWatchers = [];
@@ -454,7 +456,7 @@ function startTempDirWatcher() {
       try {
         fs.mkdirSync(tempDir, { recursive: true });
       } catch {
-        /* ignore */
+        /* Ignorar */
       }
     }
     if (fs.existsSync(tempDir)) {
@@ -503,13 +505,13 @@ async function scanRecentTempSlices(cutoffMs = Date.now() - 24 * 3600 * 1000) {
                   if (!processedGcodeKeys.has(key)) recentFiles.push({ path: full, key });
                 }
               } catch {
-                /* ignore */
+                /* Ignorar */
               }
             }
           }
         }
       } catch {
-        /* ignore */
+        /* Ignorar */
       }
     }
 
@@ -544,7 +546,7 @@ async function scanRecentTempSlices(cutoffMs = Date.now() - 24 * 3600 * 1000) {
           }
         }
       } catch {
-        /* ignore */
+        /* Ignorar */
       }
     }
   } catch (err) {
@@ -629,7 +631,7 @@ function startCompanionWatcher() {
         }
       }
     } catch {
-      /* ignore */
+      /* Ignorar */
     } finally {
       companionCheckInFlight = false;
     }
@@ -757,6 +759,7 @@ function registerIpc() {
   handle('db:deleteUsage', (id, r) => db.deleteUsage(id, r));
   handle('db:upsertShopping', (s) => db.upsertShopping(s));
   handle('db:deleteShopping', (id) => db.deleteShopping(id));
+  handle('db:receiveOrder', (id, roll) => db.receiveOrder(id, roll));
   handle('db:upsertOrder', (o) => db.upsertOrder(o));
   handle('db:deleteOrder', (id) => db.deleteOrder(id));
   handle('db:upsertGcodeJob', (j) => db.upsertGcodeJob(j));
@@ -773,6 +776,7 @@ function registerIpc() {
       refreshTrayMenu();
     }
   });
+  handle('db:changeDemo', (change) => db.changeDemo(change));
   handle('db:replaceAll', (d) => db.replaceAll(d));
   handle('db:path', () => db.file);
 
@@ -798,7 +802,7 @@ function registerIpc() {
     });
     if (r.canceled || !r.filePaths[0]) return false;
     if (slicing?.busy) throw new Error(msgs.slicingBusyRestoreError);
-    db.restoreFrom(r.filePaths[0]);
+    db.restoreFrom(r.filePaths[0], getMainLang());
     db.interruptSliceJobs();
     refreshSettingsCache();
     setupWatchedFolder(cachedSettings.watchedGcodeFolder || '');
@@ -954,7 +958,7 @@ function registerIpc() {
   });
 }
 
-// --------------------------------------------------------------------- boot
+// --------------------------------------------------------------------- arranque
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -1046,7 +1050,7 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(null);
     db = new FilotecaDb(app.getPath('userData'));
     try {
-      await db.init();
+      await db.init(localeToLang(app.getLocale()));
       db.interruptSliceJobs();
     } catch (err) {
       const msgs = getMainMessages(localeToLang(app.getLocale())).dialogs;
@@ -1054,7 +1058,7 @@ if (!app.requestSingleInstanceLock()) {
       app.exit(1);
       return;
     }
-    if (!isPreviewBuild) {
+    if (isExperimentalBuild) {
       slicing = new SlicingService(db, app.getPath('userData'));
       const executableFolder = path.dirname(app.getPath('exe'));
       const packageRoot = !app.isPackaged ? path.join(app.getAppPath(), 'release', 'experimental')
@@ -1068,7 +1072,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     refreshSettingsCache();
     registerIpc();
-    if (!isPreviewBuild) {
+    if (isExperimentalBuild) {
       registerSlicingIpc();
       registerOpportunitiesIpc();
     }
@@ -1080,7 +1084,7 @@ if (!app.requestSingleInstanceLock()) {
         setupWatchedFolder(cachedSettings.watchedGcodeFolder);
       }
     } catch {
-      /* ignore */
+      /* Ignorar */
     }
 
     // Iniciar watchers e ingestión automática (escaneo inicial diferido post ready-to-show)
@@ -1135,7 +1139,7 @@ if (!app.requestSingleInstanceLock()) {
     try {
       db?.flushNow();
     } catch {
-      /* ignore */
+      /* Ignorar */
     }
   });
   app.on('window-all-closed', () => {

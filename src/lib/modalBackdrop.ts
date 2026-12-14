@@ -1,10 +1,7 @@
 import { useCallback, useRef } from 'react';
 import type React from 'react';
 
-/**
- * Prevents accidental modal dismissal when the user presses the pointer inside
- * an input/content element and drags outside onto the backdrop while selecting text.
- */
+/** Evita cerrar el diálogo si se empieza a seleccionar texto dentro y se suelta el puntero sobre el fondo. */
 export function useBackdropClose(onClose: () => void) {
   const startedInsideRef = useRef(false);
 

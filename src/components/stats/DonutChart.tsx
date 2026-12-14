@@ -88,7 +88,7 @@ export function DonutChart({
           </g>
         </svg>
 
-        {/* Center label */}
+        {/* Etiqueta central */}
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none p-4 text-center">
           {activeSegment ? (
             <motion.div
@@ -127,7 +127,7 @@ export function DonutChart({
         </div>
       </div>
 
-      {/* Legend list below */}
+      {/* Leyenda inferior */}
       <div className="flex flex-wrap justify-center gap-x-3 gap-y-1.5 mt-3 max-w-sm text-xs">
         {data.slice(0, 6).map((item) => {
           const isHovered = hoveredId === item.id;

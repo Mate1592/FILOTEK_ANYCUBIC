@@ -1,3 +1,4 @@
+import { paletteColorName, type PresetNameSource, choosePresetName } from '../../lib/palette';
 import { motion, AnimatePresence } from 'motion/react';
 import React, { useState, useEffect } from 'react';
 import { X, Check, Sparkles, RefreshCw, Palette, Plus, Trash2, RotateCcw } from 'lucide-react';
@@ -14,6 +15,7 @@ import {
 } from '../../shared/types';
 import { useStore } from '../../store/useStore';
 import { useI18n } from '../../lib/i18n';
+import { generatedValue } from '../../shared/i18nCatalog';
 import { useBackdropClose } from '../../lib/modalBackdrop';
 import {
   getFinishLabel,
@@ -49,21 +51,6 @@ const BRAND_SUGGESTIONS = [
   'Ultimaker',
 ];
 
-const POPULAR_COLORS = [
-  { name: 'Negro carbón', hex: '#1f2023' },
-  { name: 'Blanco nieve', hex: '#f0f0ee' },
-  { name: 'Gris máquina', hex: '#5c6068' },
-  { name: 'Rojo lava', hex: '#c8372d' },
-  { name: 'Azul cobalto', hex: '#2255b4' },
-  { name: 'Verde neón', hex: '#55c93a' },
-  { name: 'Naranja fuego', hex: '#e8651a' },
-  { name: 'Amarillo sol', hex: '#e8b820' },
-  { name: 'Oro seda', hex: '#d6a93c' },
-  { name: 'Púrpura real', hex: '#7a3ebd' },
-  { name: 'Rosa pastel', hex: '#e89ebb' },
-  { name: 'Natural / Neutro', hex: '#dcd7c8' },
-];
-
 const STORE_SUGGESTIONS = [
   'Anycubic Store',
   'Sunlu Store',
@@ -89,6 +76,7 @@ export function RollEditorModal() {
   const resetCustomColors = useStore((s) => s.resetCustomColors);
 
   const [managingPalette, setManagingPalette] = useState(false);
+  const [nameSource, setNameSource] = useState<PresetNameSource>(DEFAULT_CUSTOM_COLORS[0]);
 
   const existingRoll =
     editor && 'id' in editor ? rolls.find((r) => r.id === editor.id) : null;
@@ -97,14 +85,14 @@ export function RollEditorModal() {
     brand: 'Anycubic',
     material: 'PLA',
     finish: 'glossy',
-    colorName: 'Negro carbón',
+    colorName: DEFAULT_CUSTOM_COLORS[0].name,
     colorHex: '#1f2023',
     diameter: 1.75,
     initialWeight: 1000,
     remainingWeight: 1000,
-    price: 68900,
+    price: 0,
     purchaseDate: todayIso(),
-    location: 'Estante A · 1',
+    location: '',
     nozzleTemp: { min: 200, max: 220 },
     bedTemp: { min: 50, max: 60 },
     notes: '',
@@ -116,13 +104,15 @@ export function RollEditorModal() {
     deliveryDays: 5,
   });
 
-  const [rawPrice, setRawPrice] = useState<string>('68900');
+  const [rawPrice, setRawPrice] = useState<string>('');
   const [rawShipping, setRawShipping] = useState<string>('0');
   const [rawTax, setRawTax] = useState<string>('0');
 
   useEffect(() => {
     if (!editor) return;
+    setManagingPalette(false);
     if (existingRoll) {
+      setNameSource('legacy');
       if (editor.mode === 'clone') {
         setForm({
           ...existingRoll,
@@ -144,6 +134,7 @@ export function RollEditorModal() {
       const firstSwatch =
         (customColors && customColors.length > 0 ? customColors[0] : DEFAULT_CUSTOM_COLORS[0]) ??
         DEFAULT_CUSTOM_COLORS[0];
+      setNameSource({ ...firstSwatch });
       setForm({
         brand: 'Bambu Lab',
         material: 'PLA',
@@ -153,7 +144,7 @@ export function RollEditorModal() {
         diameter: 1.75,
         initialWeight: 1000,
         remainingWeight: 1000,
-        price: 89900,
+        price: 0,
         purchaseDate: todayIso(),
         location: '',
         nozzleTemp: { min: 200, max: 220 },
@@ -166,7 +157,7 @@ export function RollEditorModal() {
         taxCost: 0,
         deliveryDays: 6,
       });
-      setRawPrice('89900');
+      setRawPrice('');
       setRawShipping('0');
       setRawTax('0');
     }
@@ -187,24 +178,25 @@ export function RollEditorModal() {
     }));
   };
 
-  const handleColorPreset = (p: { name: string; hex: string }) => {
-    const presetNames = new Set(palette.map((c) => c.name));
-    presetNames.add('Negro carbón');
-    setForm((f) => {
-      const curName = f.colorName ?? '';
-      return {
-        ...f,
-        colorHex: p.hex,
-        colorName: curName.trim() === '' || presetNames.has(curName) ? p.name : curName,
-      };
-    });
+  const handleColorPreset = (p: CustomColor) => {
+    const next = choosePresetName(form.colorName ?? '', nameSource, p, palette);
+    setNameSource(next.source);
+    setForm((f) => ({ ...f, colorHex: p.hex, colorName: next.name }));
   };
+
+  // La etiqueta traducida pertenece al formulario, nunca al rollo persistido.
+  const displayName = typeof nameSource === 'object'
+    ? paletteColorName(nameSource, lang)
+    : form.colorName || '';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const sanitized = sanitizeRoll(
       {
         ...form,
+        seed: editor.mode === 'edit' ? form.seed : undefined,
+        productId: existingRoll && form.brand === existingRoll.brand && form.material === existingRoll.material &&
+          form.colorName === existingRoll.colorName ? existingRoll.productId : undefined,
         id: editor.mode === 'edit' && existingRoll ? existingRoll.id : undefined,
       },
     );
@@ -233,7 +225,7 @@ export function RollEditorModal() {
           className="relative w-full max-w-2xl rounded-3xl bg-elevated border border-line shadow-2xl overflow-hidden my-auto max-h-[94vh] flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Header */}
+          {/* Cabecera */}
           <div className="flex items-center justify-between p-5 border-b border-line bg-surface-1/50 sticky top-0 z-20">
             <div>
               <span className="font-mono text-xs uppercase tracking-wider text-muted font-semibold">
@@ -244,7 +236,7 @@ export function RollEditorModal() {
                   : t('editorModeEdit')}
               </span>
               <h2 className="font-display font-bold text-xl text-text">
-                {form.colorName || t('editorUntitled')}
+                {displayName || t('editorUntitled')}
               </h2>
             </div>
             <button
@@ -258,9 +250,9 @@ export function RollEditorModal() {
             </button>
           </div>
 
-          {/* Form */}
+          {/* Formulario */}
           <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-6">
-            {/* Live spool preview card */}
+            {/* Vista previa del rollo */}
             <div className="flex items-center gap-6 p-4 rounded-2xl bg-surface-2/60 border border-line">
               <div className="w-28 h-28 relative shrink-0">
                 <InteractiveSpool3D
@@ -275,7 +267,7 @@ export function RollEditorModal() {
                 <span className="text-xs font-mono text-muted uppercase">{t('editorLivePreview')}</span>
                 <div className="font-display font-bold text-base text-text">
                   {form.brand || t('editorBrandFallback')} {getMaterialLabel(form.material || 'PLA', lang)} ·{' '}
-                  {form.colorName || t('editorColorFallback')}
+                  {displayName || t('editorColorFallback')}
                 </div>
                 <div className="text-xs text-muted">
                   {t('editorPreviewMeta', {
@@ -288,7 +280,7 @@ export function RollEditorModal() {
               </div>
             </div>
 
-            {/* Brand & Material */}
+            {/* Marca y material */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="label">{t('editorFieldBrand')}</label>
@@ -340,7 +332,7 @@ export function RollEditorModal() {
               </div>
             </div>
 
-            {/* Color & Finish */}
+            {/* Color y acabado */}
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -348,8 +340,12 @@ export function RollEditorModal() {
                   <input
                     type="text"
                     required
-                    value={form.colorName || ''}
-                    onChange={(e) => setForm({ ...form, colorName: e.target.value })}
+                    value={displayName}
+                    title={typeof nameSource === 'object' ? form.colorName : undefined}
+                    onChange={(e) => {
+                      setNameSource('manual');
+                      setForm({ ...form, colorName: e.target.value });
+                    }}
                     className="field"
                     placeholder={t('editorColorNamePlaceholder')}
                   />
@@ -371,7 +367,7 @@ export function RollEditorModal() {
                 </div>
               </div>
 
-              {/* Color picker + hex input + user custom palette */}
+              {/* Selector de color, campo hexadecimal y paleta personal */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="label mb-0">{t('editorFieldColorHex')}</label>
@@ -405,7 +401,7 @@ export function RollEditorModal() {
                     onClick={async () => {
                       if (!form.colorHex) return;
                       await addCustomColor({
-                        name: form.colorName?.trim() || t('editorCustomColorFallback'),
+                        name: form.colorName?.trim() || (lang === 'de' || lang === 'fr' ? generatedValue('editorCustomColorFallback', lang) : t('editorCustomColorFallback')),
                         hex: form.colorHex,
                       });
                     }}
@@ -417,7 +413,7 @@ export function RollEditorModal() {
                   </button>
                 </div>
 
-                {/* Custom swatches palette */}
+                {/* Paleta de muestras personalizadas */}
                 <div className="p-3 rounded-xl bg-surface-2/60 border border-line space-y-2">
                   <div className="flex items-center justify-between text-[11px] text-muted">
                     <span className="font-medium">
@@ -453,7 +449,7 @@ export function RollEditorModal() {
                                 : 'border-line hover:border-line-strong'
                             }`}
                             style={{ backgroundColor: p.hex }}
-                            title={`${p.name} (${p.hex})`}
+                            title={`${paletteColorName(p, lang)} (${p.hex})`}
                           >
                             {isSelected && (
                               <Check
@@ -471,7 +467,7 @@ export function RollEditorModal() {
                                 if (p.id) deleteCustomColor(p.id);
                               }}
                               className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-crit text-white flex items-center justify-center shadow-xs hover:scale-110 transition-transform cursor-pointer"
-                              title={t('editorDeleteColorTitle', { name: p.name })}
+                              title={t('editorDeleteColorTitle', { name: paletteColorName(p, lang) })}
                             >
                               <X size={10} strokeWidth={3} />
                             </button>
@@ -484,7 +480,7 @@ export function RollEditorModal() {
               </div>
             </div>
 
-            {/* Weights & Diameter */}
+            {/* Pesos y diámetro */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="label">{t('mathDiameterLabel')}</label>
@@ -557,7 +553,7 @@ export function RollEditorModal() {
               </div>
             </div>
 
-            {/* Price & Purchase Specs */}
+            {/* Precio y condiciones de compra */}
             <div className="space-y-4 p-4 rounded-2xl bg-surface-1 border border-line">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
@@ -578,7 +574,7 @@ export function RollEditorModal() {
                       setForm((prev) => ({ ...prev, price: parsed }));
                     }}
                     className="field font-mono"
-                    placeholder={t('editorPricePlaceholder')}
+                    placeholder="0"
                   />
                   <span className="text-[10px] text-faint mt-1 block">
                     {t('editorPriceHint')}
@@ -607,7 +603,7 @@ export function RollEditorModal() {
                 </div>
               </div>
 
-              {/* Provider & Delivery Details */}
+              {/* Proveedor y entrega */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-line/60">
                 <div>
                   <label className="label">{t('editorFieldStore')}</label>
@@ -633,7 +629,7 @@ export function RollEditorModal() {
                     value={form.productUrl || ''}
                     onChange={(e) => setForm({ ...form, productUrl: e.target.value })}
                     className="field font-mono text-xs"
-                    placeholder="https://tienda.com/producto"
+                    placeholder="https://example.com/"
                   />
                 </div>
               </div>
@@ -683,7 +679,7 @@ export function RollEditorModal() {
                 </div>
               </div>
 
-              {/* Total & Cost per Gram summary banner */}
+              {/* Resumen de costo total y por gramo */}
               <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-surface-2 border border-line/60 text-xs">
                 <span className="text-muted">{t('editorTotalCpgLabel')}</span>
                 <span className="font-mono font-bold text-accent-text">
@@ -697,7 +693,7 @@ export function RollEditorModal() {
               </div>
             </div>
 
-            {/* Recommended Temps */}
+            {/* Temperaturas recomendadas */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-surface-1 border border-line">
               <div>
                 <label className="label">{t('editorFieldNozzleTemp')}</label>
@@ -782,7 +778,7 @@ export function RollEditorModal() {
               </div>
             </div>
 
-            {/* Status & Notes */}
+            {/* Estado y notas */}
             <div className="space-y-4">
               <div>
                 <label className="label">{t('editorFieldInitialStatus')}</label>
@@ -816,7 +812,7 @@ export function RollEditorModal() {
               </div>
             </div>
 
-            {/* Submit Bar */}
+            {/* Barra de confirmación */}
             <div className="flex items-center justify-end gap-3 pt-3 border-t border-line sticky bottom-0 bg-elevated pb-2">
               <button
                 type="button"

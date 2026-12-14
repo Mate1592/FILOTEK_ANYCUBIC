@@ -1,3 +1,4 @@
+import { paletteColorName } from '../../lib/palette';
 import React, { useMemo, useState } from 'react';
 import {
   ShoppingCart,
@@ -22,11 +23,13 @@ import {
   MATERIALS,
   DEFAULT_CUSTOM_COLORS,
   type Material,
+  type CustomColor,
   type ShoppingItem,
   type ProductOrder,
 } from '../../shared/types';
 import { useStore } from '../../store/useStore';
 import { useI18n } from '../../lib/i18n';
+import { generatedValue } from '../../shared/i18nCatalog';
 import {
   stockLevel,
   uid,
@@ -67,16 +70,22 @@ export function ShoppingView() {
 
   const [activeTab, setActiveTab] = useState<'pending' | 'orders' | 'history'>('pending');
 
-  // Form state for adding custom items
+  // Estado del formulario para añadir artículos
   const [label, setLabel] = useState('');
+  const [labelPreset, setLabelPreset] = useState<CustomColor | null>(null);
   const [material, setMaterial] = useState<Material>('PLA');
   const [brand, setBrand] = useState('Anycubic');
   const [colorHex, setColorHex] = useState('#1f2023');
-  const [colorName, setColorName] = useState(DEFAULT_CUSTOM_COLORS[0].name);
+  const [colorName, setCanonicalColorName] = useState(DEFAULT_CUSTOM_COLORS[0].name);
+  const [colorNamePreset, setColorNamePreset] = useState<CustomColor>(DEFAULT_CUSTOM_COLORS[0]);
+  // La procedencia del nombre es independiente de la etiqueta libre y del HEX editado.
+  const setColorName = (name: string, preset: CustomColor) => {
+    setCanonicalColorName(name);
+    setColorNamePreset({ ...preset });
+  };
+  const displayColorName = paletteColorName(colorNamePreset, lang);
   const [qty, setQty] = useState(1);
-  const [estimatedPrice, setEstimatedPrice] = useState<string>(
-    currency === 'COP' ? '68900' : '20'
-  );
+  const [estimatedPrice, setEstimatedPrice] = useState<string>('');
   const [showForm, setShowForm] = useState(false);
 
   const userPalette =
@@ -84,7 +93,7 @@ export function ShoppingView() {
       ? customColors
       : DEFAULT_CUSTOM_COLORS;
 
-  // Auto-suggestions: rolls in low/critical/empty stock without backup
+  // Sugerencias de rollos con stock bajo, crítico o agotado que carecen de reserva
   const suggestions = useMemo(() => {
     const existingRollIds = new Set(shopping.map((s) => s.sourceRollId).filter(Boolean));
     const backedUpIds = computeBackupRollIds(rolls, { lowThreshold });
@@ -122,7 +131,7 @@ export function ShoppingView() {
       id: uid(),
       label: finalLabel,
       material,
-      brand: brand.trim() || t('commonGenericBrand'),
+      brand: brand.trim() || (lang === 'de' || lang === 'fr' ? generatedValue('commonGenericBrand', lang) : t('commonGenericBrand')),
       colorHex,
       qty: Math.max(1, qty),
       done: false,
@@ -139,6 +148,8 @@ export function ShoppingView() {
     });
 
     setLabel('');
+    setLabelPreset(null);
+    setEstimatedPrice('');
     setShowForm(false);
   };
 
@@ -153,6 +164,7 @@ export function ShoppingView() {
       done: false,
       createdAt: nowIso(),
       sourceRollId: r.id,
+      colorName: r.colorName, productId: r.productId,
       estimatedPrice: r.price || undefined,
     };
     upsertShopping(item);
@@ -181,12 +193,17 @@ export function ShoppingView() {
     const now = new Date();
     const arrivalDate = new Date(now.getTime() + deliveryDays * 86400000);
 
+    const source = item.sourceRollId ? rolls.find(r => r.id === item.sourceRollId) : undefined;
+    const storedColor = source?.colorName || item.colorName || item.label;
     const order: ProductOrder = {
       id: uid(),
-      productKey: `${item.brand}:::${item.material || 'PLA'}:::${item.label}`,
-      brand: item.brand || t('commonGenericBrand'),
+      productKey: `${item.brand}:::${item.material || 'PLA'}:::${storedColor}`,
+      brand: item.brand || (lang === 'de' || lang === 'fr' ? generatedValue('commonGenericBrand', lang) : t('commonGenericBrand')),
       material: item.material || 'PLA',
-      colorName: item.label,
+      colorName: storedColor,
+      productId: source?.productId || item.productId,
+      unitPrice: item.estimatedPrice ?? source?.price,
+      spoolWeight: source?.initialWeight,
       colorHex: item.colorHex || '#1f2023',
       orderedAt: nowIso(),
       expectedArrival: arrivalDate.toISOString(),
@@ -259,7 +276,7 @@ export function ShoppingView() {
 
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 workbench-bg">
-      {/* Header Info & KPIs */}
+      {/* Cabecera e indicadores */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-3xl bg-surface-1 border border-line shadow-xs">
         <div>
           <div className="flex items-center gap-2">
@@ -277,7 +294,7 @@ export function ShoppingView() {
           </div>
         </div>
 
-        {/* Stats & Actions */}
+        {/* Estadísticas y acciones */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="px-3.5 py-2 rounded-2xl bg-surface-2 border border-line flex items-center gap-2.5">
             <div className="text-left">
@@ -297,7 +314,7 @@ export function ShoppingView() {
                   {t('shoppingKpiEstBudget')}
                 </span>
                 <span className="font-mono font-bold text-xs text-accent-text">
-                  {fmtMoney(totalEstimatedCost, currency, lang)}
+                  {pendingItems.some(i => !i.estimatedPrice) ? t('pricePending') : fmtMoney(totalEstimatedCost, currency, lang)}
                 </span>
               </div>
             </div>
@@ -315,7 +332,7 @@ export function ShoppingView() {
         </div>
       </div>
 
-      {/* Tabs navigation */}
+      {/* Navegación por pestañas */}
       <div className="flex items-center justify-between border-b border-line pb-1">
         <div className="flex items-center gap-2">
           <button
@@ -387,7 +404,7 @@ export function ShoppingView() {
         </button>
       </div>
 
-      {/* Auto-suggestions banner (Only in pending tab) */}
+      {/* Aviso de sugerencias, visible solo en la pestaña de pendientes */}
       {activeTab === 'pending' && suggestions.length > 0 && (
         <div className="p-4 rounded-2xl bg-warn-soft border border-warn/30 space-y-3">
           <div className="flex items-center gap-2 text-warn-text">
@@ -428,7 +445,7 @@ export function ShoppingView() {
         </div>
       )}
 
-      {/* New Item Form */}
+      {/* Formulario de nuevo artículo */}
       {showForm && (
         <form
           onSubmit={handleAddCustom}
@@ -453,8 +470,12 @@ export function ShoppingView() {
               <label className="label">{t('shoppingFieldLabel')}</label>
               <input
                 type="text"
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
+                value={labelPreset ? paletteColorName(labelPreset, lang) : label}
+                title={labelPreset ? label : undefined}
+                onChange={(e) => {
+                  setLabelPreset(null);
+                  setLabel(e.target.value);
+                }}
                 placeholder={t('shoppingFieldLabelPlaceholder')}
                 className="field"
                 required
@@ -488,7 +509,7 @@ export function ShoppingView() {
             </div>
           </div>
 
-          {/* Quick brand chips */}
+          {/* Botones rápidos de marcas */}
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] text-muted mr-1">{t('shoppingQuickBrands')}</span>
             {QUICK_BRANDS.map((b) => (
@@ -507,11 +528,11 @@ export function ShoppingView() {
             ))}
           </div>
 
-          {/* Color & Palette Selection */}
+          {/* Selección de color y paleta */}
           <div className="p-3 rounded-xl bg-surface-2/60 border border-line space-y-2">
             <div className="flex items-center justify-between">
               <label className="label mb-0">{t('shoppingFieldColor')}</label>
-              <span className="text-[11px] text-muted font-mono">{colorName} ({colorHex})</span>
+              <span className="text-[11px] text-muted font-mono">{displayColorName} ({colorHex})</span>
             </div>
 
             <div className="flex items-center gap-3">
@@ -532,7 +553,7 @@ export function ShoppingView() {
                 />
               </div>
 
-              {/* Palette swatches */}
+              {/* Muestras de la paleta */}
               <div className="flex flex-wrap gap-1.5 items-center flex-1">
                 {userPalette.map((p) => (
                   <button
@@ -540,8 +561,11 @@ export function ShoppingView() {
                     type="button"
                     onClick={() => {
                       setColorHex(p.hex);
-                      setColorName(p.name);
-                      if (!label.trim()) setLabel(p.name);
+                      setColorName(p.name, p);
+                      if (!label.trim()) {
+                        setLabel(p.name);
+                        setLabelPreset({ ...p });
+                      }
                     }}
                     className={`w-6 h-6 rounded-md border transition-all hover:scale-110 cursor-pointer ${
                       colorHex.toLowerCase() === p.hex.toLowerCase()
@@ -549,14 +573,14 @@ export function ShoppingView() {
                         : 'border-line'
                     }`}
                     style={{ backgroundColor: p.hex }}
-                    title={`${p.name} (${p.hex})`}
+                    title={`${paletteColorName(p, lang)} (${p.hex})`}
                   />
                 ))}
               </div>
             </div>
           </div>
 
-          {/* Quantity & Estimated Price */}
+          {/* Cantidad y precio estimado */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div>
               <label className="label">{t('shoppingFieldQty')}</label>
@@ -639,7 +663,7 @@ export function ShoppingView() {
                 key={item.id}
                 className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-2xl bg-surface-1 border border-line hover:border-line-strong transition-all shadow-xs gap-3 group"
               >
-                {/* Left: Swatch + Details */}
+                {/* Izquierda: muestra de color y detalles */}
                 <div className="flex items-center gap-3.5 min-w-0">
                   <button
                     type="button"
@@ -692,9 +716,9 @@ export function ShoppingView() {
                   </div>
                 </div>
 
-                {/* Right: Quantity Stepper + Convert to Roll + Order + Delete */}
+                {/* Derecha: cantidad, conversión a rollo, pedido y eliminación */}
                 <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
-                  {/* Quantity controls */}
+                  {/* Controles de cantidad */}
                   <div className="flex items-center gap-1 bg-surface-2 p-0.5 rounded-xl border border-line">
                     <button
                       type="button"
@@ -717,7 +741,7 @@ export function ShoppingView() {
                     </button>
                   </div>
 
-                  {/* Move to Orders */}
+                  {/* Pasar a pedidos */}
                   <button
                     type="button"
                     onClick={() => handleMoveToOrder(item)}
@@ -728,7 +752,7 @@ export function ShoppingView() {
                     <span className="hidden sm:inline">{t('shoppingMoveToOrderBtn')}</span>
                   </button>
 
-                  {/* Recibido en taller -> ALWAYS converts into sealed inventory roll */}
+                  {/* Al recibirlo en el taller, siempre se crea un rollo sellado en el inventario. */}
                   <button
                     type="button"
                     onClick={() => convertShoppingToRoll(item)}
@@ -739,7 +763,7 @@ export function ShoppingView() {
                     <span>{t('shoppingReceiveToShelfBtn')}</span>
                   </button>
 
-                  {/* Delete */}
+                  {/* Eliminar */}
                   <button
                     type="button"
                     onClick={() => deleteShopping(item.id)}
@@ -813,7 +837,7 @@ export function ShoppingView() {
                   </div>
 
                   <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-auto">
-                    {/* Countdown badge */}
+                    {/* Indicador de tiempo restante */}
                     <div
                       className={`px-3 py-1 rounded-xl font-mono text-xs font-bold border ${
                         daysLeft < 0
@@ -843,7 +867,7 @@ export function ShoppingView() {
                       <span>{t('shoppingReceiveToShelfBtn')}</span>
                     </button>
 
-                    {/* Delete order */}
+                    {/* Eliminar pedido */}
                     <button
                       type="button"
                       onClick={() => deleteOrder(order.id)}

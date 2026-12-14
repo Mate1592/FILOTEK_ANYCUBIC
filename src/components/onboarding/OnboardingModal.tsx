@@ -31,7 +31,9 @@ type TourLangDescKey =
   | 'tourLangEsDesc'
   | 'tourLangEnDesc'
   | 'tourLangPtDesc'
-  | 'tourLangItDesc';
+  | 'tourLangItDesc'
+  | 'tourLangDeDesc'
+  | 'tourLangFrDesc';
 
 const LANG_OPTIONS: ReadonlyArray<{
   code: Language;
@@ -63,6 +65,8 @@ const LANG_OPTIONS: ReadonlyArray<{
     flag: '🇮🇹',
     descKey: 'tourLangItDesc',
   },
+  { code: 'de', label: 'Deutsch', flag: '🇩🇪', descKey: 'tourLangDeDesc' },
+  { code: 'fr', label: 'Français', flag: '🇫🇷', descKey: 'tourLangFrDesc' },
 ];
 
 export function OnboardingModal({ onClose }: OnboardingModalProps) {
@@ -97,7 +101,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.94, y: 20 }}
         transition={{ duration: 0.28, ease: 'easeOut' }}
-        className="relative w-full max-w-xl rounded-3xl bg-surface-1 border border-line-strong shadow-2xl overflow-hidden flex flex-col"
+        className="relative w-full max-w-xl max-h-[calc(100dvh-2rem)] rounded-3xl bg-surface-1 border border-line-strong shadow-2xl overflow-hidden flex flex-col"
       >
         {/* Header con paso y botón omitir */}
         <div className="flex items-center justify-between px-7 pt-6 pb-2 border-b border-line/40">
@@ -117,7 +121,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
         </div>
 
         {/* Contenido dinámico según el paso */}
-        <div className="p-7 min-h-[380px] flex flex-col justify-between">
+        <div className="p-7 min-h-0 overflow-y-auto flex flex-col justify-between">
           <AnimatePresence mode="wait">
             {step === 1 && (
               <motion.div

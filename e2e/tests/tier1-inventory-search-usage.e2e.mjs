@@ -566,26 +566,26 @@ export const tests = [
       });
       const { page } = session;
 
-      // Initial: remaining desc (900, 600, 200)
+      // Al inicio, peso restante de mayor a menor (900, 600, 200).
       await waitForCardOrder(page, ['Alfa', 'Gamma', 'Beta']);
 
-      // Click remaining -> asc (200, 600, 900)
+      // Al pulsar el peso restante se invierte el orden (200, 600, 900).
       await SEL.ShelfView.sortBtn(page, 'remaining').click();
       await waitForCardOrder(page, ['Beta', 'Gamma', 'Alfa']);
 
-      // Click name -> asc (Alfa, Beta, Gamma) -> desc (Gamma, Beta, Alfa)
+      // Nombre: primer clic de Alfa a Gamma; segundo clic de Gamma a Alfa.
       await SEL.ShelfView.sortBtn(page, 'name').click();
       await waitForCardOrder(page, ['Alfa', 'Beta', 'Gamma']);
       await SEL.ShelfView.sortBtn(page, 'name').click();
       await waitForCardOrder(page, ['Gamma', 'Beta', 'Alfa']);
 
-      // Click price -> desc (90k, 70k, 50k) -> asc (50k, 70k, 90k)
+      // Precio: primero de 90k a 50k y luego de 50k a 90k.
       await SEL.ShelfView.sortBtn(page, 'price').click();
       await waitForCardOrder(page, ['Beta', 'Gamma', 'Alfa']);
       await SEL.ShelfView.sortBtn(page, 'price').click();
       await waitForCardOrder(page, ['Alfa', 'Gamma', 'Beta']);
 
-      // Click date -> desc (Oct, Sep, Aug) -> asc (Aug, Sep, Oct)
+      // Fecha: primero de octubre a agosto y luego de agosto a octubre.
       await SEL.ShelfView.sortBtn(page, 'date').click();
       await waitForCardOrder(page, ['Beta', 'Gamma', 'Alfa']);
       await SEL.ShelfView.sortBtn(page, 'date').click();
@@ -643,7 +643,7 @@ export const tests = [
     feature: 'F4',
     name: 'Backup stock suppresses critical/low alert only when matching spool has >=150g and >=lowThreshold',
     run: async () => {
-      // Part A: second spool has 140g/500g (28% >= 20%, but <150g => NOT backup)
+      // A: el segundo rollo tiene 140 de 500 g. Supera el 20 %, pero no llega al mínimo de 150 g para servir de reserva.
       const session = await prepareTest({
         rolls: [
           makeRoll('bk-crit-a', {
@@ -672,7 +672,7 @@ export const tests = [
         '1',
       );
 
-      // Part B: second spool has 800g/1000g (80% >= 20% AND >= 150g => IS backup)
+      // B: el segundo rollo tiene 800 de 1000 g. Cumple ambos mínimos para servir de reserva.
       await prepareTest({
         rolls: [
           makeRoll('bk-crit-b', {

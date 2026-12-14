@@ -1,7 +1,9 @@
+import { demoChanges, type DemoChange } from '../src/shared/demo';
+import { t } from '../src/shared/i18nCatalog';
 import fs from 'node:fs';
 import path from 'node:path';
 import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js';
-import type { DbSnapshot, GcodeJob, ProductOrder, Roll, Settings, ShoppingItem, UsageEntry } from '../src/shared/types';
+import type { DbSnapshot, Language, GcodeJob, ProductOrder, Roll, Settings, ShoppingItem, UsageEntry } from '../src/shared/types';
 import type { SliceJob } from '../src/shared/slicing';
 import type { Opportunity, OpportunityRecommendation } from '../src/shared/opportunities';
 
@@ -61,7 +63,7 @@ export class FilotecaDb {
     this.file = path.join(dir, 'filoteca.db');
   }
 
-  async init(): Promise<void> {
+  async init(lang: Language = 'es'): Promise<void> {
     const wasmPath = require.resolve('sql.js/dist/sql-wasm.wasm');
     const wasmBinary = fs.readFileSync(wasmPath);
     this.SQL = await initSqlJs({ wasmBinary: wasmBinary.buffer.slice(wasmBinary.byteOffset, wasmBinary.byteOffset + wasmBinary.byteLength) as ArrayBuffer });
@@ -89,7 +91,7 @@ export class FilotecaDb {
         if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
       }
     }
-    if (this.migrate(this.db) || needsFlush) {
+    if (this.migrate(this.db, lang) || needsFlush) {
       this.flushNow();
     }
   }
@@ -99,12 +101,12 @@ export class FilotecaDb {
     return hasMeta ? Number(db.exec("SELECT value FROM meta WHERE key='schema'")[0]?.values[0]?.[0] ?? 0) : 0;
   }
 
-  private migrate(db: Database): boolean {
+  private migrate(db: Database, lang: Language): boolean {
     db.exec('BEGIN');
     try {
       db.exec(SCHEMA);
       const version = this.schemaVersion(db);
-      if (version > SCHEMA_VERSION) throw new Error('La base pertenece a una versión más reciente de Filoteca.');
+      if (version > SCHEMA_VERSION) throw new Error(t('dbNewerSchema', lang));
       const columns = db.exec('PRAGMA table_info(usage)')[0].values.map((column) => column[1]);
       if (!columns.includes('origin')) db.exec("ALTER TABLE usage ADD COLUMN origin TEXT DEFAULT 'manual'");
       if (!columns.includes('job_name')) db.exec("ALTER TABLE usage ADD COLUMN job_name TEXT DEFAULT ''");
@@ -185,7 +187,7 @@ export class FilotecaDb {
     return Number(rows[0]?.cnt ?? 0);
   }
 
-  load(): DbSnapshot {
+  load(includeHidden = false): DbSnapshot {
     const rolls = this.all<{ data: string }>('SELECT data FROM rolls').map((r) => JSON.parse(r.data) as Roll);
     const usage = this.all<{ id: string; roll_id: string; grams: number; at: string; note: string; origin?: string; job_name?: string }>(
       'SELECT id, roll_id, grams, at, note, origin, job_name FROM usage ORDER BY at ASC',
@@ -206,7 +208,7 @@ export class FilotecaDb {
     );
     const gcodeJobs = this.all<{ data: string }>('SELECT data FROM gcode_jobs')
       .map((r) => JSON.parse(r.data) as GcodeJob)
-      .filter((j) => !(j.totalLayersCount === 0 && j.printTimeSeconds === 0 && !j.thumbnailSmallPath));
+      .filter((j) => includeHidden || !(j.totalLayersCount === 0 && j.printTimeSeconds === 0 && !j.thumbnailSmallPath));
     const settings = this.getSettings();
     return { rolls, usage, shopping, orders, gcodeJobs, settings };
   }
@@ -279,6 +281,20 @@ export class FilotecaDb {
 
   deleteShopping(id: string) {
     this.tx(() => this.db.run('DELETE FROM shopping WHERE id = ?', [id]));
+  }
+
+  receiveOrder(id: string, roll: Roll): boolean {
+    let received = false;
+    this.tx(() => {
+      const row = this.all<{data: string}>('SELECT data FROM orders WHERE id = ?', [id])[0];
+      if (!row) return;
+      const order: ProductOrder = JSON.parse(row.data);
+      if (order.received) return;
+      this.db.run('INSERT INTO rolls(id,data,updated_at) VALUES (?,?,?)', [roll.id, JSON.stringify(roll), roll.updatedAt]);
+      this.db.run('UPDATE orders SET data = ? WHERE id = ?', [JSON.stringify({ ...order, received: true }), id]);
+      received = true;
+    });
+    return received;
   }
 
   upsertOrder(order: ProductOrder) {
@@ -361,6 +377,32 @@ export class FilotecaDb {
     if (this.db.getRowsModified()) this.flushNow();
   }
 
+  changeDemo(change: DemoChange): DbSnapshot {
+    this.tx(() => {
+      const data = this.load(true);
+      const hasProjects = this.db.exec(
+        'SELECT 1 FROM projects UNION ALL SELECT 1 FROM project_jobs UNION ALL SELECT 1 FROM research_opportunities LIMIT 1',
+      ).length > 0;
+      if (change.action === 'auto' && hasProjects) data.settings.seeded = true;
+      const rows = demoChanges(data, change);
+      if (change.action === 'clear') {
+        for (const u of rows.usage) this.db.run('DELETE FROM usage WHERE id = ?', [u.id]);
+        for (const r of rows.rolls) this.db.run('DELETE FROM rolls WHERE id = ?', [r.id]);
+        for (const j of rows.gcodeJobs) this.db.run('DELETE FROM gcode_jobs WHERE id = ?', [j.id]);
+      } else {
+        for (const r of rows.rolls) {
+          this.db.run('INSERT INTO rolls(id,data,updated_at) VALUES (?,?,?)', [r.id, JSON.stringify(r), r.updatedAt]);
+        }
+        for (const u of rows.usage) this.putUsage(u);
+        for (const j of rows.gcodeJobs) {
+          this.db.run('INSERT INTO gcode_jobs(id,data) VALUES (?,?)', [j.id, JSON.stringify(j)]);
+        }
+      }
+      this.db.run("INSERT OR REPLACE INTO settings(key,value) VALUES ('seeded','true')");
+    });
+    return this.load();
+  }
+
   replaceAll(data: Omit<DbSnapshot, 'settings'>) {
     this.tx(() => {
       this.db.run('DELETE FROM rolls');
@@ -383,7 +425,7 @@ export class FilotecaDb {
   }
 
   /** Valida un archivo de backup y, si es correcto, sustituye la BD actual. */
-  restoreFrom(source: string) {
+  restoreFrom(source: string, lang: Language = 'es') {
     const buf = fs.readFileSync(source);
     let candidate: Database;
     try {
@@ -391,12 +433,12 @@ export class FilotecaDb {
       const tables = candidate
         .exec("SELECT name FROM sqlite_master WHERE type='table'")[0]
         ?.values.map((v) => String(v[0])) ?? [];
-      for (const t of ['rolls', 'usage', 'settings']) {
-        if (!tables.includes(t)) throw new Error(`falta la tabla "${t}"`);
+      for (const table of ['rolls', 'usage', 'settings']) {
+        if (!tables.includes(table)) throw new Error(t('dbTableMissing', lang, { table }));
       }
-      this.migrate(candidate);
+      this.migrate(candidate, lang);
     } catch (e) {
-      throw new Error(`El archivo no es un backup válido de Filoteca (${(e as Error).message}).`);
+      throw new Error(t('dbInvalidBackup', lang, { reason: (e as Error).message }));
     }
     // Guardamos copia de seguridad de lo actual antes de sustituir.
     this.flushNow();

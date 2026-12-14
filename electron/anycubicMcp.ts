@@ -117,7 +117,7 @@ export class AnycubicMcp {
   async close(force = false) {
     if (this.closed) return;
     let stopError: Error | undefined;
-    // The uv launcher can own a Python server and a separate slicer process on Windows.
+    // En Windows, el lanzador uv puede iniciar tanto el servidor Python como un proceso independiente del laminador.
     if (force && process.platform === 'win32' && this.child.pid) {
       const taskkill = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe');
       await new Promise<void>((resolve) => {

@@ -1,11 +1,11 @@
-"""Validate the four Filoteca JSON locale catalogs. Run from any directory with Python 3."""
+"""Validate the Filoteca JSON locale catalogs. Run from any directory with Python 3."""
 import json
 import re
 from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LANGS = ('es', 'en', 'pt', 'it')
+LANGS = ('es', 'en', 'pt', 'it', 'de', 'fr')
 TOKEN = re.compile(r'\{(\w+)\}')
 
 
@@ -55,7 +55,7 @@ def main():
                 if key not in base:
                     raise ValueError(f'{path}:{key}: unknown translation key')
 
-    print(f'{len(base)} valid keys in each of {len(LANGS)} catalogs (es, en, pt, it).')
+    print(f'{len(base)} valid keys in each of {len(LANGS)} catalogs (es, en, pt, it, de, fr).')
 
 
 if __name__ == '__main__':

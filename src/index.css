@@ -301,7 +301,7 @@ textarea,
   border-radius: 8px;
 }
 
-/* scrollbars finas */
+/* Barras de desplazamiento finas */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--scroll-thumb) transparent;
@@ -373,7 +373,7 @@ textarea,
   }
 }
 
-/* Inputs */
+/* Campos de entrada */
 .field {
   width: 100%;
   height: 36px;

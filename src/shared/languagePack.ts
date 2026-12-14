@@ -1,4 +1,4 @@
-// A list of rows lets the reader reject duplicate language/key pairs.
+// Las filas permiten detectar pares de idioma y clave duplicados.
 export type LanguagePack = [1, [string, string, string][]];
 
 export function validateLanguagePack(

@@ -1,3 +1,6 @@
+import { computeProductKey } from '../lib/replenishment';
+import { demoRows, type DemoChange } from '../shared/demo';
+import { jobDisplayName } from '../lib/jobDisplayName';
 import { create } from 'zustand';
 import {
   DEFAULT_SETTINGS,
@@ -18,6 +21,7 @@ import {
 } from '../shared/types';
 import { api } from '../lib/api';
 import { installLanguagePack, t, type TranslationKey } from '../lib/i18n';
+import { generatedValue } from '../shared/i18nCatalog';
 import { buildSeed } from '../lib/seed';
 import { nowIso, pctRemaining, stockLevel, uid, fmtG, todayIso, normHex, MATERIAL_DEFAULTS, getMaterialLabel } from '../lib/roll';
 import { getSlotMappingKey, matchSlotToRoll } from '../lib/colorMath';
@@ -91,7 +95,7 @@ interface State {
   toasts: Toast[];
   searchFocusTick: number;
 
-  // ui
+  // Interfaz
   setView(v: View): void;
   setToolsTab(tab: ToolTab): void;
   setSliceSelection(selection: import('../shared/slicing').SliceSelection): void;
@@ -160,6 +164,34 @@ const USE_QUIP_KEYS: readonly TranslationKey[] = [
 const quip = (lang: Language) => t(USE_QUIP_KEYS[Math.floor(Math.random() * USE_QUIP_KEYS.length)], lang);
 
 /** Ejecuta una llamada al backend; si falla, revierte el estado y avisa. */
+function identifyProduct(roll: Roll, rolls: Roll[]): string {
+  if (roll.productId) return roll.productId;
+  const key = computeProductKey(roll.brand, roll.material, roll.colorName);
+  const matches = new Set(rolls.filter(x => x.productId &&
+    computeProductKey(x.brand, x.material, x.colorName) === key).map(x => x.productId!));
+  return matches.size === 1 ? [...matches][0] : uid();
+}
+
+async function changeExamples(change: DemoChange): Promise<boolean> {
+  const store = useStore.getState();
+  const lang = store.settings.language || 'es';
+  try {
+    const result = await api.db.changeDemo(change);
+    if (!result.ok) throw new Error(result.error);
+    const { rolls, usage, gcodeJobs } = result.data;
+    useStore.setState(s => ({
+      rolls, usage, gcodeJobs,
+      settings: { ...s.settings, seeded: true },
+      selectedId: rolls.some(r => r.id === s.selectedId) ? s.selectedId : null,
+    }));
+    return true;
+  } catch (error) {
+    const key = change.action === 'clear' ? 'errActClearSeed' : 'errActLoadSeed';
+    store.toast({ kind: 'error', title: t('errCannotAction', lang, { action: t(key, lang) }), body: String(error) });
+    return false;
+  }
+}
+
 async function persist(
   call: Promise<Result<unknown>>,
   rollback: () => void,
@@ -230,7 +262,7 @@ export const useStore = create<State>((set, get) => ({
   },
   dismiss: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
-  // ------------------------------------------------------------------ load
+  // ------------------------------------------------------------------ carga
   async load() {
     try {
       const r = await api.db.load();
@@ -250,7 +282,7 @@ export const useStore = create<State>((set, get) => ({
         loadError: null,
       });
       if (!settings.seeded && r.data.rolls.length === 0) {
-        await get().loadSeed();
+        await changeExamples({ action: 'auto', rows: buildSeed() });
       }
     } catch (e) {
       set({ loaded: true, loadError: (e as Error).message });
@@ -258,64 +290,31 @@ export const useStore = create<State>((set, get) => ({
   },
 
   async loadSeed() {
-    const seed = buildSeed();
-    const prev = get();
-    const lang: Language = prev.settings.language || 'es';
-    const rolls = [...prev.rolls.filter((r) => !r.seed), ...seed.rolls];
-    const usage = [...prev.usage.filter((u) => !u.rollId.startsWith('seed-')), ...seed.usage];
-    const gcodeJobs = seed.gcodeJobs ? [...prev.gcodeJobs.filter((j) => !j.id.startsWith('seed-')), ...seed.gcodeJobs] : prev.gcodeJobs;
-    set({ rolls, usage, gcodeJobs });
-    const ok = await persist(
-      api.db.replaceAll({ rolls, usage, shopping: prev.shopping, orders: prev.orders, gcodeJobs }),
-      () => set({ rolls: prev.rolls, usage: prev.usage, gcodeJobs: prev.gcodeJobs }),
-      get().toast,
-      lang,
-      'errActLoadSeed',
-    );
-    if (ok) await get().setSetting('seeded', true);
+    await changeExamples({ action: 'add', rows: buildSeed() });
   },
 
   async clearSeed() {
-    const prev = get();
-    const lang: Language = prev.settings.language || 'es';
-    const rolls = prev.rolls.filter((r) => !r.seed);
-    const ids = new Set(rolls.map((r) => r.id));
-    const usage = prev.usage.filter((u) => ids.has(u.rollId));
-    set({ rolls, usage, selectedId: null });
-    const ok = await persist(
-      api.db.replaceAll({ rolls, usage, shopping: prev.shopping, orders: prev.orders, gcodeJobs: prev.gcodeJobs }),
-      () => set({ rolls: prev.rolls, usage: prev.usage }),
-      get().toast,
-      lang,
-      'errActClearSeed',
-    );
-    if (ok) {
+    const rows = demoRows(get());
+    const lang = get().settings.language || 'es';
+    if (await changeExamples({ action: 'clear' })) {
       get().toast({
         kind: 'success',
         title: t('toastSeedClearedTitle', lang),
         body: t('toastSeedClearedBody', lang),
         action: {
           label: t('commonUndo', lang),
-          run: () => {
-            set({ rolls: prev.rolls, usage: prev.usage });
-            api.db.replaceAll({
-              rolls: prev.rolls,
-              usage: prev.usage,
-              shopping: get().shopping,
-              orders: get().orders,
-              gcodeJobs: get().gcodeJobs,
-            });
-          },
+          run: () => { void changeExamples({ action: 'undo', rows }); },
         },
       });
     }
   },
 
-  // ----------------------------------------------------------------- rolls
+  // ----------------------------------------------------------------- rollos
   async saveRoll(roll) {
     const lang: Language = get().settings.language || 'es';
     const prev = get().rolls;
     const r = { ...roll, updatedAt: nowIso() };
+    r.productId = identifyProduct(r, prev);
     if (r.remainingWeight <= 0 && r.status !== 'empty') r.status = 'empty';
     const exists = prev.some((x) => x.id === r.id);
     set({ rolls: exists ? prev.map((x) => (x.id === r.id ? r : x)) : [...prev, r] });
@@ -405,7 +404,7 @@ export const useStore = create<State>((set, get) => ({
     const roll = s.rolls.find((r) => r.id === id);
     if (!roll) return;
     if (roll.remainingWeight > 0) {
-      await get().logUse(id, roll.remainingWeight, t('noteMarkedFinished', lang));
+      await get().logUse(id, roll.remainingWeight, generatedValue('noteMarkedFinished', lang));
     } else {
       await get().saveRoll({ ...roll, status: 'empty' });
     }
@@ -588,7 +587,7 @@ export const useStore = create<State>((set, get) => ({
   async markOrderReceived(order) {
     const lang: Language = get().settings.language || 'es';
     const updatedOrder: ProductOrder = { ...order, received: true };
-    await get().upsertOrder(updatedOrder);
+    if (order.received || get().orders.some(o => o.id === order.id && o.received)) return;
 
     // Crea automáticamente un nuevo rollo sellado
     const newRoll: Roll = {
@@ -599,20 +598,33 @@ export const useStore = create<State>((set, get) => ({
       colorName: order.colorName,
       colorHex: order.colorHex,
       diameter: 1.75,
-      initialWeight: 1000,
-      remainingWeight: 1000,
-      price: 89900,
+      productId: order.productId,
+      initialWeight: order.spoolWeight || 1000,
+      remainingWeight: order.spoolWeight || 1000,
+      price: order.unitPrice ?? 0,
       purchaseDate: todayIso(),
-      location: t('defaultShelfLocation', lang),
+      location: generatedValue('defaultShelfLocation', lang),
       nozzleTemp: { min: 200, max: 220 },
       bedTemp: { min: 50, max: 60 },
-      notes: t('noteArrivedFromRestock', lang, { date: order.orderedAt.slice(0, 10) }),
+      notes: generatedValue('noteArrivedFromRestock', lang, { date: order.orderedAt.slice(0, 10) }),
       status: 'sealed',
       createdAt: nowIso(),
       updatedAt: nowIso(),
       deliveryDays: 6,
     };
-    await get().saveRoll(newRoll);
+    newRoll.productId = identifyProduct(newRoll, get().rolls);
+    try {
+      const result = await api.db.receiveOrder(order.id, newRoll);
+      if (!result.ok) throw new Error(result.error);
+      if (!result.data) return;
+    } catch (error) {
+      get().toast({ kind: 'error', title: t('errCannotAction', lang, { action: t('errActSaveOrder', lang) }), body: String(error) });
+      return;
+    }
+    set(s => ({
+      orders: s.orders.map(o => o.id === order.id ? updatedOrder : o),
+      rolls: [...s.rolls, newRoll],
+    }));
     get().toast({
       kind: 'success',
       title: t('toastOrderReceivedTitle', lang),
@@ -626,34 +638,35 @@ export const useStore = create<State>((set, get) => ({
 
   async convertShoppingToRoll(item) {
     const lang: Language = get().settings.language || 'es';
-    if (item.sourceRollId) {
+    if (item.sourceRollId && get().rolls.some(r => r.id === item.sourceRollId)) {
       const copyId = await get().duplicate(item.sourceRollId);
-      await get().deleteShopping(item.id);
+      if (copyId) await get().deleteShopping(item.id);
       return copyId;
     }
     const temps = (item.material && MATERIAL_DEFAULTS[item.material]) || { nozzle: [200, 220], bed: [50, 60] };
     const newRoll: Roll = {
       id: uid(),
-      brand: item.brand || t('commonGenericBrand', lang),
+      brand: item.brand || generatedValue('commonGenericBrand', lang),
       material: item.material || 'PLA',
       finish: 'glossy',
-      colorName: item.label || t('commonFilamentFallback', lang),
+      productId: item.productId,
+      colorName: item.colorName || item.label || generatedValue('commonFilamentFallback', lang),
       colorHex: item.colorHex ? normHex(item.colorHex) : '#1f2023',
       diameter: 1.75,
       initialWeight: 1000,
       remainingWeight: 1000,
-      price: item.estimatedPrice || (get().settings.currency === 'COP' ? 68900 : 20),
+      price: item.estimatedPrice ?? 0,
       purchaseDate: todayIso(),
-      location: t('defaultShelfLocation', lang),
+      location: generatedValue('defaultShelfLocation', lang),
       nozzleTemp: { min: temps.nozzle[0], max: temps.nozzle[1] },
       bedTemp: { min: temps.bed[0], max: temps.bed[1] },
-      notes: t('noteAddedFromShopping', lang),
+      notes: generatedValue('noteAddedFromShopping', lang),
       status: 'sealed',
       createdAt: nowIso(),
       updatedAt: nowIso(),
       deliveryDays: 6,
     };
-    await get().saveRoll(newRoll);
+    if (!await get().saveRoll(newRoll)) return null;
     await get().deleteShopping(item.id);
     get().toast({
       kind: 'success',
@@ -680,7 +693,7 @@ export const useStore = create<State>((set, get) => ({
       });
       return;
     }
-    const colorName = color.name.trim() || t('commonCustomColorName', lang);
+    const colorName = color.name.trim() || generatedValue('commonCustomColorName', lang);
     const next = [...prev, { id: uid(), name: colorName, hex: norm }];
     await get().setSetting('customColors', next);
     get().toast({
@@ -772,7 +785,7 @@ export const useStore = create<State>((set, get) => ({
         rollId: roll.id,
         grams: gramsToDeduct,
         at: nowIso(),
-        note: t('notePrintPrefix', lang, { name: job.jobName || job.filename }),
+        note: generatedValue('notePrintPrefix', lang, { name: job.jobName || job.filename }),
         origin: 'gcode',
         jobName: job.jobName || job.filename,
       };
@@ -815,7 +828,7 @@ export const useStore = create<State>((set, get) => ({
     get().toast({
       kind: 'success',
       title: t('toastJobPrintedTitle', lang),
-      body: t('toastJobPrintedBody', lang, { name: job.jobName || job.filename }),
+      body: t('toastJobPrintedBody', lang, { name: jobDisplayName(job, lang) || job.filename }),
     });
     api.companion?.closeIfFinished();
   },
@@ -858,7 +871,7 @@ export const useStore = create<State>((set, get) => ({
         rollId: roll.id,
         grams: gramsToDeduct,
         at: nowIso(),
-        note: t('noteFailedPrintPrefix', lang, { pct: percent, name: job.jobName || job.filename }),
+        note: generatedValue('noteFailedPrintPrefix', lang, { pct: percent, name: job.jobName || job.filename }),
         origin: 'gcode',
         jobName: job.jobName || job.filename,
       };
@@ -890,7 +903,7 @@ export const useStore = create<State>((set, get) => ({
     get().toast({
       kind: 'warn',
       title: t('toastJobFailedTitle', lang),
-      body: t('toastJobFailedBody', lang, { pct: percent, name: job.jobName || job.filename }),
+      body: t('toastJobFailedBody', lang, { pct: percent, name: jobDisplayName(job, lang) || job.filename }),
     });
     api.companion?.closeIfFinished();
   },
@@ -904,7 +917,7 @@ export const useStore = create<State>((set, get) => ({
     get().toast({
       kind: 'info',
       title: t('toastJobDiscardedTitle', lang),
-      body: t('toastJobDiscardedBody', lang, { name: job.jobName || job.filename }),
+      body: t('toastJobDiscardedBody', lang, { name: jobDisplayName(job, lang) || job.filename }),
     });
     api.companion?.closeIfFinished();
   },

@@ -30,6 +30,7 @@ export interface TempRange {
 }
 
 export interface Roll {
+  productId?: string;
   id: string;
   brand: string;
   material: Material;
@@ -75,6 +76,8 @@ export interface UsageEntry {
 }
 
 export interface ShoppingItem {
+  colorName?: string;
+  productId?: string;
   id: string;
   label: string;
   material: Material | null;
@@ -90,6 +93,9 @@ export interface ShoppingItem {
 
 /** Pedido de reabastecimiento en camino */
 export interface ProductOrder {
+  unitPrice?: number;
+  spoolWeight?: number;
+  productId?: string;
   id: string;
   productKey: string; // brand:::material:::colorName
   brand: string;
@@ -132,6 +138,7 @@ export type ParsedGcodeFilament = GcodeFilamentMatch;
 export type GcodeJobStatus = 'unreviewed' | 'printed' | 'failed' | 'discarded';
 
 export interface GcodeJob {
+  seed?: boolean;
   id: string;
   filename: string;
   filepath: string;
@@ -175,7 +182,7 @@ export type ParsedGcodeFile = GcodeJob;
 
 export type ThemePref = 'system' | 'light' | 'dark';
 export type AccentPalette = 'lime' | 'cyan' | 'orange' | 'emerald' | 'violet' | 'amber';
-export type Language = 'es' | 'en' | 'pt' | 'it';
+export type Language = 'es' | 'en' | 'pt' | 'it' | 'de' | 'fr';
 
 export interface WorkshopPrefs {
   electricityRatePerKwh: number;
@@ -328,11 +335,13 @@ export interface FilotecaApi {
     deleteUsage(id: string, roll: Roll): Promise<Result>;
     upsertShopping(item: ShoppingItem): Promise<Result>;
     deleteShopping(id: string): Promise<Result>;
+    receiveOrder(id: string, roll: Roll): Promise<Result<boolean>>;
     upsertOrder(order: ProductOrder): Promise<Result>;
     deleteOrder(id: string): Promise<Result>;
     upsertGcodeJob(job: GcodeJob): Promise<Result>;
     deleteGcodeJob(id: string): Promise<Result>;
     setSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<Result>;
+    changeDemo(change: import('./demo').DemoChange): Promise<Result<DbSnapshot>>;
     replaceAll(data: Omit<DbSnapshot, 'settings'>): Promise<Result>;
     path(): Promise<string>;
   };

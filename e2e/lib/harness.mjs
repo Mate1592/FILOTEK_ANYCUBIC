@@ -89,7 +89,7 @@ export async function forceCloseElectronApp(app, timeoutMs = 5000) {
         proc.kill();
       }
     } catch {
-      // ignore
+      // Ignorar
     }
   } finally {
     if (timer) clearTimeout(timer);
@@ -340,7 +340,7 @@ export async function completeOnboarding(page, { language, currency, theme } = {
   const modal = page.locator('div.fixed.inset-0.z-50').first();
   await modal.waitFor({ state: 'visible', timeout: DEFAULT_TIMEOUT });
 
-  // Step 1: Language
+  // Paso 1: idioma
   if (language) {
     const langRegex = {
       es: /Español/i,
@@ -354,7 +354,7 @@ export async function completeOnboarding(page, { language, currency, theme } = {
   }
   await modal.getByRole('button', { name: /(Siguiente|Next|Avan[cç]ar|Avanti)/i }).click();
 
-  // Step 2: Currency & Theme
+  // Paso 2: moneda y tema
   await modal.getByRole('button', { name: /\bCOP\b/i }).waitFor({ state: 'visible', timeout: DEFAULT_TIMEOUT });
   if (currency) {
     await modal.getByRole('button', { name: new RegExp(`\\b${currency}\\b`, 'i') }).click();
@@ -371,14 +371,14 @@ export async function completeOnboarding(page, { language, currency, theme } = {
   }
   await modal.getByRole('button', { name: /(Siguiente|Next|Avan[cç]ar|Avanti)/i }).click();
 
-  // Step 3 -> Step 4 -> Step 5
+  // Paso 3 → paso 4 → paso 5
   await modal.locator('span', { hasText: /Filoteca · 3 \/ 5/ }).waitFor({ state: 'visible', timeout: DEFAULT_TIMEOUT });
   await modal.getByRole('button', { name: /(Siguiente|Next|Avan[cç]ar|Avanti)/i }).click();
   await modal.locator('span', { hasText: /Filoteca · 4 \/ 5/ }).waitFor({ state: 'visible', timeout: DEFAULT_TIMEOUT });
   await modal.getByRole('button', { name: /(Siguiente|Next|Avan[cç]ar|Avanti)/i }).click();
   await modal.locator('span', { hasText: /Filoteca · 5 \/ 5/ }).waitFor({ state: 'visible', timeout: DEFAULT_TIMEOUT });
 
-  // Step 5: Finish
+  // Paso 5: finalizar
   await modal
     .getByRole('button', {
       name: /(¡Comenzar en el taller!|Get Started!|Come[cç]ar na oficina!|Inizia in laboratorio!)/i,

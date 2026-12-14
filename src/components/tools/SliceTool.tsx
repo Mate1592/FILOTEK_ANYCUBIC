@@ -97,7 +97,7 @@ function Metric({ label, children }: { label: string; children: ReactNode }) {
 export function SliceTool({ slicing }: { slicing: SlicingApi }) {
   const rolls = useStore((state) => state.rolls);
   const lang = useStore((state) => state.settings.language) ?? 'es';
-  const t = copy[lang];
+  const t = copy[lang === 'de' || lang === 'fr' ? 'es' : lang];
   const [jobs, setJobs] = useState<SliceJob[]>([]);
   const [selectedJobId, selectJob] = useState('');
   const [preview, setPreview] = useState<string | null>(null);
@@ -122,7 +122,7 @@ export function SliceTool({ slicing }: { slicing: SlicingApi }) {
   const previewId = selected?.status === 'succeeded' && selected.artifacts.some(({ kind }) => kind === 'preview_png')
     ? selected.jobId : '';
   const result = selected?.estimates;
-  const locale = { es: 'es-CO', en: 'en-US', pt: 'pt-BR', it: 'it-IT' }[lang];
+  const locale = { es: 'es-CO', en: 'en-US', pt: 'pt-BR', it: 'it-IT', de: 'de-DE', fr: 'fr-FR' }[lang];
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const cop = new Intl.NumberFormat(locale, {
     style: 'currency', currency: 'COP', currencyDisplay: 'code', minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -146,7 +146,7 @@ export function SliceTool({ slicing }: { slicing: SlicingApi }) {
         const reply = await slicing.list();
         if (alive && reply.ok) setJobs(reply.data);
       } catch {
-        // A closed renderer can lose its IPC connection between polling cycles.
+        // Al cerrarse el renderer puede perder la conexión IPC entre consultas.
       } finally {
         if (alive) timer = setTimeout(refresh, 700);
       }

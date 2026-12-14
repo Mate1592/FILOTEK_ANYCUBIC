@@ -36,10 +36,7 @@ const PARTIAL_NOTE_PATTERNS = [
 
 const GENERIC_BRANDS = new Set(['Genérico', 'Generic', 'Generico']);
 
-/**
- * Localizes generated slicer job titles at display time regardless of the language active
- * when the job was originally parsed, while keeping custom user-edited titles intact.
- */
+/** Localiza los títulos generados por el laminador al mostrarlos, incluso si se importaron en otro idioma. Conserva los títulos personalizados. */
 export function jobDisplayName(
   job: Pick<GcodeJob, 'jobName' | 'modelNames'> & Partial<Pick<GcodeJob, 'plateIndex' | 'slicedAt'>>,
   lang: Language = 'es',
@@ -63,7 +60,7 @@ export function jobDisplayName(
   const count = names.length - 3;
   for (const suffix of ADDITIONAL_MODELS_SUFFIXES) {
     if (job.jobName === `${models} +${count} ${suffix}`) {
-      return t('jobAdditionalModels', lang, { models, count });
+      return t(count === 1 ? 'jobAdditionalModelsOne' : 'jobAdditionalModels', lang, { models, count });
     }
   }
   return job.jobName;

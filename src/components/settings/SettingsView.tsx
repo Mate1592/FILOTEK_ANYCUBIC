@@ -1,3 +1,4 @@
+import { paletteColorName } from '../../lib/palette';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Moon,
@@ -52,7 +53,7 @@ function renderInterpolated(
 }
 
 export function SettingsView() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const settings = useStore((s) => s.settings);
   const setSetting = useStore((s) => s.setSetting);
   const toast = useStore((s) => s.toast);
@@ -211,7 +212,7 @@ export function SettingsView() {
 
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 max-w-4xl mx-auto workbench-bg">
-      {/* Header */}
+      {/* Cabecera */}
       <div>
         <span className="text-xs font-mono text-muted uppercase tracking-wider block">
           {t('settingsGeneralSub')}
@@ -221,7 +222,7 @@ export function SettingsView() {
         </h2>
       </div>
 
-      {/* Theme selection */}
+      {/* Selección de tema */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-3">
         <label className="label">{t('settingsThemeSection')}</label>
         <div className="grid grid-cols-3 gap-3">
@@ -307,18 +308,21 @@ export function SettingsView() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {(
             [
               { code: 'es', label: 'Español', flag: '🇨🇴' },
               { code: 'en', label: 'English', flag: '🇺🇸' },
               { code: 'pt', label: 'Português', flag: '🇧🇷' },
               { code: 'it', label: 'Italiano', flag: '🇮🇹' },
+              { code: 'de', label: 'Deutsch', flag: '🇩🇪' },
+              { code: 'fr', label: 'Français', flag: '🇫🇷' },
             ] as { code: Language; label: string; flag: string }[]
           ).map((l) => (
             <button
               key={l.code}
               type="button"
+              data-testid={`settings-language-${l.code}`}
               onClick={() => setSetting('language', l.code as Language)}
               className={`p-3 rounded-xl border flex items-center justify-center gap-2 transition-all cursor-pointer ${
                 (settings.language || 'es') === l.code
@@ -440,8 +444,8 @@ export function SettingsView() {
                   style={{ backgroundColor: c.hex }}
                 />
                 <div className="min-w-0">
-                  <div className="text-xs font-medium text-text truncate" title={c.name}>
-                    {c.name}
+                  <div className="text-xs font-medium text-text truncate" title={paletteColorName(c, lang)}>
+                    {paletteColorName(c, lang)}
                   </div>
                   <div className="font-mono text-[10px] text-faint uppercase">
                     {c.hex}
@@ -454,7 +458,7 @@ export function SettingsView() {
                   type="button"
                   onClick={() => c.id && deleteCustomColor(c.id)}
                   className="p-1 rounded-md text-faint hover:text-crit-text hover:bg-crit/10 transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
-                  title={t('settingsPaletteDeleteTitle', { name: c.name })}
+                  title={t('settingsPaletteDeleteTitle', { name: paletteColorName(c, lang) })}
                 >
                   <Trash2 size={13} />
                 </button>
@@ -464,7 +468,7 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* Stock thresholds */}
+      {/* Umbrales de existencias */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
         <div className="flex items-center gap-2 text-text font-bold text-sm">
           <Sliders size={16} className="text-accent-text" />
@@ -588,7 +592,7 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* Anycubic Slicer Next / Slicer Integration */}
+      {/* Integración con Anycubic Slicer Next y otros laminadores */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-text font-bold text-sm">
@@ -804,7 +808,7 @@ export function SettingsView() {
           </div>
         </div>
 
-        {/* Option 2: Post-processing script (The cleanest) */}
+        {/* Opción 2: script de posprocesado */}
         <div className="p-4 rounded-xl bg-surface-2/60 border border-line space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-text flex items-center gap-1.5">
@@ -872,7 +876,7 @@ export function SettingsView() {
           </span>
         </div>
 
-        {/* Option 3: Drag & Drop */}
+        {/* Opción 3: arrastrar y soltar */}
         <div className="p-3.5 rounded-xl bg-surface-2/40 border border-line flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
             <span className="text-base">🎯</span>
@@ -886,7 +890,7 @@ export function SettingsView() {
           </div>
         </div>
 
-        {/* Auto-log toggle */}
+        {/* Activación del registro automático */}
         <div className="flex items-center justify-between pt-1">
           <div>
             <span className="text-xs font-bold text-text block">{t('settingsAutoLogTitle')}</span>
@@ -906,7 +910,7 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* System Tray */}
+      {/* Bandeja del sistema */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-text font-bold text-sm">
@@ -966,7 +970,7 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* Currency */}
+      {/* Moneda */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-3">
         <div className="flex items-center gap-2 text-text font-bold text-sm">
           <DollarSign size={16} className="text-ok" />
@@ -1004,7 +1008,7 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* Database Backup & Restore */}
+      {/* Copia y restauración de la base de datos */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
         <div className="flex items-center gap-2 text-text font-bold text-sm">
           <Database size={16} className="text-accent-text" />
@@ -1055,7 +1059,7 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* Import & Export JSON / CSV */}
+      {/* Importación y exportación JSON / CSV */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-3">
         <div className="flex items-center gap-2 text-text font-bold text-sm">
           <Download size={16} className="text-accent-text" />
@@ -1096,7 +1100,7 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* Seed Data Management */}
+      {/* Gestión de los datos de ejemplo */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-3">
         <div className="flex items-center gap-2 text-text font-bold text-sm">
           <RefreshCw size={16} className="text-muted" />
@@ -1128,7 +1132,7 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* Support / Donations Section */}
+      {/* Ayuda y donaciones */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-crit/15 text-crit-text flex items-center justify-center shrink-0">
@@ -1189,12 +1193,13 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* Footer Info */}
+      {/* Información al pie */}
       <div
         data-testid="settings-version-footer"
         className="pt-2 text-center text-xs text-faint font-mono"
       >
         Filoteca v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.0.0'} · {t('developedBy')} · {t('settingsVersionOffline')}
+        <p className="mt-1 font-sans text-muted">{t('contributorThanks')}</p>
       </div>
     </div>
   );

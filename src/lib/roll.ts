@@ -1,3 +1,4 @@
+import { t } from '../shared/i18nCatalog';
 import type { Finish, Language, Material, Roll, RollStatus, Settings } from '../shared/types';
 
 export const uid = () =>
@@ -118,32 +119,59 @@ export function computeBackupRollIds(
   return backedUp;
 }
 
+function levelLabels(lang: Language) {
+  return {
+    get ok() { return t('stockWell', lang); },
+    get low() { return t('stockLow', lang); },
+    get critical() { return t('stockCritical', lang); },
+    get empty() { return t('index_empty', lang); },
+  };
+}
+
 export const LEVEL_LABELS: Record<Language, Record<StockLevel, string>> = {
-  es: { ok: 'Bien surtido', low: 'Queda poco', critical: 'Crítico', empty: 'Agotado' },
-  en: { ok: 'Well stocked', low: 'Running low', critical: 'Critical', empty: 'Empty' },
-  pt: { ok: 'Bem abastecido', low: 'Acabando', critical: 'Crítico', empty: 'Esgotado' },
-  it: { ok: 'Ben fornito', low: 'In esaurimento', critical: 'Critico', empty: 'Esaurito' },
+  es: levelLabels('es'),
+  en: levelLabels('en'),
+  pt: levelLabels('pt'),
+  it: levelLabels('it'),
+  de: levelLabels('de'),
+  fr: levelLabels('fr'),
 };
+
+function statusLabels(lang: Language) {
+  return {
+    get sealed() { return t('common_sealed', lang); },
+    get in_use() { return t('common_in_use', lang); },
+    get dry() { return t('common_dry', lang); },
+    get empty() { return t('index_empty', lang); },
+  };
+}
 
 export const STATUS_LABELS: Record<Language, Record<RollStatus, string>> = {
-  es: { sealed: 'Sellado', in_use: 'En uso', dry: 'Seco', empty: 'Agotado' },
-  en: { sealed: 'Sealed', in_use: 'In use', dry: 'Dry', empty: 'Empty' },
-  pt: { sealed: 'Selado', in_use: 'Em uso', dry: 'Seco', empty: 'Esgotado' },
-  it: { sealed: 'Sigillato', in_use: 'In uso', dry: 'Essiccato', empty: 'Esaurito' },
+  es: statusLabels('es'),
+  en: statusLabels('en'),
+  pt: statusLabels('pt'),
+  it: statusLabels('it'),
+  de: statusLabels('de'),
+  fr: statusLabels('fr'),
 };
+
+function finishLabels(lang: Language) {
+  return {
+    get matte() { return t('common_matte', lang); },
+    get glossy() { return t('common_glossy', lang); },
+    get translucent() { return t('common_translucent', lang); },
+    get silk() { return t('common_silk', lang); },
+    get glitter() { return t('common_glitter', lang); },
+  };
+}
 
 export const FINISH_LABELS: Record<Language, Record<Finish, string>> = {
-  es: { matte: 'Mate', glossy: 'Brillante', translucent: 'Translúcido', silk: 'Seda', glitter: 'Glitter' },
-  en: { matte: 'Matte', glossy: 'Glossy', translucent: 'Translucent', silk: 'Silk', glitter: 'Glitter' },
-  pt: { matte: 'Fosco', glossy: 'Brilhante', translucent: 'Translúcido', silk: 'Seda', glitter: 'Glitter' },
-  it: { matte: 'Opaco', glossy: 'Lucido', translucent: 'Traslucido', silk: 'Seta', glitter: 'Glitter' },
-};
-
-const OTHER_MATERIAL_LABELS: Record<Language, string> = {
-  es: 'Otro',
-  en: 'Other',
-  pt: 'Outro',
-  it: 'Altro',
+  es: finishLabels('es'),
+  en: finishLabels('en'),
+  pt: finishLabels('pt'),
+  it: finishLabels('it'),
+  de: finishLabels('de'),
+  fr: finishLabels('fr'),
 };
 
 export const LEVEL_LABEL: Record<StockLevel, string> = LEVEL_LABELS.es;
@@ -163,7 +191,7 @@ export function getFinishLabel(finish: Finish, lang: Language = 'es'): string {
 }
 
 export function getMaterialLabel(material: Material | string, lang: Language = 'es'): string {
-  if (material === 'Otro') return OTHER_MATERIAL_LABELS[lang] ?? OTHER_MATERIAL_LABELS.es;
+  if (material === 'Otro') return t('materialOther', lang);
   return material;
 }
 
@@ -173,6 +201,8 @@ const LOCALE_BY_LANG: Record<Language, string> = {
   en: 'en-US',
   pt: 'pt-BR',
   it: 'it-IT',
+  de: 'de-DE',
+  fr: 'fr-FR',
 };
 
 const CURRENCY_LOCALE_BY_LANG: Record<Language, string> = {
@@ -180,6 +210,8 @@ const CURRENCY_LOCALE_BY_LANG: Record<Language, string> = {
   en: 'en-US',
   pt: 'pt-BR',
   it: 'it-IT',
+  de: 'de-DE',
+  fr: 'fr-FR',
 };
 
 const numberFmtCache = new Map<string, Intl.NumberFormat>();
@@ -188,7 +220,7 @@ const timeFmtCache = new Map<Language, Intl.DateTimeFormat>();
 const currencyFmtCache = new Map<string, Intl.NumberFormat | null>();
 
 function resolveLang(lang: Language | undefined): Language {
-  return lang === 'en' || lang === 'pt' || lang === 'it' ? lang : 'es';
+  return lang === 'en' || lang === 'pt' || lang === 'it' || lang === 'de' || lang === 'fr' ? lang : 'es';
 }
 
 function getNumberFormatter(
@@ -277,6 +309,23 @@ export function fmtNum(n: number, decimalsOrLang?: number | Language, lang: Lang
   return getNumberFormatter(lang, decimals > 0 ? decimals : undefined, decimals).format(n);
 }
 
+// Formato de presentación con precisión fija, sin agrupación de miles.
+const decimalFmtCache = new Map<string, Intl.NumberFormat>();
+export function decimal(value: number, digits: number, lang: Language): string {
+  const locale = LOCALE_BY_LANG[resolveLang(lang)];
+  const key = `${locale}:${digits}`;
+  let formatter = decimalFmtCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+      useGrouping: false,
+    });
+    decimalFmtCache.set(key, formatter);
+  }
+  return formatter.format(value);
+}
+
 /** Formatea dinero con soporte especial para COP ($ 89.900) y monedas configuradas */
 export function fmtMoney(v: number, cur = 'COP', lang: Language = 'es') {
   const isCOP = cur === 'COP' || cur === '$';
@@ -330,46 +379,6 @@ export function parsePriceInput(val: string | number | undefined | null, localeO
   return Number.isFinite(n) ? Math.max(0, n) : 0;
 }
 
-const RELATIVE_LABELS: Record<
-  Language,
-  {
-    justNow: string;
-    minutesAgo: (m: number) => string;
-    hoursAgo: (h: number) => string;
-    yesterday: string;
-    daysAgo: (d: number) => string;
-  }
-> = {
-  es: {
-    justNow: 'hace un momento',
-    minutesAgo: (m) => `hace ${m} min`,
-    hoursAgo: (h) => `hace ${h} h`,
-    yesterday: 'ayer',
-    daysAgo: (d) => `hace ${d} días`,
-  },
-  en: {
-    justNow: 'just now',
-    minutesAgo: (m) => `${m} min ago`,
-    hoursAgo: (h) => `${h} h ago`,
-    yesterday: 'yesterday',
-    daysAgo: (d) => `${d} ${d === 1 ? 'day' : 'days'} ago`,
-  },
-  pt: {
-    justNow: 'agora mesmo',
-    minutesAgo: (m) => `há ${m} min`,
-    hoursAgo: (h) => `há ${h} h`,
-    yesterday: 'ontem',
-    daysAgo: (d) => `há ${d} dias`,
-  },
-  it: {
-    justNow: 'poco fa',
-    minutesAgo: (m) => `${m} min fa`,
-    hoursAgo: (h) => `${h} h fa`,
-    yesterday: 'ieri',
-    daysAgo: (d) => `${d} ${d === 1 ? 'giorno' : 'giorni'} fa`,
-  },
-};
-
 export function fmtDate(iso: string | undefined, lang: Language = 'es') {
   if (!iso) return '—';
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
@@ -388,12 +397,11 @@ export function fmtRelative(iso: string, lang: Language = 'es') {
   const d = new Date(iso).getTime();
   const diff = Date.now() - d;
   const day = 86400000;
-  const rel = RELATIVE_LABELS[resolveLang(lang)];
-  if (diff < 60000) return rel.justNow;
-  if (diff < 3600000) return rel.minutesAgo(Math.round(diff / 60000));
-  if (diff < day) return rel.hoursAgo(Math.round(diff / 3600000));
-  if (diff < day * 2) return rel.yesterday;
-  if (diff < day * 30) return rel.daysAgo(Math.round(diff / day));
+  if (diff < 60000) return t('common_just_now', lang);
+  if (diff < 3600000) return t('common_min_ago', lang, { v1: fmtNum(Math.round(diff / 60000), 0, lang) });
+  if (diff < day) return t('common_h_ago', lang, { v1: fmtNum(Math.round(diff / 3600000), 0, lang) });
+  if (diff < day * 2) return t('common_yesterday', lang);
+  if (diff < day * 30) return t('common_days_ago', lang, { v1: fmtNum(Math.round(diff / day), 0, lang) });
   return fmtDate(iso, lang);
 }
 
@@ -470,6 +478,7 @@ export function sanitizeRoll(raw: Partial<Roll>, fallbackId = uid()): Roll {
     : 'in_use';
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : fallbackId,
+    productId: typeof raw.productId === 'string' && raw.productId.trim() ? raw.productId.trim() : undefined,
     brand: String(raw.brand ?? '').trim() || 'Sin marca',
     material: (raw.material as Roll['material']) || 'PLA',
     finish: (['matte', 'glossy', 'translucent', 'silk', 'glitter'] as const).includes(raw.finish as Finish)

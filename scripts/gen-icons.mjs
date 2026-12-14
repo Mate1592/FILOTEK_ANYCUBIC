@@ -8,8 +8,8 @@ const publicDir = path.resolve('public');
 fs.mkdirSync(buildDir, { recursive: true });
 fs.mkdirSync(publicDir, { recursive: true });
 
-// High-contrast 3D filament spool + live filament strand + brass nozzle icon
-// Designed for Filoteca's graphite + hot-lime identity and legible from 16px to 512px.
+// Icono de alto contraste con bobina 3D, hebra de filamento y boquilla de latón.
+// El grafito y la lima identifican a Filoteca y mantienen el icono legible entre 16 y 512 px.
 const svgIcon = `
 <svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -124,7 +124,7 @@ async function main() {
   await sharp(svgBuf).resize(256, 256).png().toFile(png256);
   await sharp(svgBuf).resize(64, 64).png().toFile(publicPng64);
 
-  // Generate true multi-resolution Windows .ico (16, 24, 32, 48, 64, 128, 256)
+  // Generar un .ico de Windows con resoluciones de 16, 24, 32, 48, 64, 128 y 256 px.
   const icoSizes = [16, 24, 32, 48, 64, 128, 256];
   const pngBuffers = await Promise.all(
     icoSizes.map((size) => sharp(svgBuf).resize(size, size).png().toBuffer()),

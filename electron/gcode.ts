@@ -520,7 +520,7 @@ export function parseGcodePlatesFromDisk(
                 }
               }
             } catch {
-              /* ignore */
+              /* Ignorar */
             }
           }
           if ((!job.modelNames || job.modelNames.length === 0) && sliceInfo && sliceInfo.objectNames.length > 0) {
@@ -563,7 +563,7 @@ export function parseGcodePlatesFromDisk(
             }
           }
         } catch {
-          /* ignore */
+          /* Ignorar */
         }
       }
 
@@ -581,7 +581,7 @@ export function parseGcodePlatesFromDisk(
               }
             }
           } catch {
-            /* ignore */
+            /* Ignorar */
           }
         }
       }
