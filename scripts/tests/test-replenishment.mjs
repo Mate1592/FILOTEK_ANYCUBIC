@@ -3,7 +3,7 @@ import {
   computeProductKey,
   computeWeightedDailyRate,
   groupInventoryForReplenishment,
-} from '../src/lib/replenishment.js';
+} from '../../src/lib/replenishment.js';
 
 console.log('--- Testing Replenishment Engine ---');
 

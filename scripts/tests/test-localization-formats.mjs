@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { decimal, fmtNum, fmtDate, fmtMoney, parsePriceInput } from '../src/lib/roll.ts';
-import { calculatePrintQuote, formatQuoteHtml, formatQuoteText } from '../src/lib/printCalculator.ts';
-import { t, installLanguagePack } from '../src/shared/i18nCatalog.ts';
-import { jobDisplayName } from '../src/lib/jobDisplayName.ts';
+import { decimal, fmtNum, fmtDate, fmtMoney, parsePriceInput } from '../../src/lib/roll.ts';
+import { calculatePrintQuote, formatQuoteHtml, formatQuoteText } from '../../src/lib/printCalculator.ts';
+import { t, installLanguagePack } from '../../src/shared/i18nCatalog.ts';
+import { jobDisplayName } from '../../src/lib/jobDisplayName.ts';
 const require = createRequire(import.meta.url);
 const ts = require(process.env.TYPESCRIPT_PATH || 'typescript-legacy');
-const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const read = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const inbox = ts.createSourceFile('InboxView.tsx', read('src/components/inbox/InboxView.tsx'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const calls = [];
 function walk(n) {

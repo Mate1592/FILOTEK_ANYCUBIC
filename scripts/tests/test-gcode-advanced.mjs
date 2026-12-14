@@ -12,15 +12,15 @@ import {
   cleanModelName,
   formatJobName,
   isValidPngBase64,
-} from '../src/lib/gcodeParser.ts';
-import { colorDeltaE, hexToLab, matchSlotToRoll, getSlotMappingKey } from '../src/lib/colorMath.ts';
+} from '../../src/lib/gcodeParser.ts';
+import { colorDeltaE, hexToLab, matchSlotToRoll, getSlotMappingKey } from '../../src/lib/colorMath.ts';
 import {
   extractGcodeText,
   extractGcodePlatesFrom3mf,
   parseGcodePlatesFromDisk,
   parseGcodeFileFromDisk,
   safeReadGcodeFile,
-} from '../electron/gcode.ts';
+} from '../../electron/gcode.ts';
 
 console.log('🧪 Corriendo suite de pruebas avanzadas G-code / CIELAB / Anycubic Kobra X...\n');
 

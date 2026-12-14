@@ -1,5 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
+cd /d "%~dp0\..\.."
 
 echo ==============================================
 echo    Compilando Filoteca para Windows (x64)

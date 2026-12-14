@@ -18,13 +18,13 @@
     "dist:portable": "npm run build && electron-builder --win portable --x64 --publish never",
     "dist:experimental": "npm run build && electron-builder --win portable --x64 --publish never --config.directories.output=release/experimental",
     "dist:preview": "node scripts/dist-preview.mjs",
-    "test:gcode": "npx tsx scripts/test-gcode-advanced.mjs",
-    "test:tools": "npx tsx scripts/test-workshop-tools.mjs",
-    "test:migration": "npx tsx scripts/test-db-migration.mjs",
+    "test:gcode": "npx tsx scripts/tests/test-gcode-advanced.mjs",
+    "test:tools": "npx tsx scripts/tests/test-workshop-tools.mjs",
+    "test:migration": "npx tsx scripts/tests/test-db-migration.mjs",
     "test:e2e": "node e2e/run.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "test:localization": "npx tsx scripts/test-localization.mjs",
-    "test:release": "tsx scripts/test-release-211.mjs"
+    "test:localization": "npx tsx scripts/tests/test-localization.mjs",
+    "test:release": "tsx scripts/tests/test-release-211.mjs"
   },
   "build": {
     "appId": "app.filoteca.desktop",

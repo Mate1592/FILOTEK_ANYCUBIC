@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { t, installLanguagePack } from '../src/shared/i18nCatalog.ts';
-import { getStatusLabel, getLevelLabel, parsePriceInput, getMaterialLabel } from '../src/lib/roll.ts';
+import { t, installLanguagePack } from '../../src/shared/i18nCatalog.ts';
+import { getStatusLabel, getLevelLabel, parsePriceInput, getMaterialLabel } from '../../src/lib/roll.ts';
 
 // Verificar los catálogos y los consumidores reales sin modificar datos persistidos.
 const languages = ['es', 'en', 'it', 'pt'];

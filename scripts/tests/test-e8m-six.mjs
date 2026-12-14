@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { t, TRANSLATIONS, generatedValue, localizedValues, installLanguagePack } from '../src/shared/i18nCatalog.ts';
-import { normalizeMainLang, localeToLang, getMainMessages } from '../electron/i18n.ts';
-import { getStatusLabel, fmtMoney, fmtNum, parsePriceInput, fmtDate, decimal } from '../src/lib/roll.ts';
-import { parseGcodeSettingsId, formatJobName } from '../src/lib/gcodeParser.ts';
-import { jobDisplayName, usageDisplayNote, slicerBrand } from '../src/lib/jobDisplayName.ts';
-import { getSlotMappingKey } from '../src/lib/colorMath.ts';
-import { computeProductKey } from '../src/lib/replenishment.ts';
+import { t, TRANSLATIONS, generatedValue, localizedValues, installLanguagePack } from '../../src/shared/i18nCatalog.ts';
+import { normalizeMainLang, localeToLang, getMainMessages } from '../../electron/i18n.ts';
+import { getStatusLabel, fmtMoney, fmtNum, parsePriceInput, fmtDate, decimal } from '../../src/lib/roll.ts';
+import { parseGcodeSettingsId, formatJobName } from '../../src/lib/gcodeParser.ts';
+import { jobDisplayName, usageDisplayNote, slicerBrand } from '../../src/lib/jobDisplayName.ts';
+import { getSlotMappingKey } from '../../src/lib/colorMath.ts';
+import { computeProductKey } from '../../src/lib/replenishment.ts';
 const locales = {es:'es',en:'en-US',it:'it-IT',pt:'pt-BR',de:'de-DE',fr:'fr-FR'};
 const original = Object.fromEntries(Object.keys(locales).map(l=>[l,JSON.parse(readFileSync(new URL(`../src/shared/locales/${l}.json`,import.meta.url),'utf8'))]));
 let count=0;
@@ -51,7 +51,7 @@ try {
    for (const n of [0,1,2]) for(const k of ['shelfRollsCount','replenishOrdersCount','companionColorsCount']) {const key=n===1?k+'One':k;assert.ok(!t(key,lang,{count:n}).includes('{count}'));}
  }
  // Verify actual writers use the new helper and no schema/mapping algorithm is involved.
- const store=readFileSync(new URL('../src/store/useStore.ts',import.meta.url),'utf8');
+ const store=readFileSync(new URL('../../src/store/useStore.ts',import.meta.url),'utf8');
  for (const k of ['commonGenericBrand','commonFilamentFallback','defaultShelfLocation','commonCustomColorName','notePrintPrefix','noteFailedPrintPrefix'])assert.ok(store.includes(`generatedValue('${k}', lang`));
  console.log(`PASS ${count} actual catalog lookups; six locale registration, native labels, packs, formats, canonical values and G-code identity invariants; no React/SQL/Electron runtime.`);
 }finally{installLanguagePack([1,[]]);}

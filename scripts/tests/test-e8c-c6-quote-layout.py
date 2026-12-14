@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 JS = r'''
 const fs = require('fs'), path = require('path'), cp = require('child_process'), assert = require('assert/strict');
 const ts = require('typescript'), tw = require('tailwindcss');

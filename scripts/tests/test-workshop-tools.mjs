@@ -3,7 +3,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import assert from 'node:assert/strict';
 
-import { FINISHES, MATERIALS, STATUSES } from '../src/shared/types.ts';
+import { FINISHES, MATERIALS, STATUSES } from '../../src/shared/types.ts';
 import {
   MATERIAL_PRESETS,
   SPOOL_TARE_PRESETS,
@@ -14,13 +14,13 @@ import {
   gramsToMeters,
   metersToGrams,
   estimateNetFromTare,
-} from '../src/lib/filamentMath.ts';
+} from '../../src/lib/filamentMath.ts';
 import {
   calculatePrintQuote,
   formatQuoteText,
   formatQuoteHtml,
-} from '../src/lib/printCalculator.ts';
-import { TRANSLATIONS, installLanguagePack, t } from '../src/shared/i18nCatalog.ts';
+} from '../../src/lib/printCalculator.ts';
+import { TRANSLATIONS, installLanguagePack, t } from '../../src/shared/i18nCatalog.ts';
 import {
   getLevelLabel,
   getStatusLabel,
@@ -34,10 +34,10 @@ import {
   fmtGRaw,
   fmtNum,
   parsePriceInput,
-} from '../src/lib/roll.ts';
-import { formatJobName, parseGcodeSettingsId, parseGcodeText } from '../src/lib/gcodeParser.ts';
-import { jobDisplayName, manualReviewText, slicerBrand, usageDisplayNote } from '../src/lib/jobDisplayName.ts';
-import { extractGcodeText, extractGcodePlatesFrom3mf } from '../electron/gcode.ts';
+} from '../../src/lib/roll.ts';
+import { formatJobName, parseGcodeSettingsId, parseGcodeText } from '../../src/lib/gcodeParser.ts';
+import { jobDisplayName, manualReviewText, slicerBrand, usageDisplayNote } from '../../src/lib/jobDisplayName.ts';
+import { extractGcodeText, extractGcodePlatesFrom3mf } from '../../electron/gcode.ts';
 
 console.log('🧪 Corriendo suite de herramientas de taller 3D (filamentMath, printCalculator, multi-slicer, .3mf)...\n');
 

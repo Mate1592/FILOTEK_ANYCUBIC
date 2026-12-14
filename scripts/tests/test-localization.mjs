@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
-import { api } from '../src/lib/api.ts';
-import { paletteColorName } from '../src/lib/palette.ts';
-import { DEFAULT_CUSTOM_COLORS } from '../src/shared/types.ts';
-import { getMainMessages } from '../electron/i18n.ts';
-import { installLanguagePack, t } from '../src/shared/i18nCatalog.ts';
-import { getSlotMappingKey, matchSlotToRoll } from '../src/lib/colorMath.ts';
-import { MATERIAL_PRESETS, SPOOL_TARE_PRESETS } from '../src/lib/filamentMath.ts';
-import { jobDisplayName, usageDisplayNote } from '../src/lib/jobDisplayName.ts';
-import { calculatePrintQuote, formatQuoteHtml, formatQuoteText } from '../src/lib/printCalculator.ts';
-import { getExplanatoryTimelineText } from '../src/lib/restockText.ts';
-import { decimal, fmtDate, fmtMoney, fmtNum, getStatusLabel } from '../src/lib/roll.ts';
+import { api } from '../../src/lib/api.ts';
+import { paletteColorName } from '../../src/lib/palette.ts';
+import { DEFAULT_CUSTOM_COLORS } from '../../src/shared/types.ts';
+import { getMainMessages } from '../../electron/i18n.ts';
+import { installLanguagePack, t } from '../../src/shared/i18nCatalog.ts';
+import { getSlotMappingKey, matchSlotToRoll } from '../../src/lib/colorMath.ts';
+import { MATERIAL_PRESETS, SPOOL_TARE_PRESETS } from '../../src/lib/filamentMath.ts';
+import { jobDisplayName, usageDisplayNote } from '../../src/lib/jobDisplayName.ts';
+import { calculatePrintQuote, formatQuoteHtml, formatQuoteText } from '../../src/lib/printCalculator.ts';
+import { getExplanatoryTimelineText } from '../../src/lib/restockText.ts';
+import { decimal, fmtDate, fmtMoney, fmtNum, getStatusLabel } from '../../src/lib/roll.ts';
 
 const modelNames = ['A', 'B', 'C', 'D'];
 const group = {

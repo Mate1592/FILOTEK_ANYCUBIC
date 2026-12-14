@@ -2,6 +2,7 @@
 # Requiere Node.js 18+ (si no está instalado en PATH, busca en $env:LOCALAPPDATA\devtools\node-*)
 
 $ErrorActionPreference = "Stop"
+Set-Location (Resolve-Path (Join-Path $PSScriptRoot "..\.."))
 
 Write-Host "==============================================" -ForegroundColor Cyan
 Write-Host "   Compilando Filoteca para Windows (x64)     " -ForegroundColor Cyan

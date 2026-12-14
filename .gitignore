@@ -30,3 +30,7 @@ Thumbs.db
 .idea/
 .vscode/
 __pycache__/
+
+# Notas internas y kits de revisión locales
+REVIEWS/
+docs/internal/

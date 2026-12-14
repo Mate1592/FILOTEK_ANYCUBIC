@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import * as types from '../src/shared/types.ts';
-import * as palette from '../src/lib/palette.ts';
-import * as catalog from '../src/shared/i18nCatalog.ts';
-import * as roll from '../src/lib/roll.ts';
-import { computeProductKey } from '../src/lib/replenishment.ts';
+import * as types from '../../src/shared/types.ts';
+import * as palette from '../../src/lib/palette.ts';
+import * as catalog from '../../src/shared/i18nCatalog.ts';
+import * as roll from '../../src/lib/roll.ts';
+import { computeProductKey } from '../../src/lib/replenishment.ts';
 
 // Ejecuta el componente real con dobles de hooks/JSX/store, sin DOM ni escritura real.
 const require = createRequire(import.meta.url);
 const ts = require(process.env.TYPESCRIPT_PATH || 'typescript-legacy');
-const source = readFileSync(new URL('../src/components/shopping/ShoppingView.tsx', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../../src/components/shopping/ShoppingView.tsx', import.meta.url), 'utf8');
 const baseline = process.env.B5_R2_SOURCE ? readFileSync(process.env.B5_R2_SOURCE, 'utf8') : null;
 const { DEFAULT_CUSTOM_COLORS: presets } = types;
 const keys = ['swatchCharcoalBlack','swatchSnowWhite','swatchMachineGray','swatchLavaRed','swatchCobaltBlue','swatchNeonGreen','swatchFireOrange','swatchSunYellow','swatchSilkGold','swatchRoyalPurple','swatchPastelPink','swatchNaturalNeutral'];

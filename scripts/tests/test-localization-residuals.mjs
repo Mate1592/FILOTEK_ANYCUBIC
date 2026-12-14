@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { DEFAULT_CUSTOM_COLORS } from '../src/shared/types.ts';
-import { installLanguagePack, t } from '../src/shared/i18nCatalog.ts';
-import { paletteColorName, choosePresetName } from '../src/lib/palette.ts';
-import { sanitizeRoll, parsePriceInput } from '../src/lib/roll.ts';
-import { computeProductKey } from '../src/lib/replenishment.ts';
+import { DEFAULT_CUSTOM_COLORS } from '../../src/shared/types.ts';
+import { installLanguagePack, t } from '../../src/shared/i18nCatalog.ts';
+import { paletteColorName, choosePresetName } from '../../src/lib/palette.ts';
+import { sanitizeRoll, parsePriceInput } from '../../src/lib/roll.ts';
+import { computeProductKey } from '../../src/lib/replenishment.ts';
 const require = createRequire(import.meta.url);
 const ts = require(process.env.TYPESCRIPT_PATH || 'typescript-legacy');
-const base = new URL('../', import.meta.url);
+const base = new URL('../../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, base), 'utf8');
 function ast(path) {
   const sf = ts.createSourceFile(path, read(path), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);

@@ -160,7 +160,7 @@ Configura tema, colore di accento, lingua, soglie di avviso, tempi di rifornimen
 
 ## 🌍 Multi-Lingua, Valuta Locale e Temi
 
-- **6 Lingue Integrate** — English 🇺🇸, Español 🇨🇴, Português 🇧🇷, Italiano 🇮🇹, Deutsch 🇩🇪 e Français 🇫🇷. [Guida alle traduzioni](docs/localization.it.md).
+- **6 Lingue Integrate** — English 🇺🇸, Español 🇨🇴, Português 🇧🇷, Italiano 🇮🇹, Deutsch 🇩🇪 e Français 🇫🇷. [Guida alle traduzioni](docs/localization/localization.it.md).
 - **Supporto Valuta Locale** — COP (\$), USD (\$), EUR (€), BRL (R\$) e altro.
 - **Modalità Scura e Chiara** — Un'estetica maker curata e progettata per il tuo laboratorio.
 

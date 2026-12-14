@@ -5,7 +5,7 @@ import {
   colorDistance,
   matchFilamentToRoll,
   parseGcodeText,
-} from '../src/lib/gcodeParser.js';
+} from '../../src/lib/gcodeParser.js';
 
 console.log('--- Testing G-Code Parser & Auto-Matcher ---');
 

@@ -160,7 +160,7 @@ Configure tema, cor de destaque, idioma, limites de alerta, prazos de reabasteci
 
 ## 🌍 Multi-Idioma, Moeda Local e Temas
 
-- **6 Idiomas Integrados** — English 🇺🇸, Español 🇨🇴, Português 🇧🇷, Italiano 🇮🇹, Deutsch 🇩🇪 e Français 🇫🇷. [Guia de traduções](docs/localization.pt.md).
+- **6 Idiomas Integrados** — English 🇺🇸, Español 🇨🇴, Português 🇧🇷, Italiano 🇮🇹, Deutsch 🇩🇪 e Français 🇫🇷. [Guia de traduções](docs/localization/localization.pt.md).
 - **Suporte a Moeda Local** — COP (\$), USD (\$), EUR (€), BRL (R\$) e mais.
 - **Modos Escuro e Claro** — Estética maker refinada pensada para a sua oficina.
 

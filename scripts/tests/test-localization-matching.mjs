@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { getSlotMappingKey, matchSlotToRoll } from '../src/lib/colorMath.ts';
-import { t, installLanguagePack, generatedValue } from '../src/shared/i18nCatalog.ts';
-import { usageDisplayNote } from '../src/lib/jobDisplayName.ts';
+import { getSlotMappingKey, matchSlotToRoll } from '../../src/lib/colorMath.ts';
+import { t, installLanguagePack, generatedValue } from '../../src/shared/i18nCatalog.ts';
+import { usageDisplayNote } from '../../src/lib/jobDisplayName.ts';
 const require = createRequire(import.meta.url);
 const ts = require(process.env.TYPESCRIPT_PATH || 'typescript-legacy');
-const source = readFileSync(new URL('../src/store/useStore.ts', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../../src/store/useStore.ts', import.meta.url), 'utf8');
 const sf = ts.createSourceFile('useStore.ts', source, ts.ScriptTarget.Latest, true);
 assert.equal(sf.parseDiagnostics.length, 0);
 const noteCalls = [], mappingCalls = [];

@@ -1572,10 +1572,10 @@ export const tests = [
     tier: 1,
     tag: 'v2',
     feature: 'F11',
-    name: 'ROADMAP.md exists in repo root with v2.1+ priorities/impact and zero disallowed terms',
+    name: 'ROADMAP.md exists in docs/ with v2.1+ priorities/impact and zero disallowed terms',
     run: async () => {
-      const roadmapPath = path.join(REPO_ROOT, 'ROADMAP.md');
-      assert.equal(fs.existsSync(roadmapPath), true, 'Missing ROADMAP.md in repo root');
+      const roadmapPath = path.join(REPO_ROOT, 'docs', 'ROADMAP.md');
+      assert.equal(fs.existsSync(roadmapPath), true, 'Missing docs/ROADMAP.md');
 
       const content = fs.readFileSync(roadmapPath, 'utf8');
       assert.ok(content.trim().length > 500, 'Expected non-trivial ROADMAP.md (> 500 chars)');
