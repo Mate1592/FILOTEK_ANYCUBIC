@@ -586,7 +586,7 @@ export const tests = [
 
         await groupCard.getByText(/Pedido en camino/i).first().waitFor({ state: 'visible' });
 
-        // Backdate expectedArrival via DB so overdue arrival UI activates without waiting 3 real days
+        // Adelantar el vencimiento de expectedArrival en la BD para activar el aviso sin esperar tres días.
         await page.evaluate(async () => {
           const api = window.filoteca;
           const loaded = await api.db.load();
@@ -939,7 +939,7 @@ export const tests = [
         await buildContextualInboxQuoteBtn(card).click();
         await SEL.ToolsView.toolsTabQuote(page).first().waitFor({ state: 'visible' });
 
-        // Verify Bracket_Quote / 65g / 2h prefill from Inbox job
+        // Comprobar que el trabajo de la bandeja rellena Bracket_Quote, 65 g y 2 h.
         const projectInput = page.getByPlaceholder(/(Soporte articulado|Articulated mount|Suporte articulado)/i).first();
         await projectInput.waitFor({ state: 'visible' });
         assert.equal(await projectInput.inputValue(), 'Bracket_Quote');
@@ -1122,7 +1122,7 @@ export const tests = [
         await buildDetailToolsBtn(detail).click();
         await detail.waitFor({ state: 'hidden' });
 
-        // Verify Quote Calculator opens prefilled with the PETG roll and positive quote output
+        // Comprobar que la cotización se abre con el rollo PETG y un importe positivo.
         await SEL.ToolsView.toolsTabQuote(page).first().waitFor({ state: 'visible' });
         const spoolSelect = page
           .locator('div.p-3\\.5.rounded-xl select')
@@ -1136,7 +1136,7 @@ export const tests = [
         const quoteTotal = await readQuoteTotalText(page);
         assert.ok(parseMoneyAmount(quoteTotal) > 0, `Expected positive quote total for PETG roll, got: ${quoteTotal}`);
 
-        // Switch to Math & Drying tab, select PETG, and verify converter density badge + highlighted drying row
+        // Abrir la pestaña de cálculo y secado, elegir PETG y comprobar la densidad y la fila de secado resaltada.
         await SEL.ToolsView.toolsTabMath(page).first().click();
         const matSelect = page
           .locator('label', { hasText: /(Material \(densidad\)|Material \(density\))/i })

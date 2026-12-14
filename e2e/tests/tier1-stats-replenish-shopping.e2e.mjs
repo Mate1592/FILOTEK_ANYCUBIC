@@ -111,7 +111,7 @@ export async function afterAll() {
 
 export const tests = [
   // =========================================================================
-  // F6 — Stats, Charts, 3D Spool & Large Inventory
+  // F6 — Estadísticas, gráficos, bobina 3D e inventario grande
   // =========================================================================
 
   {
@@ -400,7 +400,7 @@ export const tests = [
       const detailCanvas = detailModal.locator('canvas.cursor-grab').first();
       await detailCanvas.waitFor({ state: 'visible' });
 
-      // Wait for Framer Motion layoutId transition to settle before measuring drag coordinates
+      // Esperar a que termine la transición de layoutId antes de medir las coordenadas de arrastre.
       let detailBox = await detailCanvas.boundingBox();
       for (let i = 0; i < 10; i++) {
         await page.waitForTimeout(80);
@@ -516,7 +516,7 @@ export const tests = [
   },
 
   // =========================================================================
-  // F7 — Predictive Replenishment & Shopping List
+  // F7 — Reabastecimiento predictivo y lista de compras
   // =========================================================================
 
   {

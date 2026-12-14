@@ -1,7 +1,7 @@
 {
   "name": "filoteca",
   "productName": "Filoteca",
-  "version": "2.0.0",
+  "version": "2.1.1",
   "description": "Inventario de filamento para impresión 3D",
   "author": "TermuxX solutions",
   "private": true,
@@ -16,10 +16,15 @@
     "start": "electron .",
     "dist": "npm run build && electron-builder --win --x64 --publish never",
     "dist:portable": "npm run build && electron-builder --win portable --x64 --publish never",
+    "dist:experimental": "npm run build && electron-builder --win portable --x64 --publish never --config.directories.output=release/experimental",
+    "dist:preview": "node scripts/dist-preview.mjs",
     "test:gcode": "npx tsx scripts/test-gcode-advanced.mjs",
     "test:tools": "npx tsx scripts/test-workshop-tools.mjs",
+    "test:migration": "npx tsx scripts/test-db-migration.mjs",
     "test:e2e": "node e2e/run.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "test:localization": "npx tsx scripts/test-localization.mjs",
+    "test:release": "tsx scripts/test-release-211.mjs"
   },
   "build": {
     "appId": "app.filoteca.desktop",
@@ -33,7 +38,10 @@
       "es",
       "en-US",
       "pt-BR",
-      "pt-PT"
+      "pt-PT",
+      "it",
+      "de",
+      "fr"
     ],
     "files": [
       "dist/**/*",
@@ -86,7 +94,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Filoteca"
+      "shortcutName": "Filoteca",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "artifactName": "Filoteca-Setup-${version}.exe"
     },
     "portable": {
       "artifactName": "Filoteca-Portable-${version}.exe"
@@ -121,7 +133,9 @@
     "sharp": "^0.35.5",
     "tailwindcss": "^4.3.3",
     "three": "^0.186.1",
+    "tsx": "4.23.16",
     "typescript": "^7.0.2",
+    "typescript-legacy": "npm:typescript@6.0.3",
     "vite": "^8.3.2",
     "zustand": "^5.0.15"
   }

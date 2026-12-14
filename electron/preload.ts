@@ -2,10 +2,39 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { FilotecaApi } from '../src/shared/types';
 
 const inv = (ch: string, ...args: unknown[]) => ipcRenderer.invoke(ch, ...args);
+const isExperimentalChannel = process.argv.includes('--filoteca-channel=experimental');
 
 const api: FilotecaApi = {
   isElectron: true,
   platform: process.platform,
+  ...(isExperimentalChannel
+    ? {
+        opportunities: {
+          list: () => inv('opportunities:list'),
+          chooseFolder: () => inv('opportunities:chooseFolder'),
+          importReport: () => inv('opportunities:importReport'),
+          review: (key, decision) => inv('opportunities:review', key, decision),
+          selectModel: (key, attribution) => inv('opportunities:selectModel', key, attribution),
+          prepareSlice: (key) => inv('opportunities:prepareSlice', key),
+          readModel: (key) => inv('opportunities:readModel', key),
+          saveImages: (key, images) => inv('opportunities:saveImages', key, images),
+          thumbnail: (key) => inv('opportunities:thumbnail', key),
+          reveal: (key) => inv('opportunities:reveal', key),
+        },
+        slicing: {
+          connection: () => inv('slicing:connection'),
+          chooseExecutable: () => inv('slicing:chooseExecutable'),
+          chooseModel: () => inv('slicing:chooseModel'),
+          profiles: (printer) => inv('slicing:profiles', printer),
+          retryWithBaseProfile: (jobId) => inv('slicing:retryWithBaseProfile', jobId),
+          start: (request) => inv('slicing:start', request),
+          list: () => inv('slicing:list'),
+          cancel: (jobId) => inv('slicing:cancel', jobId),
+          preview: (jobId) => inv('slicing:preview', jobId),
+          reveal: (jobId) => inv('slicing:reveal', jobId),
+        },
+      }
+    : {}),
   db: {
     load: () => inv('db:load'),
     upsertRoll: (r) => inv('db:upsertRoll', r),
@@ -16,11 +45,13 @@ const api: FilotecaApi = {
     deleteUsage: (id, r) => inv('db:deleteUsage', id, r),
     upsertShopping: (s) => inv('db:upsertShopping', s),
     deleteShopping: (id) => inv('db:deleteShopping', id),
+    receiveOrder: (id, roll) => inv('db:receiveOrder', id, roll),
     upsertOrder: (o) => inv('db:upsertOrder', o),
     deleteOrder: (id) => inv('db:deleteOrder', id),
     upsertGcodeJob: (j) => inv('db:upsertGcodeJob', j),
     deleteGcodeJob: (id) => inv('db:deleteGcodeJob', id),
     setSetting: (k, v) => inv('db:setSetting', k, v),
+    changeDemo: (change) => inv('db:changeDemo', change),
     replaceAll: (d) => inv('db:replaceAll', d),
     path: () => ipcRenderer.invoke('db:path').then((r) => (r.ok ? r.data : '')),
   },
@@ -67,7 +98,7 @@ const api: FilotecaApi = {
         const p = webUtils.getPathForFile(file);
         if (typeof p === 'string' && p.length > 0) return p;
       } catch {
-        /* fallback below */
+        /* Usar la alternativa de abajo. */
       }
       const fallback = (file as unknown as { path?: unknown })?.path;
       return typeof fallback === 'string' ? fallback : '';

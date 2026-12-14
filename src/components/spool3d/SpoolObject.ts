@@ -20,7 +20,7 @@ export class SpoolObject extends THREE.Group {
   private currentRadiusKey: number = -1;
   private currentLevel: StockLevel = 'ok';
 
-  // Base three-quarters resting angle
+  // Ángulo de reposo en vista de tres cuartos
   public baseRotX = THREE.MathUtils.degToRad(10);
   public baseRotY = THREE.MathUtils.degToRad(32);
 

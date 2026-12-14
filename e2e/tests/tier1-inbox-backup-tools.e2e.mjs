@@ -140,7 +140,7 @@ async function waitForDbCondition(page, predicateFn, timeout = 10_000) {
 
 export const tests = [
   // =========================================================================
-  // F8 — Inbox & Multi-Slicer Ingestion (6 tests: 4 v1, 2 v2)
+  // F8 — Bandeja e importación desde varios laminadores (6 pruebas: 4 de v1 y 2 de v2)
   // =========================================================================
   {
     id: 'T1-F8-01',
@@ -678,7 +678,7 @@ export const tests = [
   },
 
   // =========================================================================
-  // F9 — Backup, Export & Import (6 v1 tests)
+  // F9 — Copia de seguridad, exportación e importación (6 pruebas de v1)
   // =========================================================================
   {
     id: 'T1-F9-01',
@@ -1044,7 +1044,7 @@ export const tests = [
   },
 
   // =========================================================================
-  // F10 — Offline Workshop Tools UI (7 v2 tests — exact dispatch ID mapping)
+  // F10 — Interfaz de herramientas del taller (7 pruebas de v2 con sus identificadores de ejecución)
   // =========================================================================
   {
     id: 'T1-F10-01',
@@ -1565,7 +1565,7 @@ export const tests = [
   },
 
   // =========================================================================
-  // F11 — Release Docs & Artifacts (5 v2 tests — exact dispatch ID mapping)
+  // F11 — Documentación y archivos de la versión (5 pruebas de v2 con sus identificadores de ejecución)
   // =========================================================================
   {
     id: 'T1-F11-01',

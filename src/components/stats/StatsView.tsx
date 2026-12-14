@@ -1,16 +1,16 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import {
   Package,
   Scale,
   DollarSign,
   TrendingUp,
-  AlertTriangle,
   Flame,
   Award,
   Hourglass,
 } from 'lucide-react';
 import { useStore } from '../../store/useStore';
-import { fmtG, fmtMoney, fmtMoney4, costPerGram } from '../../lib/roll';
+import { useI18n } from '../../lib/i18n';
+import { fmtG, fmtMoney, fmtMoney4, fmtNum, costPerGram, getMaterialLabel } from '../../lib/roll';
 import { DonutChart, type DonutSegment } from './DonutChart';
 import { TreemapChart } from './TreemapChart';
 import { ConsumptionChart } from './ConsumptionChart';
@@ -45,11 +45,16 @@ const BRAND_PALETTE = [
 ];
 
 export function StatsView() {
+  const { lang, t } = useI18n();
   const rolls = useStore((s) => s.rolls);
   const usage = useStore((s) => s.usage);
-  const settings = useStore((s) => s.settings);
+  const currency = useStore((s) => s.settings.currency);
 
-  // Key stats
+  const fmtInt = useCallback((v: number) => fmtNum(v, lang), [lang]);
+  const fmtGCb = useCallback((v: number) => fmtG(v, lang), [lang]);
+  const fmtMoneyCb = useCallback((v: number) => fmtMoney(v, currency, lang), [currency, lang]);
+
+  // Estadísticas principales
   const totalRolls = rolls.length;
   const totalGrams = useMemo(() => rolls.reduce((acc, r) => acc + r.remainingWeight, 0), [rolls]);
   const totalValue = useMemo(() => {
@@ -71,7 +76,7 @@ export function StatsView() {
     return count > 0 ? sumCost / count : 0;
   }, [rolls]);
 
-  // Donut data: By Material
+  // Distribución por material
   const materialData: DonutSegment[] = useMemo(() => {
     const map = new Map<string, number>();
     rolls.forEach((r) => {
@@ -80,15 +85,15 @@ export function StatsView() {
     return Array.from(map.entries())
       .map(([mat, grams]) => ({
         id: mat,
-        label: mat,
+        label: getMaterialLabel(mat, lang),
         value: grams,
         color: MATERIAL_COLORS[mat] || '#94a3b8',
       }))
       .filter((d) => d.value > 0)
       .sort((a, b) => b.value - a.value);
-  }, [rolls]);
+  }, [rolls, lang]);
 
-  // Donut data: By Brand
+  // Distribución por marca
   const brandData: DonutSegment[] = useMemo(() => {
     const map = new Map<string, number>();
     rolls.forEach((r) => {
@@ -105,7 +110,7 @@ export function StatsView() {
       .sort((a, b) => b.value - a.value);
   }, [rolls]);
 
-  // Most used rolls
+  // Rollos más utilizados
   const mostUsed = useMemo(() => {
     const map = new Map<string, number>();
     usage.forEach((u) => {
@@ -121,7 +126,7 @@ export function StatsView() {
       .slice(0, 5);
   }, [rolls, usage]);
 
-  // Projections: Estimated prints left / days left based on 30-day usage rate
+  // Estimación de impresiones y días restantes según el consumo en 30 días
   const projections = useMemo(() => {
     const now = Date.now();
     const thirtyDaysAgo = now - 30 * 86400000;
@@ -153,7 +158,7 @@ export function StatsView() {
 
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 workbench-bg">
-      {/* KPI Cards Row */}
+      {/* Fila de indicadores */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 rounded-2xl bg-surface-1 border border-line shadow-xs flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-surface-2 border border-line flex items-center justify-center text-accent-text">
@@ -161,10 +166,10 @@ export function StatsView() {
           </div>
           <div>
             <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">
-              Bobinas en taller
+              {t('statsKpiTotalSpools')}
             </span>
             <div className="text-xl font-mono font-bold text-text tabular">
-              <AnimatedNumber value={totalRolls} />
+              <AnimatedNumber value={totalRolls} format={fmtInt} />
             </div>
           </div>
         </div>
@@ -175,10 +180,10 @@ export function StatsView() {
           </div>
           <div>
             <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">
-              Filamento disponible
+              {t('rollDetailAvailableFilament')}
             </span>
             <div className="text-xl font-mono font-bold text-text tabular">
-              <AnimatedNumber value={totalGrams} format={fmtG} />
+              <AnimatedNumber value={totalGrams} format={fmtGCb} />
             </div>
           </div>
         </div>
@@ -189,12 +194,12 @@ export function StatsView() {
           </div>
           <div>
             <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">
-              Valor del inventario
+              {t('statsKpiInventoryValue')}
             </span>
             <div className="text-xl font-mono font-bold text-text tabular">
               <AnimatedNumber
                 value={totalValue}
-                format={(v) => fmtMoney(v, settings.currency)}
+                format={fmtMoneyCb}
               />
             </div>
           </div>
@@ -206,51 +211,51 @@ export function StatsView() {
           </div>
           <div>
             <span className="text-[11px] font-mono text-muted uppercase tracking-wider block">
-              Costo medio / gramo
+              {t('statsKpiAvgCostPerGram')}
             </span>
             <div className="text-xl font-mono font-bold text-text tabular">
-              {fmtMoney4(avgCostPerGram, settings.currency)}
+              {fmtMoney4(avgCostPerGram, currency, lang)}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Interactive Global Donut Disk Charts (Material & Brand) */}
+      {/* Gráficos circulares interactivos por material y marca */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs flex flex-col items-center">
           <h3 className="font-display font-bold text-base text-text mb-2 self-start">
-            Distribución por Material
+            {t('statsChartByMaterialTitle')}
           </h3>
-          <DonutChart data={materialData} title="Por Material" />
+          <DonutChart data={materialData} title={t('statsChartByMaterialSubtitle')} />
         </div>
 
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs flex flex-col items-center">
           <h3 className="font-display font-bold text-base text-text mb-2 self-start">
-            Distribución por Marca
+            {t('statsChartByBrandTitle')}
           </h3>
-          <DonutChart data={brandData} title="Por Marca" />
+          <DonutChart data={brandData} title={t('statsChartByBrandSubtitle')} />
         </div>
       </div>
 
-      {/* Treemap (Material -> Brand -> Roll) */}
+      {/* Mapa de árbol: material → marca → rollo */}
       <TreemapChart rolls={rolls} />
 
-      {/* Consumption over time chart */}
+      {/* Evolución del consumo */}
       <ConsumptionChart usage={usage} />
 
-      {/* Rankings & Projections Grid */}
+      {/* Clasificaciones y proyecciones */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Most used rolls */}
+        {/* Rollos más utilizados */}
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-3">
           <div className="flex items-center gap-2">
             <Award size={18} className="text-accent-text" />
             <h3 className="font-display font-bold text-base text-text">
-              Rollos con más impresiones
+              {t('statsTopSpoolsTitle')}
             </h3>
           </div>
 
           {mostUsed.length === 0 ? (
-            <p className="text-xs text-faint py-4">Aún no hay registros de consumo.</p>
+            <p className="text-xs text-faint py-4">{t('statsTopSpoolsEmpty')}</p>
           ) : (
             <div className="space-y-2">
               {mostUsed.map(({ roll, grams }, i) => (
@@ -271,13 +276,13 @@ export function StatsView() {
                         {roll.colorName}
                       </span>
                       <span className="text-[10px] text-faint">
-                        {roll.brand} · {roll.material}
+                        {roll.brand} · {getMaterialLabel(roll.material, lang)}
                       </span>
                     </div>
                   </div>
 
                   <span className="font-mono font-bold text-accent-text tabular">
-                    {fmtG(grams)}
+                    {fmtG(grams, lang)}
                   </span>
                 </div>
               ))}
@@ -285,18 +290,18 @@ export function StatsView() {
           )}
         </div>
 
-        {/* Projections */}
+        {/* Proyecciones */}
         <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-3">
           <div className="flex items-center gap-2">
             <Hourglass size={18} className="text-warn" />
             <h3 className="font-display font-bold text-base text-text">
-              Proyección de agotamiento
+              {t('statsProjectionsTitle')}
             </h3>
           </div>
 
           {projections.length === 0 ? (
             <p className="text-xs text-faint py-4">
-              Ningún rollo está próximo a agotarse según el ritmo de uso de los últimos 30 días.
+              {t('statsProjectionsEmpty')}
             </p>
           ) : (
             <div className="space-y-2">
@@ -315,7 +320,10 @@ export function StatsView() {
                         {roll.colorName}
                       </span>
                       <span className="text-[10px] text-faint">
-                        Quedan {fmtG(roll.remainingWeight)} (~{dailyRate.toFixed(1)} g/día)
+                        {t('statsProjectionRate', {
+                          grams: fmtG(roll.remainingWeight, lang),
+                          rate: fmtNum(dailyRate, 1, lang),
+                        })}
                       </span>
                     </div>
                   </div>
@@ -327,7 +335,9 @@ export function StatsView() {
                         : 'bg-warn-soft text-warn-text'
                     }`}
                   >
-                    ~{daysLeft} días
+                    {(daysLeft ?? 0) === 1
+                      ? t('statsDaysApproxOne', { count: 1 })
+                      : t('statsDaysApprox', { count: daysLeft ?? 0 })}
                   </span>
                 </div>
               ))}

@@ -76,7 +76,7 @@ async function setRangeValue(locator, val) {
 
 export const tests = [
   // =========================================================================
-  // F1 / F2 Boundaries (10 tests: 7 v1, 3 v2)
+  // F1 / F2 — Casos límite (10 pruebas: 7 de v1 y 3 de v2)
   // =========================================================================
   {
     id: 'T2-F1-01',
@@ -136,7 +136,7 @@ export const tests = [
         await page.waitForTimeout(150);
         assert.equal(await modal.isVisible(), true, 'Backdrop click closed modal on step 1');
 
-        // Advance to step 2 -> Back appears -> click Back -> returns to step 1 & Back disappears
+        // Al avanzar al paso 2 aparece Atrás; al volver al paso 1 desaparece.
         await SEL.OnboardingModal.nextBtn(page).click();
         await modal.locator('span', { hasText: /Filoteca · 2 \/ 5/ }).waitFor({ state: 'visible' });
         const backBtn = SEL.OnboardingModal.backBtn(page);
@@ -147,7 +147,7 @@ export const tests = [
         await modal.locator('span', { hasText: /Filoteca · 1 \/ 5/ }).waitFor({ state: 'visible' });
         assert.equal(await SEL.OnboardingModal.backBtn(page).count(), 0, 'Back button must disappear on step 1');
 
-        // Advance through steps 2..5 checking backdrop click on each
+        // Avanzar por los pasos 2 a 5 y pulsar el fondo en cada uno.
         for (let step = 2; step <= 5; step++) {
           await SEL.OnboardingModal.nextBtn(page).click();
           await modal
@@ -193,20 +193,20 @@ export const tests = [
       const input = SEL.SettingsView.currencyCustomInput(page);
       await input.waitFor({ state: 'visible' });
 
-      // Empty string
+      // Cadena vacía
       await input.fill('');
       await page.waitForTimeout(200);
       assert.equal((await dbLoad(page)).settings.currency, '');
       await checkShelfNoNaN();
 
-      // Whitespace-only
+      // Solo espacios en blanco
       await SEL.TitleBar.navTab(page, 'settings').click();
       await input.fill('   ');
       await page.waitForTimeout(200);
       assert.equal((await dbLoad(page)).settings.currency, '   ');
       await checkShelfNoNaN();
 
-      // Lowercase 'usd' -> 'USD'
+      // Convertir 'usd' a 'USD'.
       await SEL.TitleBar.navTab(page, 'settings').click();
       await input.fill('usd');
       assert.equal(await input.inputValue(), 'USD');
@@ -215,7 +215,7 @@ export const tests = [
       const usdPrice = await checkShelfNoNaN();
       assert.match(usdPrice, /^(?:US\$|USD|\$)\s*68\.900,00$/);
 
-      // 8 chars 'ABCDEFGH' -> truncated to 6 chars 'ABCDEF'
+      // Limitar 'ABCDEFGH' a seis caracteres: 'ABCDEF'.
       await SEL.TitleBar.navTab(page, 'settings').click();
       await input.fill('');
       await input.pressSequentially('abcdefgh');
@@ -239,13 +239,13 @@ export const tests = [
       const { page } = sharedCtx;
       await resetDbState(page, { rolls: [] });
 
-      // Select '$' quick pill
+      // Seleccionar el botón rápido '$'.
       await SEL.TitleBar.navTab(page, 'settings').click();
       await SEL.SettingsView.currencyPill(page, '$').click();
       await page.waitForTimeout(200);
       assert.equal((await dbLoad(page)).settings.currency, '$');
 
-      // Create roll via RollEditorModal with '$ 89.900'
+      // Crear un rollo con '$ 89.900' desde RollEditorModal.
       await SEL.TitleBar.navTab(page, 'shelf').click();
       await SEL.ShelfView.emptyAddBtn(page).click();
       const form = SEL.RollEditorModal.form(page);
@@ -264,7 +264,7 @@ export const tests = [
       const copAliasPrice = normalizeNbsp(await SEL.SpoolCard.cardPrice(card).textContent());
       assert.match(copAliasPrice, /^\$\s*89\.900$/);
 
-      // Edit roll with '89.900,50' and switch to USD/EUR to assert 2 decimals
+      // Editar el precio con '89.900,50' y cambiar a USD/EUR para comprobar los dos decimales.
       await SEL.SpoolCard.cardQuickMenuBtn(card).click({ force: true });
       await SEL.SpoolCard.portalMenuItem(page, 'edit').click();
       await form.waitFor({ state: 'visible' });
@@ -453,7 +453,7 @@ export const tests = [
     run: async ({ signal }) => {
       const persistentUserData = fs.mkdtempSync(path.join(os.tmpdir(), 'filoteca-e2e-theme-'));
       try {
-        // Launch 1: set dark
+        // Primer arranque: seleccionar el tema oscuro.
         const ctx1 = await launchFiloteca({ userDataDir: persistentUserData, reducedMotion: true, signal });
         try {
           await skipOnboardingFast(ctx1.page);
@@ -469,7 +469,7 @@ export const tests = [
           await ctx1.close();
         }
 
-        // Launch 2: verify dark survived cold restart, switch to light
+        // Segundo arranque: comprobar que persiste el tema oscuro y cambiar al claro.
         const ctx2 = await launchFiloteca({ userDataDir: persistentUserData, reducedMotion: true, signal });
         try {
           assert.equal((await dbLoad(ctx2.page)).settings.theme, 'dark', 'Dark theme did not persist in DB');
@@ -490,7 +490,7 @@ export const tests = [
           await ctx2.close();
         }
 
-        // Launch 3: verify light survived cold restart
+        // Tercer arranque: comprobar que persiste el tema claro.
         const ctx3 = await launchFiloteca({ userDataDir: persistentUserData, reducedMotion: true, signal });
         try {
           assert.equal((await dbLoad(ctx3.page)).settings.theme, 'light', 'Light theme did not persist in DB');
@@ -533,7 +533,7 @@ export const tests = [
       assert.equal(await critSlider.getAttribute('min'), '5');
       assert.equal(await critSlider.getAttribute('max'), '20');
 
-      // Inverted boundary: low = 10%, critical = 20% -> 15% roll must evaluate as critical (precedence)
+      // Umbrales invertidos: con 10 % para bajo y 20 % para crítico, un rollo al 15 % debe quedar en crítico.
       await setRangeValue(lowSlider, 10);
       await setRangeValue(critSlider, 20);
       await page.waitForTimeout(250);
@@ -548,7 +548,7 @@ export const tests = [
       await SEL.SpoolCard.cardCriticalBadge(card).waitFor({ state: 'visible' });
       assert.equal(await SEL.SpoolCard.cardLowBadge(card).count(), 0);
 
-      // Wide boundary: low = 40%, critical = 5% -> 15% roll must evaluate as low
+      // Umbrales separados: con 40 % para bajo y 5 % para crítico, un rollo al 15 % debe quedar en bajo.
       await SEL.TitleBar.navTab(page, 'settings').click();
       await setRangeValue(lowSlider, 40);
       await setRangeValue(critSlider, 5);
@@ -610,7 +610,7 @@ export const tests = [
   },
 
   // =========================================================================
-  // F3 / F4 Inventory & Filter Boundaries (11 tests: all v1)
+  // F3 / F4 — Límites de inventario y filtros (11 pruebas de v1)
   // =========================================================================
   {
     id: 'T2-F3-01',
@@ -665,7 +665,7 @@ export const tests = [
       assert.equal(await iniInput.evaluate((el) => el.validity.rangeUnderflow), true);
       assert.equal((await dbLoad(page)).rolls.length, 0);
 
-      // 50g -> accepted
+      // Se aceptan 50 g.
       await iniInput.fill('50');
       await remInput.fill('50');
       await SEL.RollEditorModal.submitBtn(form).click();
@@ -673,7 +673,7 @@ export const tests = [
       assert.equal((await dbLoad(page)).rolls.length, 1);
       assert.equal((await dbLoad(page)).rolls[0].initialWeight, 50);
 
-      // Open new roll -> 10001g -> rangeOverflow
+      // Abrir un rollo nuevo e introducir 10001 g para activar rangeOverflow.
       await SEL.TitleBar.newRollBtn(page).click();
       await form.waitFor({ state: 'visible' });
       await SEL.RollEditorModal.brandInput(form).fill('Anycubic');
@@ -685,7 +685,7 @@ export const tests = [
       assert.equal(await iniInput.evaluate((el) => el.validity.rangeOverflow), true);
       assert.equal((await dbLoad(page)).rolls.length, 1);
 
-      // 10000g -> accepted
+      // Se aceptan 10000 g.
       await iniInput.fill('10000');
       await remInput.fill('10000');
       await SEL.RollEditorModal.submitBtn(form).click();
@@ -806,14 +806,14 @@ export const tests = [
       const brandInput = SEL.RollEditorModal.brandInput(form);
       const colorInput = SEL.RollEditorModal.colorNameInput(form);
 
-      // Empty brand rejected
+      // Rechazar la marca vacía.
       await brandInput.fill('');
       await colorInput.fill('Blanco');
       await SEL.RollEditorModal.submitBtn(form).click();
       assert.equal(await form.isVisible(), true);
       assert.equal(await brandInput.evaluate((el) => el.validity.valueMissing), true);
 
-      // Empty colorName rejected
+      // Rechazar colorName vacío.
       await brandInput.fill('Anycubic');
       await colorInput.fill('');
       await SEL.RollEditorModal.submitBtn(form).click();
@@ -821,7 +821,7 @@ export const tests = [
       assert.equal(await colorInput.evaluate((el) => el.validity.valueMissing), true);
       assert.equal((await dbLoad(page)).rolls.length, 0);
 
-      // Whitespace-only trimmed to defaults ('Sin marca' / 'Sin nombre')
+      // Al quitar los espacios quedan los valores predeterminados 'Sin marca' / 'Sin nombre'.
       await brandInput.fill('   ');
       await colorInput.fill('   ');
       await SEL.RollEditorModal.submitBtn(form).click();
@@ -847,7 +847,7 @@ export const tests = [
         rolls: [makeRoll({ id: 'cancel-1', colorName: 'Original Intacto', brand: 'Prusament' })],
       });
 
-      // Cancel new roll via Escape
+      // Cancelar la creación del rollo con Escape.
       await SEL.TitleBar.newRollBtn(page).click();
       const form = SEL.RollEditorModal.form(page);
       await form.waitFor({ state: 'visible' });
@@ -856,7 +856,7 @@ export const tests = [
       await form.waitFor({ state: 'hidden' });
       assert.equal((await dbLoad(page)).rolls.length, 1);
 
-      // Edit existing roll and discard via Cancelar
+      // Editar un rollo existente y descartar los cambios con Cancelar.
       const card = SEL.SpoolCard.cardByName(page, 'Original Intacto').first();
       await SEL.SpoolCard.cardQuickMenuBtn(card).click({ force: true });
       await SEL.SpoolCard.portalMenuItem(page, 'edit').click();
@@ -969,7 +969,7 @@ export const tests = [
         status: 'in_use',
       };
 
-      // (a) Backup 149g / 500g (29.8%, <150g) -> NOT backed up
+      // (a) Reserva de 149/500 g: aunque queda el 29,8 %, no llega a 150 g.
       await resetDbState(page, {
         settings: { lowThreshold: 20, criticalThreshold: 10 },
         rolls: [
@@ -992,7 +992,7 @@ export const tests = [
       await SEL.ShelfView.lowStockToggle(page).click();
       await page.waitForFunction(() => document.body.innerText.includes('1 de 2 rollos'));
 
-      // (b) Backup 150g / 500g (30%, >=150g) -> IS backed up & suppressed from lowOnly
+      // (b) Reserva de 150/500 g: cumple ambos mínimos y el rollo sale del filtro lowOnly.
       await resetDbState(page, {
         settings: { lowThreshold: 20, criticalThreshold: 10 },
         rolls: [
@@ -1014,7 +1014,7 @@ export const tests = [
       await SEL.ShelfView.lowStockToggle(page).click();
       await page.waitForFunction(() => document.body.innerText.includes('0 de 2 rollos'));
 
-      // (c) Backup 190g / 1000g (19% === lowThreshold - 1) -> NOT backed up
+      // (c) Reserva de 190/1000 g: el 19 % está un punto por debajo de lowThreshold.
       await resetDbState(page, {
         settings: { lowThreshold: 20, criticalThreshold: 10 },
         rolls: [
@@ -1034,7 +1034,7 @@ export const tests = [
       lowCard = SEL.SpoolCard.cardByName(page, '100g').first();
       assert.equal(await SEL.SpoolCard.cardBackupBadge(lowCard).count(), 0, '19% backup must NOT suppress');
 
-      // (d) Backup 200g / 1000g (20% === lowThreshold) -> IS backed up
+      // (d) Reserva de 200/1000 g: el 20 % alcanza lowThreshold.
       await resetDbState(page, {
         settings: { lowThreshold: 20, criticalThreshold: 10 },
         rolls: [
@@ -1054,7 +1054,7 @@ export const tests = [
       lowCard = SEL.SpoolCard.cardByName(page, '100g').first();
       await SEL.SpoolCard.cardBackupBadge(lowCard).first().waitFor({ state: 'visible' });
 
-      // (e) Empty roll <= 0.5g with full 1000g backup -> shows Agotado (never Respaldado) and stays visible in Bajo stock
+      // (e) Un rollo con 0,5 g o menos sigue en Bajo stock como Agotado, incluso con una reserva de 1000 g.
       await resetDbState(page, {
         settings: { lowThreshold: 20, criticalThreshold: 10 },
         rolls: [
@@ -1090,7 +1090,7 @@ export const tests = [
   },
 
   // =========================================================================
-  // F5 / F6 / F7 Usage, Stats, Replenishment & Shopping Boundaries (11 v1)
+  // F5 / F6 / F7 — Límites de consumo, estadísticas, reabastecimiento y compras (11 pruebas de v1)
   // =========================================================================
   {
     id: 'T2-F5-01',
@@ -1190,7 +1190,7 @@ export const tests = [
       assert.equal(await input.evaluate((el) => el.validity.rangeOverflow), true);
       assert.equal((await dbLoad(page)).rolls[0].remainingWeight, 120);
 
-      // Click Todo -> exact depletion to 0g + Agotado
+      // Pulsar Todo: quedan exactamente 0 g y el estado pasa a Agotado.
       await SEL.QuickUseModal.allBtn(modal).click();
       await SEL.QuickUseModal.submitBtn(modal).click();
       await modal.waitFor({ state: 'hidden' });
@@ -1201,7 +1201,7 @@ export const tests = [
       await SEL.Toasts.toastByTitle(page, /carrete vacío/i).waitFor({ state: 'visible' });
       await card.getByText('Agotado', { exact: true }).waitFor({ state: 'visible' });
 
-      // Over-remaining programmatic/store logUse via InboxView Lo imprimí clamps to 0g + empty
+      // Registrar desde «Lo imprimí» más gramos de los disponibles: logUse limita el saldo a 0 y marca el rollo como empty.
       await resetDbState(page, {
         rolls: [makeRoll({ id: 'clamp-roll', colorName: 'Clamp Roll', colorHex: '#f2754e', remainingWeight: 50 })],
         gcodeJobs: [
@@ -1275,14 +1275,14 @@ export const tests = [
       assert.equal(data.rolls[0].remainingWeight, 915);
       assert.equal(data.usage.length, 3);
 
-      // LIFO toast undo on latest (-50g)
+      // Deshacer desde el aviso el consumo más reciente (−50 g).
       await SEL.Toasts.toastUndoBtn(page).last().click();
       await page.waitForTimeout(200);
       data = await dbLoad(page);
       assert.equal(data.rolls[0].remainingWeight, 965);
       assert.equal(data.usage.length, 2);
 
-      // Out-of-order undo of oldest (-10g) inside RollDetailModal (reversed list -> .last())
+      // Deshacer el consumo más antiguo (−10 g) desde RollDetailModal. En la lista invertida corresponde a .last().
       await card.click();
       const detail = SEL.RollDetailModal.modal(page);
       await detail.waitFor({ state: 'visible' });
@@ -1465,7 +1465,7 @@ export const tests = [
       await card.waitFor({ state: 'visible' });
       await card.getByText(/Datos insuficientes/i).first().waitFor({ state: 'visible' });
 
-      // Add 3rd usage entry via ShelfView quick use -> moves out of Sin datos
+      // Registrar un tercer consumo rápido desde ShelfView para salir de «Sin datos».
       await SEL.TitleBar.navTab(page, 'shelf').click();
       await SEL.SpoolCard.cardQuickUseBtn(SEL.SpoolCard.cardByName(page, 'Negro Replen').first(), '-50g').click();
       await page.waitForTimeout(250);

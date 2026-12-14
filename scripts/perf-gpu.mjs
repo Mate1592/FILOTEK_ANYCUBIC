@@ -77,7 +77,7 @@ try {
   await sleep(800);
   await measure('Tras salir del hover', 2000);
 
-  // Scroll
+  // Desplazamiento
   await page.mouse.move(800, 600);
   await page.mouse.wheel(0, 600);
   await sleep(1200);

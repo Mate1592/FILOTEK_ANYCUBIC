@@ -10,7 +10,7 @@ console.log('--- Testing Replenishment Engine ---');
 const now = Date.now();
 const day = 86400000;
 
-// Test 1: Weighted rate with insufficient data
+// Prueba 1: tasa ponderada con datos insuficientes
 {
   const entries = [
     { grams: 50, at: new Date(now - 2 * day).toISOString() },
@@ -21,7 +21,7 @@ const day = 86400000;
   console.log('✓ Test 1: Insufficient data handled correctly (<3 entries)');
 }
 
-// Test 2: Weighted rate with 3 entries
+// Prueba 2: tasa ponderada con tres registros
 {
   const entries = [
     { grams: 50, at: new Date(now - 2 * day).toISOString() },
@@ -33,7 +33,7 @@ const day = 86400000;
   console.log(`✓ Test 2: Rate calculated successfully (${rate} g/day)`);
 }
 
-// Test 3: Multiple spools for same product combines stock
+// Prueba 3: sumar las existencias de varios rollos del mismo producto
 {
   const rolls = [
     {
@@ -84,7 +84,7 @@ const day = 86400000;
   console.log('✓ Test 3: Multiple spools combine into total product stock');
 }
 
-// Test 4: Critical low stock leads to 'order_now'
+// Prueba 4: el nivel crítico de stock genera el estado 'order_now'
 {
   const rolls = [
     {
@@ -95,13 +95,13 @@ const day = 86400000;
       colorName: 'Naranja',
       colorHex: '#f0731d',
       initialWeight: 1000,
-      remainingWeight: 15, // 15g left! At ~3g/day, lasts 5 days. Delivery is 6 days -> order_now!
+      remainingWeight: 15, // Quedan 15 g: a unos 3 g/día durarán cinco días, pero el pedido tarda seis.
       price: 69900,
       status: 'in_use',
       deliveryDays: 6,
     },
   ];
-  // 3 entries in last week with 20g each -> ~10g/day
+  // Tres consumos de 20 g en la última semana dan unos 10 g/día.
   const usage = [
     { id: 'u1', rollId: 'roll-low', grams: 30, at: new Date(now - 1 * day).toISOString() },
     { id: 'u2', rollId: 'roll-low', grams: 25, at: new Date(now - 3 * day).toISOString() },
@@ -118,7 +118,7 @@ const day = 86400000;
   console.log(`✓ Test 4: Urgent shortage correctly identified as 'order_now' (deadline: ${groups[0].daysUntilDeadline} days)`);
 }
 
-// Test 5: Active order puts product in 'on_the_way'
+// Prueba 5: un pedido activo lleva al estado 'on_the_way'
 {
   const rolls = [
     {

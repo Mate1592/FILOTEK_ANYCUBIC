@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Calculator, Layers, Scale, Wrench, X } from 'lucide-react';
+import { Box, Calculator, Layers, Scale, Wrench, X } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { useI18n } from '../../lib/i18n';
 import { api } from '../../lib/api';
@@ -15,9 +15,12 @@ import {
 } from './QuoteCalculatorTool';
 import { SlicerBatchTool, flattenGcodeJobs, type BatchItem } from './SlicerBatchTool';
 import { FilamentMathTool } from './FilamentMathTool';
+import { SliceTool } from './SliceTool';
 
 export function ToolsView() {
   const { t } = useI18n();
+  const language = useStore((s) => s.settings.language) ?? 'es';
+  const sliceTabLabel = { es: 'Laminar STL', en: 'Slice STL', pt: 'Fatiar STL', it: 'Affetta STL' }[language === 'de' || language === 'fr' ? 'es' : language];
   const rolls = useStore((s) => s.rolls);
   const settings = useStore((s) => s.settings);
   const toolsTab = useStore((s) => s.toolsTab);
@@ -26,7 +29,7 @@ export function ToolsView() {
   const clearToolDraft = useStore((s) => s.clearToolDraft);
 
   const [quoteState, setQuoteState] = useState<QuoteState>(() =>
-    createInitialQuoteState(settings.workshopPrefs ?? DEFAULT_WORKSHOP_PREFS),
+    createInitialQuoteState(settings.workshopPrefs ?? DEFAULT_WORKSHOP_PREFS, language),
   );
   const [batchItems, setBatchItems] = useState<BatchItem[]>([]);
   const [draftSourceBanner, setDraftSourceBanner] = useState<string | null>(null);
@@ -44,7 +47,7 @@ export function ToolsView() {
           if (roll) {
             setQuoteState((prev) => ({
               ...prev,
-              spools: [createEmptySpoolRow(roll)],
+              spools: [createEmptySpoolRow(roll, language)],
             }));
           }
           setDraftSourceBanner(t('toolsDraftSourceRoll'));
@@ -68,8 +71,8 @@ export function ToolsView() {
                       grams: Math.max(0, Number(slot.grams.toFixed(1))),
                       wasteGrams: 0,
                       wastePct: 0,
-                      costPerGram: Number(costPerGram(roll).toFixed(4)),
-                      spoolPrice: roll.price,
+                      costPerGram: roll.price > 0 ? Number(costPerGram(roll).toFixed(4)) : '',
+                      spoolPrice: roll.price || '',
                       spoolWeightGrams: roll.initialWeight,
                     };
                   }
@@ -83,7 +86,7 @@ export function ToolsView() {
                     wasteGrams: 0,
                     wastePct: 0,
                     costPerGram: '',
-                    spoolPrice: 89900,
+                    spoolPrice: '',
                     spoolWeightGrams: 1000,
                   };
                 })
@@ -113,7 +116,7 @@ export function ToolsView() {
             wasteGrams: 0,
             wastePct: 0,
             costPerGram: m.costPerGram !== undefined ? m.costPerGram : '',
-            spoolPrice: m.spoolPrice ?? 89900,
+            spoolPrice: m.spoolPrice ?? '',
             spoolWeightGrams: m.spoolWeightGrams ?? 1000,
           }));
           setQuoteState((prev) => ({
@@ -161,13 +164,13 @@ export function ToolsView() {
     };
   }, [toolDraft?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Helper unused-import safeguard for browser text parse if ever extended
+  // Conservar la referencia al lector de texto para un posible uso en el navegador.
   void parseGcodeText;
 
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 workbench-bg">
       <div className="max-w-6xl mx-auto space-y-5">
-        {/* Header & Sub-tab Switcher */}
+        {/* Cabecera y selector de pestaña secundaria */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-accent/15 border border-accent/30 flex items-center justify-center text-accent-text shrink-0">
@@ -235,10 +238,20 @@ export function ToolsView() {
               <Scale size={13} />
               <span>{t('toolsTabMath')}</span>
             </button>
+            {api.slicing && <button
+              type="button"
+              role="tab"
+              aria-selected={toolsTab === 'slice'}
+              data-testid="tools-tab-slice"
+              onClick={() => setToolsTab('slice')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all ${
+                toolsTab === 'slice' ? 'bg-elevated text-text shadow-xs font-semibold' : 'text-muted hover:text-text'
+              }`}
+            ><Box size={13} />{sliceTabLabel}</button>}
           </div>
         </div>
 
-        {/* Draft loaded banner */}
+        {/* Aviso de borrador cargado */}
         {draftSourceBanner && (
           <div className="px-4 py-2.5 rounded-xl bg-accent/10 border border-accent/30 flex items-center justify-between gap-2 text-xs text-text">
             <span>{t('toolsDraftLoaded', { source: draftSourceBanner })}</span>
@@ -253,10 +266,11 @@ export function ToolsView() {
           </div>
         )}
 
-        {/* Active Sub-Tab */}
+        {/* Pestaña secundaria activa */}
         {toolsTab === 'quote' && <QuoteCalculatorTool state={quoteState} setState={setQuoteState} />}
         {toolsTab === 'batch' && <SlicerBatchTool items={batchItems} setItems={setBatchItems} />}
         {toolsTab === 'math' && <FilamentMathTool />}
+        {toolsTab === 'slice' && api.slicing && <SliceTool slicing={api.slicing} />}
       </div>
     </div>
   );

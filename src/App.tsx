@@ -1,3 +1,4 @@
+import { jobDisplayName } from './lib/jobDisplayName';
 import React, { Suspense, lazy, useEffect, useState, useRef } from 'react';
 import { useStore, useSelectedRoll } from './store/useStore';
 import { TitleBar } from './components/layout/TitleBar';
@@ -7,10 +8,12 @@ import { CompanionPromptModal } from './components/inbox/CompanionPromptModal';
 import { OnboardingModal } from './components/onboarding/OnboardingModal';
 import { Toasts } from './components/layout/Toasts';
 import { api } from './lib/api';
+import { useI18n, t as translate } from './lib/i18n';
 import type { GcodeJob, Roll } from './shared/types';
 import { parseGcodeText } from './lib/gcodeParser';
 import { groupInventoryForReplenishment } from './lib/replenishment';
-import { fmtDate } from './lib/roll';
+import { fmtDate, fmtNum } from './lib/roll';
+import { spoolViewer } from './components/spool3d/SpoolViewerManager';
 import { AlertCircle, RefreshCw, Printer } from 'lucide-react';
 
 const StatsView = lazy(() => import('./components/stats/StatsView').then((m) => ({ default: m.StatsView })));
@@ -18,6 +21,7 @@ const ReplenishmentView = lazy(() => import('./components/replenishment/Replenis
 const ShoppingView = lazy(() => import('./components/shopping/ShoppingView').then((m) => ({ default: m.ShoppingView })));
 const InboxView = lazy(() => import('./components/inbox/InboxView').then((m) => ({ default: m.InboxView })));
 const ToolsView = lazy(() => import('./components/tools/ToolsView').then((m) => ({ default: m.ToolsView })));
+const OpportunitiesView = lazy(() => import('./components/opportunities/OpportunitiesView').then((m) => ({ default: m.OpportunitiesView })));
 const SettingsView = lazy(() => import('./components/settings/SettingsView').then((m) => ({ default: m.SettingsView })));
 const RollDetailModal = lazy(() => import('./components/spool/RollDetailModal').then((m) => ({ default: m.RollDetailModal })));
 const RollEditorModal = lazy(() => import('./components/spool/RollEditorModal').then((m) => ({ default: m.RollEditorModal })));
@@ -30,23 +34,101 @@ function ViewLoadingFallback() {
   );
 }
 
+function ReplenishmentWatcher() {
+  const loaded = useStore((s) => s.loaded);
+  const rolls = useStore((s) => s.rolls);
+  const usage = useStore((s) => s.usage);
+  const orders = useStore((s) => s.orders);
+  const defaultDeliveryDays = useStore((s) => s.settings.defaultDeliveryDays);
+  const defaultSafetyMarginDays = useStore((s) => s.settings.defaultSafetyMarginDays);
+  const productOverrides = useStore((s) => s.settings.productOverrides);
+  const notifiedUrgentRef = useRef<Set<string>>(new Set());
+
+  // Aviso nativo cuando un producto pasa al estado order_now.
+  useEffect(() => {
+    if (!loaded) return;
+    const currentSettings = useStore.getState().settings;
+    const currentLang = currentSettings.language || 'es';
+    const groups = groupInventoryForReplenishment(rolls, usage, orders, currentSettings);
+    const urgent = groups.filter((g) => g.status === 'order_now' && !g.activeOrder);
+
+    for (const g of urgent) {
+      if (!notifiedUrgentRef.current.has(g.productKey)) {
+        notifiedUrgentRef.current.add(g.productKey);
+        const deadlineStr = g.orderDeadline
+          ? fmtDate(g.orderDeadline.toISOString(), currentLang)
+          : translate('commonToday', currentLang);
+        const msg = translate('notifLowFilamentBody', currentLang, {
+          brand: g.brand,
+          material: g.material,
+          color: g.colorName,
+          deadline: deadlineStr,
+        });
+        api.win.showNotification(translate('notifLowFilamentTitle', currentLang), msg);
+      }
+    }
+
+    for (const key of Array.from(notifiedUrgentRef.current)) {
+      const isStillUrgent = urgent.some((g) => g.productKey === key);
+      if (!isStillUrgent) {
+        notifiedUrgentRef.current.delete(key);
+      }
+    }
+  }, [loaded, rolls, usage, orders, defaultDeliveryDays, defaultSafetyMarginDays, productOverrides]);
+
+  return null;
+}
+
+function WeeklyResearchWatcher() {
+  useEffect(() => {
+    const opportunities = api.opportunities;
+    if (!opportunities) return;
+    let alive = true;
+    async function check() {
+      const state = useStore.getState();
+      if (state.view !== 'shelf' || state.selectedId || state.editor || state.query) return;
+      try {
+        const result = await opportunities!.list();
+        if (!alive || !result.ok) return;
+        const week = result.data.items[0]?.week;
+        const current = useStore.getState();
+        if (week && current.view === 'shelf' && !current.selectedId && !current.editor && !current.query
+          && localStorage.getItem('filoteca:last-research-week') !== week) {
+          localStorage.setItem('filoteca:last-research-week', week);
+          current.setView('opportunities');
+        }
+      } catch {
+        // Las actualizaciones de investigación no deben retrasar ni interrumpir el inventario.
+      }
+    }
+    const initial = setTimeout(() => void check(), 2400);
+    const timer = setInterval(() => void check(), 5 * 60_000);
+    return () => { alive = false; clearTimeout(initial); clearInterval(timer); };
+  }, []);
+  return null;
+}
+
+const isExperimentalBuild =
+  typeof __APP_VERSION__ !== 'undefined' && __APP_VERSION__.toLowerCase().includes('experimental');
+
 export function App() {
+  const { lang, t } = useI18n();
   const loaded = useStore((s) => s.loaded);
   const loadError = useStore((s) => s.loadError);
   const load = useStore((s) => s.load);
   const view = useStore((s) => s.view);
   const setView = useStore((s) => s.setView);
-  const toolsTab = useStore((s) => s.toolsTab);
   const openToolsWithDraft = useStore((s) => s.openToolsWithDraft);
   const selectedRoll = useSelectedRoll();
   const select = useStore((s) => s.select);
   const editor = useStore((s) => s.editor);
   const openEditor = useStore((s) => s.openEditor);
   const focusSearch = useStore((s) => s.focusSearch);
-  const settings = useStore((s) => s.settings);
-  const rolls = useStore((s) => s.rolls);
-  const usage = useStore((s) => s.usage);
-  const orders = useStore((s) => s.orders);
+  const theme = useStore((s) => s.settings.theme);
+  const accentPalette = useStore((s) => s.settings.accentPalette || 'lime');
+  const trayEnabled = useStore((s) => s.settings.trayEnabled);
+  const closeToTray = useStore((s) => s.settings.closeToTray);
+  const onboardingCompleted = useStore((s) => s.settings.onboardingCompleted);
   const upsertGcodeJob = useStore((s) => s.upsertGcodeJob);
   const upsertGcodeJobs = useStore((s) => s.upsertGcodeJobs);
   const toast = useStore((s) => s.toast);
@@ -58,25 +140,34 @@ export function App() {
   } | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const dragCounter = useRef(0);
-  const notifiedUrgentRef = useRef<Set<string>>(new Set());
 
-  // Initialize DB
+  // Inicializar la base de datos.
   useEffect(() => {
     load();
   }, [load]);
 
-  // Native tray sync on startup & setting changes
+  // Sincronizar <html lang> con el idioma de la interfaz.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  // Sincronizar el canvas 3D cuando se abren/cierran modales o cambia la vista
+  useEffect(() => {
+    spoolViewer.notifyLayout(350);
+  }, [selectedRoll, editor, view]);
+
+  // Sincronizar la bandeja del sistema al arrancar y al cambiar los ajustes.
   useEffect(() => {
     if (!loaded) return;
-    api.win.setTray(!!settings.trayEnabled, !!settings.closeToTray);
-  }, [loaded, settings.trayEnabled, settings.closeToTray]);
+    api.win.setTray(!!trayEnabled, !!closeToTray);
+  }, [loaded, trayEnabled, closeToTray]);
 
-  // Theme synchronization
+  // Sincronizar el tema.
   useEffect(() => {
     const applyTheme = () => {
       let isDark = false;
-      if (settings.theme === 'dark') isDark = true;
-      else if (settings.theme === 'light') isDark = false;
+      if (theme === 'dark') isDark = true;
+      else if (theme === 'light') isDark = false;
       else isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
       if (isDark) {
@@ -91,21 +182,30 @@ export function App() {
 
     const mql = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => {
-      if (settings.theme === 'system') applyTheme();
+      if (theme === 'system') applyTheme();
     };
     mql.addEventListener('change', onChange);
     return () => mql.removeEventListener('change', onChange);
-  }, [settings.theme]);
+  }, [theme]);
 
-  // Global Keyboard shortcuts & Electron menu actions
+  // Sincronizar el color de acento. El valor predeterminado 'lime' usa las variables CSS base sin atributo adicional.
+  useEffect(() => {
+    if (!accentPalette || accentPalette === 'lime') {
+      delete document.documentElement.dataset.palette;
+    } else {
+      document.documentElement.dataset.palette = accentPalette;
+    }
+  }, [accentPalette]);
+
+  // Atajos de teclado globales y acciones del menú de Electron.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ctrl+N or Cmd+N
+      // Ctrl+N o Cmd+N
       if ((e.ctrlKey || e.metaKey) && (e.key === 'n' || e.key === 'N')) {
         e.preventDefault();
         openEditor({ mode: 'new' });
       }
-      // Ctrl+F or Cmd+F
+      // Ctrl+F o Cmd+F
       else if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F')) {
         e.preventDefault();
         focusSearch();
@@ -124,7 +224,7 @@ export function App() {
 
     window.addEventListener('keydown', handleKeyDown);
 
-    // Listen to tray menu actions from main process
+    // Escuchar las acciones del menú de la bandeja que envía el proceso principal.
     const unbind = api.win.onMenuAction((action) => {
       if (action === 'new-roll') openEditor({ mode: 'new' });
       else if (action === 'view-shopping') setView('shopping');
@@ -136,16 +236,20 @@ export function App() {
     };
   }, [openEditor, focusSearch, quickUseRoll, editor, selectedRoll, select, setView]);
 
-  // Slicer G-code auto-import from Electron watcher or CLI argument
+  // Importar G-code desde el monitor de Electron o desde un argumento de la CLI.
   useEffect(() => {
     const unbind = api.win.onGcodeImported(async (job) => {
       await upsertGcodeJob(job);
+      const currentLang = useStore.getState().settings.language || 'es';
       toast({
         kind: 'info',
-        title: 'Nuevo laminado en Bandeja',
-        body: `"${job.jobName || job.filename}" listo para revisar (${job.totalGrams} g).`,
+        title: translate('toastNewSlicerTitle', currentLang),
+        body: translate('toastNewSlicerBody', currentLang, {
+          name: jobDisplayName(job, currentLang) || job.filename,
+          grams: fmtNum(job.totalGrams, 1, currentLang),
+        }),
         action: {
-          label: 'Ver Bandeja',
+          label: translate('toastViewInboxAction', currentLang),
           run: () => setView('inbox'),
         },
       });
@@ -161,30 +265,7 @@ export function App() {
     };
   }, [upsertGcodeJob, toast, setView]);
 
-  // Urgent replenishment check: Native notification when a product enters 'Pedir ya'
-  useEffect(() => {
-    if (!loaded) return;
-    const groups = groupInventoryForReplenishment(rolls, usage, orders, settings);
-    const urgent = groups.filter((g) => g.status === 'order_now' && !g.activeOrder);
-
-    for (const g of urgent) {
-      if (!notifiedUrgentRef.current.has(g.productKey)) {
-        notifiedUrgentRef.current.add(g.productKey);
-        const deadlineStr = g.orderDeadline ? fmtDate(g.orderDeadline.toISOString()) : 'hoy';
-        const msg = `⚠️ Filamento por agotarse: ${g.brand} ${g.material} ${g.colorName} — pide antes del ${deadlineStr}`;
-        api.win.showNotification('⚠️ Filamento por agotarse', msg);
-      }
-    }
-
-    for (const key of Array.from(notifiedUrgentRef.current)) {
-      const isStillUrgent = urgent.some((g) => g.productKey === key);
-      if (!isStillUrgent) {
-        notifiedUrgentRef.current.delete(key);
-      }
-    }
-  }, [loaded, rolls, usage, orders, settings]);
-
-  // Drag and drop handlers for .gcode and .3mf
+  // Gestionar archivos .gcode y .3mf arrastrados a la ventana.
   const handleDragEnter = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -223,11 +304,14 @@ export function App() {
       return lower.endsWith('.gcode') || lower.endsWith('.3mf');
     });
 
+    const st = useStore.getState();
+    const currentLang = st.settings.language || 'es';
+
     if (validFiles.length === 0) {
       toast({
         kind: 'warn',
-        title: 'Archivo no compatible',
-        body: 'Arrastra archivos .gcode o .3mf generados por tu laminador.',
+        title: translate('dropUnsupportedTitle', currentLang),
+        body: translate('dropUnsupportedBody', currentLang),
       });
       return;
     }
@@ -239,14 +323,14 @@ export function App() {
       }
       if (file.name.toLowerCase().endsWith('.gcode')) {
         const text = await file.text();
-        return parseGcodeText(text, file.name, '', rolls, settings.rememberedMappings);
+        return parseGcodeText(text, file.name, '', st.rolls, st.settings.rememberedMappings, currentLang);
       }
       return null;
     };
 
     try {
-      if (view === 'tools') {
-        if (validFiles.length === 1 && toolsTab === 'quote') {
+      if (st.view === 'tools') {
+        if (validFiles.length === 1 && st.toolsTab === 'quote') {
           const file = validFiles[0];
           const filePath = api.file.getPathForFile(file);
           const parsedJob = await parseDroppedFile(file, filePath);
@@ -261,8 +345,8 @@ export function App() {
           } else {
             toast({
               kind: 'error',
-              title: 'Error al procesar archivo',
-              body: 'No se encontraron datos de consumo o peso en el archivo.',
+              title: translate('dropProcessErrorTitle', currentLang),
+              body: translate('dropNoFilamentDataBody', currentLang),
             });
           }
           return;
@@ -276,7 +360,7 @@ export function App() {
             filePaths.push(fp);
           } else if (file.name.toLowerCase().endsWith('.gcode')) {
             const text = await file.text();
-            const parsed = parseGcodeText(text, file.name, '', rolls, settings.rememberedMappings);
+            const parsed = parseGcodeText(text, file.name, '', st.rolls, st.settings.rememberedMappings, currentLang);
             if (parsed) batchJobs.push(parsed);
           }
         }
@@ -284,8 +368,8 @@ export function App() {
         if (filePaths.length === 0 && batchJobs.length === 0) {
           toast({
             kind: 'error',
-            title: 'Error al procesar archivo',
-            body: 'No se pudieron leer los archivos arrastrados.',
+            title: translate('dropProcessErrorTitle', currentLang),
+            body: translate('dropUnreadableBody', currentLang),
           });
           return;
         }
@@ -307,10 +391,12 @@ export function App() {
           await upsertGcodeJob(parsedJob);
           toast({
             kind: 'success',
-            title: 'Archivo añadido a la Bandeja',
-            body: `"${parsedJob.jobName || parsedJob.filename}" listo para revisar.`,
+            title: translate('dropAddedSingleTitle', currentLang),
+            body: translate('dropAddedSingleBody', currentLang, {
+              name: parsedJob.jobName || parsedJob.filename,
+            }),
             action: {
-              label: 'Ver Bandeja',
+              label: translate('toastViewInboxAction', currentLang),
               run: () => setView('inbox'),
             },
           });
@@ -318,8 +404,8 @@ export function App() {
         } else {
           toast({
             kind: 'error',
-            title: 'Error al procesar archivo',
-            body: 'No se encontraron datos de consumo o peso en el archivo.',
+            title: translate('dropProcessErrorTitle', currentLang),
+            body: translate('dropNoFilamentDataBody', currentLang),
           });
         }
         return;
@@ -342,10 +428,10 @@ export function App() {
         await upsertGcodeJobs(parsedJobs);
         toast({
           kind: 'success',
-          title: `${parsedJobs.length} trabajos añadidos a la Bandeja`,
-          body: 'Listos para revisar o inspeccionar por lotes.',
+          title: translate('dropAddedMultiTitle', currentLang, { count: parsedJobs.length }),
+          body: translate('dropAddedMultiBody', currentLang),
           action: {
-            label: 'Abrir en Lotes',
+            label: translate('dropOpenBatchAction', currentLang),
             run: () =>
               openToolsWithDraft({
                 tab: 'batch',
@@ -358,14 +444,14 @@ export function App() {
       } else {
         toast({
           kind: 'error',
-          title: 'Error al procesar archivos',
-          body: 'No se encontraron datos de consumo o peso en los archivos arrastrados.',
+          title: translate('dropMultiErrorTitle', currentLang),
+          body: translate('dropMultiNoDataBody', currentLang),
         });
       }
     } catch (err) {
       toast({
         kind: 'error',
-        title: 'Error al leer archivo',
+        title: translate('dropReadErrorTitle', currentLang),
         body: (err as Error).message,
       });
     }
@@ -375,7 +461,7 @@ export function App() {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-bg text-text space-y-3">
         <div className="w-8 h-8 rounded-full border-2 border-line border-t-accent-text animate-spin" />
-        <span className="font-mono text-xs text-muted">Iniciando taller Filoteca...</span>
+        <span className="font-mono text-xs text-muted">{t('appLoading')}</span>
       </div>
     );
   }
@@ -387,7 +473,7 @@ export function App() {
           <AlertCircle size={28} />
         </div>
         <div>
-          <h2 className="font-display font-bold text-lg">No se pudo cargar la base de datos</h2>
+          <h2 className="font-display font-bold text-lg">{t('appDbLoadError')}</h2>
           <p className="text-xs text-muted max-w-md mt-1">{loadError}</p>
         </div>
         <button
@@ -396,7 +482,7 @@ export function App() {
           className="px-4 py-2 rounded-xl bg-accent text-accent-ink font-semibold text-xs flex items-center gap-2 cursor-pointer shadow-sm"
         >
           <RefreshCw size={14} />
-          <span>Reintentar</span>
+          <span>{t('commonRetry')}</span>
         </button>
       </div>
     );
@@ -421,12 +507,13 @@ export function App() {
             {view === 'shopping' && <ShoppingView />}
             {view === 'inbox' && <InboxView />}
             {view === 'tools' && <ToolsView />}
+            {isExperimentalBuild && api.opportunities && view === 'opportunities' && <OpportunitiesView />}
             {view === 'settings' && <SettingsView />}
           </Suspense>
         )}
       </main>
 
-      {/* Drag & Drop Overlay */}
+      {/* Zona de recepción de archivos arrastrados */}
       {isDraggingFile && (
         <div className="absolute inset-0 z-50 pointer-events-none flex items-center justify-center bg-bg/85 backdrop-blur-xs border-2 border-dashed border-accent m-3 rounded-3xl">
           <div className="flex flex-col items-center gap-3 text-center p-6">
@@ -434,16 +521,20 @@ export function App() {
               <Printer size={32} />
             </div>
             <div>
-              <h3 className="font-display font-bold text-lg text-text">Suelta tu archivo aquí</h3>
+              <h3 className="font-display font-bold text-lg text-text">{t('dropOverlayTitle')}</h3>
               <p className="text-xs text-muted max-w-sm mt-1">
-                Detectaremos los gramos, tipo y color de filamento del archivo <span className="font-mono text-accent-text">.gcode</span> o <span className="font-mono text-accent-text">.3mf</span> al instante.
+                {t('dropOverlayDescPrefix')}
+                <span className="font-mono text-accent-text">.gcode</span>
+                {t('dropOverlayDescMid')}
+                <span className="font-mono text-accent-text">.3mf</span>
+                {t('dropOverlayDescSuffix')}
               </p>
             </div>
           </div>
         </div>
       )}
 
-      {/* Modals & Dialogs */}
+      {/* Ventanas y diálogos */}
       <Suspense fallback={null}>
         {selectedRoll && (
           <RollDetailModal
@@ -478,11 +569,13 @@ export function App() {
         />
       )}
 
-      {/* Onboarding Tour for first-time users */}
-      {!settings.onboardingCompleted && loaded && (
+      {/* Recorrido de bienvenida en el primer uso */}
+      {!onboardingCompleted && loaded && (
         <OnboardingModal />
       )}
 
+      <ReplenishmentWatcher />
+      {isExperimentalBuild && api.opportunities && <WeeklyResearchWatcher />}
       <Toasts />
     </div>
   );

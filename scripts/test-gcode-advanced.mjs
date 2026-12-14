@@ -4,7 +4,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import assert from 'node:assert/strict';
 
-// Import our TypeScript modules using tsx/node ESM
+// Importar los módulos TypeScript mediante tsx y ESM de Node.
 import {
   parseGcodeText,
   parseGcodeSettingsId,
@@ -129,7 +129,7 @@ console.log('▶ Test 2: Algoritmo de asignación de bobinas (matchSlotToRoll)..
 }
 
 // -------------------------------------------------------------
-// Test 3: Fixture 1 - multicolor_real.metadata (Anycubic Kobra X real)
+// Prueba 3: Muestra 1 - multicolor_real.metadata (Anycubic Kobra X real)
 // -------------------------------------------------------------
 console.log('▶ Test 3: multicolor_real.metadata...');
 {
@@ -148,7 +148,7 @@ console.log('▶ Test 3: multicolor_real.metadata...');
 }
 
 // -------------------------------------------------------------
-// Test 4: Fixture 2 - single_color_real.metadata
+// Prueba 4: Muestra 2 - single_color_real.metadata
 // -------------------------------------------------------------
 console.log('▶ Test 4: single_color_real.metadata...');
 {
@@ -169,7 +169,7 @@ console.log('▶ Test 4: single_color_real.metadata...');
 }
 
 // -------------------------------------------------------------
-// Test 5: Fixture 3 - non_consecutive_slots.metadata (Ranuras no consecutivas)
+// Prueba 5: Muestra 3 - non_consecutive_slots.metadata (Ranuras no consecutivas)
 // -------------------------------------------------------------
 console.log('▶ Test 5: non_consecutive_slots.metadata...');
 {
@@ -188,7 +188,7 @@ console.log('▶ Test 5: non_consecutive_slots.metadata...');
 }
 
 // -------------------------------------------------------------
-// Test 6: Fixture 4 - mismatched_lengths.metadata (Discrepancia de arrays)
+// Prueba 6: Muestra 4 - mismatched_lengths.metadata (Discrepancia de arrays)
 // -------------------------------------------------------------
 console.log('▶ Test 6: mismatched_lengths.metadata (manualReviewRequired)...');
 {
@@ -202,7 +202,7 @@ console.log('▶ Test 6: mismatched_lengths.metadata (manualReviewRequired)...')
 }
 
 // -------------------------------------------------------------
-// Test 7: Fixture 5 - missing_grams_fallback.metadata (Cálculo volumétrico)
+// Prueba 7: Muestra 5 - missing_grams_fallback.metadata (Cálculo volumétrico)
 // -------------------------------------------------------------
 console.log('▶ Test 7: missing_grams_fallback.metadata (Fórmula volumétrica)...');
 {
@@ -221,7 +221,7 @@ console.log('▶ Test 7: missing_grams_fallback.metadata (Fórmula volumétrica)
 }
 
 // -------------------------------------------------------------
-// Test 8: Fixture 6 - corrupt_thumbnail.metadata
+// Prueba 8: Muestra 6 - corrupt_thumbnail.metadata
 // -------------------------------------------------------------
 console.log('▶ Test 8: corrupt_thumbnail.metadata (Validación PNG Base64)...');
 {
@@ -235,7 +235,7 @@ console.log('▶ Test 8: corrupt_thumbnail.metadata (Validación PNG Base64)...'
 }
 
 // -------------------------------------------------------------
-// Test 9: Fixture 7 - dot_filename_plate.metadata (.21552.58.gcode.metadata)
+// Prueba 9: Muestra 7 - dot_filename_plate.metadata (.21552.58.gcode.metadata)
 // -------------------------------------------------------------
 console.log('▶ Test 9: dot_filename_plate.metadata (.21552.58.gcode.metadata)...');
 {
@@ -448,7 +448,7 @@ console.log('▶ Test 17: IdeaMaker 4.3 (ideamaker_housing.gcode)...');
 }
 
 // -------------------------------------------------------------
-// Test 18: Creality Print v4 & v5+
+// Prueba 18: Creality Print v4 y v5+
 // -------------------------------------------------------------
 console.log('▶ Test 18: Creality Print v4 (creality_v4_print.gcode) & v5+...');
 {
@@ -519,7 +519,7 @@ console.log('▶ Test 20: Klipper / Moonraker (klipper_macro_part.gcode)...');
 }
 
 // -------------------------------------------------------------
-// Test 21: Ventana head/tail (scanned) en archivo > 5,000 líneas
+// Prueba 21: Lectura del inicio y el final en archivo > 5,000 líneas
 // -------------------------------------------------------------
 console.log('▶ Test 21: Ventana head/tail en archivo grande (> 5,000 líneas)...');
 {
@@ -569,7 +569,7 @@ console.log('▶ Test 23: Miniatura 512x512 cruzando línea 3001 en 5,001 línea
 {
   // Construir PNG base64 válido de ~650 líneas (2450..3100)
   const rawPrefix = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAA';
-  const fillerChunk = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'; // 72 chars = 54 bytes
+  const fillerChunk = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'; // 72 caracteres equivalen a 54 bytes.
   const thumbLines = [rawPrefix];
   for (let i = 0; i < 647; i++) {
     thumbLines.push(fillerChunk);
@@ -615,7 +615,7 @@ console.log('▶ Test 23: Miniatura 512x512 cruzando línea 3001 en 5,001 línea
 }
 
 // -------------------------------------------------------------
-// Test 24: Regresión IdeaMaker dual-extruder (footer Filament Used no sobreescribe Material#1/#2)
+// Prueba 24: Regresión IdeaMaker de doble extrusor (el pie Filament Used no sobreescribe Material#1/#2)
 // -------------------------------------------------------------
 console.log('▶ Test 24: IdeaMaker dual-extruder preserva 2 ranuras tras footer ;Filament Used:...');
 {
@@ -644,7 +644,7 @@ G1 X10 Y10 E1.0
 }
 
 // -------------------------------------------------------------
-// Test 25: Regresión .3mf deduplicación plate_N.gcode + plate_N.gcode.metadata & XML atributos invertidos
+// Prueba 25: Regresión .3mf deduplicación plate_N.gcode + plate_N.gcode.metadata y XML atributos invertidos
 // -------------------------------------------------------------
 console.log('▶ Test 25: Deduplicación .3mf (.metadata preferido), slice_info invertido y corrupto .3mf...');
 {

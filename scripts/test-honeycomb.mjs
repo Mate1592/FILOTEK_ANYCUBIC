@@ -14,7 +14,7 @@ function createHoneycombFlange() {
   shape.holes.push(centerHole);
 
   const hexRadius = 0.086;
-  const wallThickness = 0.009; // Thinner walls!
+  const wallThickness = 0.009; // Paredes más delgadas.
   const holeRadius = hexRadius - wallThickness / 2;
 
   const dx = Math.sqrt(3) * hexRadius;

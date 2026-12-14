@@ -1,3 +1,5 @@
+import { applyDemoToSnapshot } from '../shared/demo';
+import { t } from '../shared/i18nCatalog';
 import type { DbSnapshot, FilotecaApi, Result } from '../shared/types';
 
 declare global {
@@ -73,11 +75,25 @@ function browserApi(): FilotecaApi {
         }),
       upsertShopping: (s) => mut((d) => (d.shopping = [...d.shopping.filter((x) => x.id !== s.id), s])),
       deleteShopping: (id) => mut((d) => (d.shopping = d.shopping.filter((x) => x.id !== id))),
+      receiveOrder: async (id, roll) => {
+        const data = read();
+        const order = data.orders?.find(o => o.id === id);
+        if (!order || order.received || data.rolls.some(r => r.id === roll.id)) return ok(false);
+        order.received = true;
+        data.rolls.push(roll);
+        write(data);
+        return ok(true);
+      },
       upsertOrder: (o) => mut((d) => (d.orders = [...(d.orders || []).filter((x) => x.id !== o.id), o])),
       deleteOrder: (id) => mut((d) => (d.orders = (d.orders || []).filter((x) => x.id !== id))),
       upsertGcodeJob: (j) => mut((d) => (d.gcodeJobs = [...(d.gcodeJobs || []).filter((x) => x.id !== j.id), j])),
       deleteGcodeJob: (id) => mut((d) => (d.gcodeJobs = (d.gcodeJobs || []).filter((x) => x.id !== id))),
       setSetting: (k, v) => mut((d) => (d.settings = { ...d.settings, [k]: v })),
+      changeDemo: async (change) => {
+        const data = applyDemoToSnapshot(read(), change);
+        write(data);
+        return ok(data);
+      },
       replaceAll: (data) => mut((d) => Object.assign(d, data)),
       path: () => Promise.resolve('localStorage'),
     },
@@ -86,7 +102,7 @@ function browserApi(): FilotecaApi {
         download(localStorage.getItem(KEY) || '{}', 'filoteca-backup.json');
         return ok('descarga');
       },
-      restore: () => Promise.resolve({ ok: false, error: 'Restaurar solo está disponible en la app de escritorio.' }),
+      restore: () => Promise.resolve({ ok: false, error: t('index_restore_is_available_only_in_the_desktop', read().settings.language) }),
     },
     file: {
       save: (c, n) => {
@@ -134,5 +150,6 @@ function browserApi(): FilotecaApi {
   };
 }
 
-export const api: FilotecaApi = window.filoteca ?? browserApi();
-export const isDesktop = !!window.filoteca;
+const hasWindow = typeof window !== 'undefined';
+export const api: FilotecaApi = (hasWindow ? window.filoteca : undefined) ?? browserApi();
+export const isDesktop = hasWindow && !!window.filoteca;

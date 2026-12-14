@@ -1,4 +1,5 @@
-import type { Finish, Roll, RollStatus, Settings } from '../shared/types';
+import { t } from '../shared/i18nCatalog';
+import type { Finish, Language, Material, Roll, RollStatus, Settings } from '../shared/types';
 
 export const uid = () =>
   (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
@@ -118,42 +119,161 @@ export function computeBackupRollIds(
   return backedUp;
 }
 
-export const LEVEL_LABEL: Record<StockLevel, string> = {
-  ok: 'Bien surtido',
-  low: 'Queda poco',
-  critical: 'Crítico',
-  empty: 'Agotado',
+function levelLabels(lang: Language) {
+  return {
+    get ok() { return t('stockWell', lang); },
+    get low() { return t('stockLow', lang); },
+    get critical() { return t('stockCritical', lang); },
+    get empty() { return t('index_empty', lang); },
+  };
+}
+
+export const LEVEL_LABELS: Record<Language, Record<StockLevel, string>> = {
+  es: levelLabels('es'),
+  en: levelLabels('en'),
+  pt: levelLabels('pt'),
+  it: levelLabels('it'),
+  de: levelLabels('de'),
+  fr: levelLabels('fr'),
 };
 
-export const STATUS_LABEL: Record<RollStatus, string> = {
-  sealed: 'Sellado',
-  in_use: 'En uso',
-  dry: 'Seco',
-  empty: 'Agotado',
+function statusLabels(lang: Language) {
+  return {
+    get sealed() { return t('common_sealed', lang); },
+    get in_use() { return t('common_in_use', lang); },
+    get dry() { return t('common_dry', lang); },
+    get empty() { return t('index_empty', lang); },
+  };
+}
+
+export const STATUS_LABELS: Record<Language, Record<RollStatus, string>> = {
+  es: statusLabels('es'),
+  en: statusLabels('en'),
+  pt: statusLabels('pt'),
+  it: statusLabels('it'),
+  de: statusLabels('de'),
+  fr: statusLabels('fr'),
 };
 
-export const FINISH_LABEL: Record<Finish, string> = {
-  matte: 'Mate',
-  glossy: 'Brillante',
-  translucent: 'Translúcido',
-  silk: 'Seda',
-  glitter: 'Glitter',
+function finishLabels(lang: Language) {
+  return {
+    get matte() { return t('common_matte', lang); },
+    get glossy() { return t('common_glossy', lang); },
+    get translucent() { return t('common_translucent', lang); },
+    get silk() { return t('common_silk', lang); },
+    get glitter() { return t('common_glitter', lang); },
+  };
+}
+
+export const FINISH_LABELS: Record<Language, Record<Finish, string>> = {
+  es: finishLabels('es'),
+  en: finishLabels('en'),
+  pt: finishLabels('pt'),
+  it: finishLabels('it'),
+  de: finishLabels('de'),
+  fr: finishLabels('fr'),
 };
+
+export const LEVEL_LABEL: Record<StockLevel, string> = LEVEL_LABELS.es;
+export const STATUS_LABEL: Record<RollStatus, string> = STATUS_LABELS.es;
+export const FINISH_LABEL: Record<Finish, string> = FINISH_LABELS.es;
+
+export function getLevelLabel(level: StockLevel, lang: Language = 'es'): string {
+  return (LEVEL_LABELS[lang] ?? LEVEL_LABELS.es)[level] ?? LEVEL_LABELS.es[level];
+}
+
+export function getStatusLabel(status: RollStatus, lang: Language = 'es'): string {
+  return (STATUS_LABELS[lang] ?? STATUS_LABELS.es)[status] ?? STATUS_LABELS.es[status];
+}
+
+export function getFinishLabel(finish: Finish, lang: Language = 'es'): string {
+  return (FINISH_LABELS[lang] ?? FINISH_LABELS.es)[finish] ?? FINISH_LABELS.es[finish];
+}
+
+export function getMaterialLabel(material: Material | string, lang: Language = 'es'): string {
+  if (material === 'Otro') return t('materialOther', lang);
+  return material;
+}
 
 // ------------------------------------------------------------------ formato
-const nf0 = new Intl.NumberFormat('es', { maximumFractionDigits: 0 });
-const nf1 = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
-const nf2 = new Intl.NumberFormat('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const nf3Co = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-const dfEs = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric' });
+const LOCALE_BY_LANG: Record<Language, string> = {
+  es: 'es',
+  en: 'en-US',
+  pt: 'pt-BR',
+  it: 'it-IT',
+  de: 'de-DE',
+  fr: 'fr-FR',
+};
+
+const CURRENCY_LOCALE_BY_LANG: Record<Language, string> = {
+  es: 'es-CO',
+  en: 'en-US',
+  pt: 'pt-BR',
+  it: 'it-IT',
+  de: 'de-DE',
+  fr: 'fr-FR',
+};
+
+const numberFmtCache = new Map<string, Intl.NumberFormat>();
+const dateFmtCache = new Map<Language, Intl.DateTimeFormat>();
+const timeFmtCache = new Map<Language, Intl.DateTimeFormat>();
 const currencyFmtCache = new Map<string, Intl.NumberFormat | null>();
+
+function resolveLang(lang: Language | undefined): Language {
+  return lang === 'en' || lang === 'pt' || lang === 'it' || lang === 'de' || lang === 'fr' ? lang : 'es';
+}
+
+function getNumberFormatter(
+  lang: Language,
+  minDigits: number | undefined,
+  maxDigits: number,
+): Intl.NumberFormat {
+  const locale = LOCALE_BY_LANG[resolveLang(lang)];
+  const key = `${locale}:${minDigits ?? 'd'}:${maxDigits}`;
+  let fmt = numberFmtCache.get(key);
+  if (!fmt) {
+    const opts: Intl.NumberFormatOptions = { maximumFractionDigits: maxDigits };
+    if (minDigits !== undefined) opts.minimumFractionDigits = minDigits;
+    fmt = new Intl.NumberFormat(locale, opts);
+    numberFmtCache.set(key, fmt);
+  }
+  return fmt;
+}
+
+function getDateFormatter(lang: Language): Intl.DateTimeFormat {
+  const resolved = resolveLang(lang);
+  let fmt = dateFmtCache.get(resolved);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(LOCALE_BY_LANG[resolved], {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+    dateFmtCache.set(resolved, fmt);
+  }
+  return fmt;
+}
+
+function getTimeFormatter(lang: Language): Intl.DateTimeFormat {
+  const resolved = resolveLang(lang);
+  let fmt = timeFmtCache.get(resolved);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(LOCALE_BY_LANG[resolved], {
+      timeStyle: 'short',
+    });
+    timeFmtCache.set(resolved, fmt);
+  }
+  return fmt;
+}
 
 function getCurrencyFormatter(
   currency: string,
   minDigits: number | undefined,
   maxDigits: number,
+  lang: Language = 'es',
 ): Intl.NumberFormat | null {
-  const key = `${currency}:${minDigits ?? 'd'}:${maxDigits}`;
+  const locale = currency === 'COP' ? 'es-CO' : CURRENCY_LOCALE_BY_LANG[resolveLang(lang)];
+  const key = `${locale}:${currency}:${minDigits ?? 'd'}:${maxDigits}`;
   if (currencyFmtCache.has(key)) {
     return currencyFmtCache.get(key) ?? null;
   }
@@ -164,7 +284,7 @@ function getCurrencyFormatter(
       maximumFractionDigits: maxDigits,
     };
     if (minDigits !== undefined) opts.minimumFractionDigits = minDigits;
-    const fmt = new Intl.NumberFormat('es-CO', opts);
+    const fmt = new Intl.NumberFormat(locale, opts);
     currencyFmtCache.set(key, fmt);
     return fmt;
   } catch {
@@ -173,45 +293,78 @@ function getCurrencyFormatter(
   }
 }
 
-export const fmtG = (g: number) => (Math.abs(g) >= 1000 ? `${nf1.format(g / 1000)} kg` : `${nf0.format(g)} g`);
-export const fmtGRaw = (g: number) => nf0.format(g);
-export const fmtNum = (n: number) => nf0.format(n);
+export const fmtG = (g: number, lang: Language = 'es') =>
+  Math.abs(g) >= 1000
+    ? `${getNumberFormatter(lang, undefined, 1).format(g / 1000)} kg`
+    : `${getNumberFormatter(lang, undefined, 0).format(g)} g`;
+
+export const fmtGRaw = (g: number, lang: Language = 'es') =>
+  getNumberFormatter(lang, undefined, 0).format(g);
+
+export function fmtNum(n: number, decimalsOrLang?: number | Language, lang: Language = 'es'): string {
+  if (typeof decimalsOrLang === 'string') {
+    return getNumberFormatter(decimalsOrLang, undefined, 0).format(n);
+  }
+  const decimals = decimalsOrLang ?? 0;
+  return getNumberFormatter(lang, decimals > 0 ? decimals : undefined, decimals).format(n);
+}
+
+// Formato de presentación con precisión fija, sin agrupación de miles.
+const decimalFmtCache = new Map<string, Intl.NumberFormat>();
+export function decimal(value: number, digits: number, lang: Language): string {
+  const locale = LOCALE_BY_LANG[resolveLang(lang)];
+  const key = `${locale}:${digits}`;
+  let formatter = decimalFmtCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+      useGrouping: false,
+    });
+    decimalFmtCache.set(key, formatter);
+  }
+  return formatter.format(value);
+}
 
 /** Formatea dinero con soporte especial para COP ($ 89.900) y monedas configuradas */
-export function fmtMoney(v: number, cur = 'COP') {
+export function fmtMoney(v: number, cur = 'COP', lang: Language = 'es') {
   const isCOP = cur === 'COP' || cur === '$';
   if (isCOP) {
-    const fmt = getCurrencyFormatter('COP', undefined, 0);
-    return fmt ? fmt.format(v) : `$ ${nf0.format(v)}`;
+    const fmt = getCurrencyFormatter('COP', undefined, 0, 'es');
+    return fmt ? fmt.format(v) : `$ ${getNumberFormatter('es', undefined, 0).format(v)}`;
   }
   if (/^[A-Z]{3}$/.test(cur)) {
-    const fmt = getCurrencyFormatter(cur, undefined, 2);
+    const fmt = getCurrencyFormatter(cur, undefined, 2, lang);
     if (fmt) return fmt.format(v);
   }
-  return `${cur} ${nf2.format(v)}`;
+  return `${cur} ${getNumberFormatter(lang, 2, 2).format(v)}`;
 }
 
 /** Formatea costo por gramo con 1 decimal en COP ($ 89,9/g) */
-export function fmtCostPerGram(v: number, cur = 'COP') {
+export function fmtCostPerGram(v: number, cur = 'COP', lang: Language = 'es') {
   const isCOP = cur === 'COP' || cur === '$';
   if (isCOP) {
-    const fmt = getCurrencyFormatter('COP', 1, 1);
-    return fmt ? `${fmt.format(v)}/g` : `$ ${nf1.format(v)}/g`;
+    const fmt = getCurrencyFormatter('COP', 1, 1, 'es');
+    return fmt ? `${fmt.format(v)}/g` : `$ ${getNumberFormatter('es', undefined, 1).format(v)}/g`;
   }
   if (/^[A-Z]{3}$/.test(cur)) {
-    const fmt = getCurrencyFormatter(cur, 3, 3);
+    const fmt = getCurrencyFormatter(cur, 3, 3, lang);
     if (fmt) return `${fmt.format(v)}/g`;
   }
-  return `${cur} ${nf3Co.format(v)}/g`;
+  return `${cur} ${getNumberFormatter(lang, 3, 3).format(v)}/g`;
 }
 
 export const fmtMoney4 = fmtCostPerGram;
 
-/** Tolera entradas como '89900', '89.900', '$ 89.900', '89.900,50' */
-export function parsePriceInput(val: string | number | undefined | null): number {
+/** Tolera entradas como '89900', '89.900', '$ 89.900', '89.900,50' y '12,345.50' (en) */
+export function parsePriceInput(val: string | number | undefined | null, localeOrLang?: string): number {
   if (typeof val === 'number') return Number.isFinite(val) ? Math.max(0, val) : 0;
   if (!val) return 0;
   let str = String(val).trim().replace(/[$ \s\u00a0]/g, '');
+  if (localeOrLang?.toLowerCase().startsWith('en') && /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(str)) {
+    const amount = Number(str.replace(/,/g, ''));
+    return Number.isFinite(amount) ? Math.max(0, amount) : 0;
+  }
   if (str.includes(',')) {
     str = str.replace(/\./g, '').replace(',', '.');
   } else if ((str.match(/\./g) || []).length === 1) {
@@ -226,23 +379,30 @@ export function parsePriceInput(val: string | number | undefined | null): number
   return Number.isFinite(n) ? Math.max(0, n) : 0;
 }
 
-export function fmtDate(iso: string | undefined) {
+export function fmtDate(iso: string | undefined, lang: Language = 'es') {
   if (!iso) return '—';
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return dfEs.format(d);
+  return getDateFormatter(lang).format(d);
 }
 
-export function fmtRelative(iso: string) {
+export function fmtTime(iso: string | undefined, lang: Language = 'es') {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return getTimeFormatter(lang).format(d);
+}
+
+export function fmtRelative(iso: string, lang: Language = 'es') {
   const d = new Date(iso).getTime();
   const diff = Date.now() - d;
   const day = 86400000;
-  if (diff < 60000) return 'hace un momento';
-  if (diff < 3600000) return `hace ${Math.round(diff / 60000)} min`;
-  if (diff < day) return `hace ${Math.round(diff / 3600000)} h`;
-  if (diff < day * 2) return 'ayer';
-  if (diff < day * 30) return `hace ${Math.round(diff / day)} días`;
-  return fmtDate(iso);
+  if (diff < 60000) return t('common_just_now', lang);
+  if (diff < 3600000) return t('common_min_ago', lang, { v1: fmtNum(Math.round(diff / 60000), 0, lang) });
+  if (diff < day) return t('common_h_ago', lang, { v1: fmtNum(Math.round(diff / 3600000), 0, lang) });
+  if (diff < day * 2) return t('common_yesterday', lang);
+  if (diff < day * 30) return t('common_days_ago', lang, { v1: fmtNum(Math.round(diff / day), 0, lang) });
+  return fmtDate(iso, lang);
 }
 
 // -------------------------------------------------------------------- color
@@ -318,6 +478,7 @@ export function sanitizeRoll(raw: Partial<Roll>, fallbackId = uid()): Roll {
     : 'in_use';
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : fallbackId,
+    productId: typeof raw.productId === 'string' && raw.productId.trim() ? raw.productId.trim() : undefined,
     brand: String(raw.brand ?? '').trim() || 'Sin marca',
     material: (raw.material as Roll['material']) || 'PLA',
     finish: (['matte', 'glossy', 'translucent', 'silk', 'glitter'] as const).includes(raw.finish as Finish)

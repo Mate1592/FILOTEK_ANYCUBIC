@@ -1,18 +1,18 @@
 <h1 align="center">Filoteca 🧵</h1>
 
-<p align="center">
-  <b>Inventario de Filamento para Impresión 3D — Visual, Inteligente y 100% Offline</b>
-</p>
+[English](README.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md)
+
+> Gracias a [@ACAsquare19](https://github.com/ACAsquare19) por los seis idiomas, los formatos regionales y la barra adaptable.
 
 <p align="center">
-  <a href="README.md">🇺🇸 Read in English</a> · <a href="#">🇨🇴 Español</a>
+  <b>Inventario de Filamento para Impresión 3D — Visual, Inteligente y 100% Offline</b>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?style=flat-square&logo=windows" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/Licencia-MIT-green?style=flat-square" alt="MIT License" />
   <img src="https://img.shields.io/badge/100%25-Offline-4CAF50?style=flat-square" alt="100% Offline" />
-  <img src="https://img.shields.io/badge/Versión-v2.0.0-blue?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/Versión-v2.1.1-blue?style=flat-square" alt="Version" />
 </p>
 
 > Desarrollado por **TermuxX solutions** — Una aplicación de escritorio moderna que transforma las típicas hojas de cálculo de filamento en una estantería 3D interactiva para tu taller. Gestiona tus bobinas visualmente, controla el consumo en tiempo real, recibe alertas de reabastecimiento y sincroniza automáticamente con tu laminador.
@@ -160,7 +160,7 @@ Configura tema, idioma, umbrales de alerta, tiempos de reabastecimiento y compor
 
 ## 🌍 Multi-Idioma, Moneda Local y Temas
 
-- **3 Idiomas Integrados** — Español 🇨🇴, English 🇺🇸 y Português 🇧🇷.
+- **4 Idiomas Integrados** — Español 🇨🇴, English 🇺🇸, Português 🇧🇷 e Italiano 🇮🇹. [Guía de traducción](docs/localization.md).
 - **Soporte de Moneda Local** — COP (\$), USD (\$), EUR (€), BRL (R\$) y más.
 - **Modo Oscuro y Claro** — Estética pulida de taller maker diseñada para tu estudio.
 
@@ -175,10 +175,10 @@ Tus datos nunca salen de tu computador. Sin cuentas, sin nube, sin internet, sin
 ## 🚀 Descarga Rápida (Sin Instalación)
 
 1. Ve a **[Releases](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases)**.
-2. Descarga **`Filoteca-Portable-2.0.0.exe`**.
+2. Descarga **`Filoteca-Portable-2.1.1.exe`**.
 3. Doble clic para iniciar — funciona desde tu escritorio o una memoria USB.
 
-*(También hay disponible un instalador clásico `Filoteca Setup 2.0.0.exe` si prefieres accesos directos en el Menú Inicio).*
+*(También hay disponible un instalador clásico `Filoteca-Setup-2.1.1.exe` si prefieres accesos directos en el Menú Inicio).*
 
 ---
 

@@ -17,13 +17,13 @@ export interface ProductInventoryGroup {
   openStockGrams: number;
   sealedStockGrams: number;
 
-  // Rate calculation
+  // Cálculo de la tasa de consumo
   usageCount: number;
   burnRateGramsPerDay: number | null;
   burnRateWindowDays: 30 | 90 | 'manual' | null;
   manualWeeklyRate?: number;
 
-  // Timing
+  // Plazos
   depletionDate: Date | null;
   daysUntilDepletion: number | null;
   deliveryDays: number;
@@ -31,7 +31,7 @@ export interface ProductInventoryGroup {
   orderDeadline: Date | null;
   daysUntilDeadline: number | null;
 
-  // Active order
+  // Pedido activo
   activeOrder?: ProductOrder;
   isOverdueArrival?: boolean;
 
@@ -125,12 +125,26 @@ export function groupInventoryForReplenishment(
   settings: Settings,
   nowMs = Date.now(),
 ): ProductInventoryGroup[] {
+  // Keep legacy rows linked only when the exact stored name maps to one product.
+  // Never infer equivalence from a translated caption or from HEX alone.
+  const aliases = new Map<string, string | null>();
+  for (const roll of rolls) {
+    if (!roll.productId) continue;
+    const key = computeProductKey(roll.brand, roll.material, roll.colorName);
+    const id = 'id:' + roll.productId;
+    aliases.set(key, aliases.has(key) && aliases.get(key) !== id ? null : id);
+  }
+  const keyOf = (item: Roll | ProductOrder) => {
+    const legacy = computeProductKey(item.brand, item.material, item.colorName);
+    return item.productId ? 'id:' + item.productId : aliases.get(legacy) || legacy;
+  };
+
   const groupsMap = new Map<string, Roll[]>();
 
-  // Map rolls by product key
+  // Agrupar los rollos por clave de producto.
   for (let i = 0; i < rolls.length; i++) {
     const r = rolls[i];
-    const key = computeProductKey(r.brand, r.material, r.colorName);
+    const key = keyOf(r);
     let list = groupsMap.get(key);
     if (!list) {
       list = [];
@@ -139,7 +153,7 @@ export function groupInventoryForReplenishment(
     list.push(r);
   }
 
-  // Map usage by rollId, pre-parsing timestamps once per entry
+  // Agrupar los consumos por rollId e interpretar cada fecha una sola vez.
   const usageByRoll = new Map<string, TimedUsage[]>();
   for (let i = 0; i < usage.length; i++) {
     const u = usage[i];
@@ -151,12 +165,12 @@ export function groupInventoryForReplenishment(
     list.push({ grams: u.grams, atMs: Date.parse(u.at) });
   }
 
-  // Active orders map
+  // Índice de pedidos activos
   const activeOrdersMap = new Map<string, ProductOrder>();
   for (let i = 0; i < orders.length; i++) {
     const o = orders[i];
     if (!o.received) {
-      activeOrdersMap.set(computeProductKey(o.brand, o.material, o.colorName), o);
+      activeOrdersMap.set(keyOf(o), o);
     }
   }
 
@@ -198,12 +212,13 @@ export function groupInventoryForReplenishment(
     const totalStockGrams = openStockGrams + sealedStockGrams;
     productUsage.sort((a, b) => a.atMs - b.atMs);
 
-    // Config overrides
-    const override = settings.productOverrides?.[productKey];
+    // Ajustes específicos por producto
+    const override = settings.productOverrides?.[productKey] ??
+      settings.productOverrides?.[computeProductKey(sample.brand, sample.material, sample.colorName)];
     const deliveryDays = override?.deliveryDays ?? sample.deliveryDays ?? settings.defaultDeliveryDays ?? 6;
     const safetyMarginDays = override?.safetyMarginDays ?? settings.defaultSafetyMarginDays ?? 2;
 
-    // Burn rate calculation: 30 days -> fallback 90 days -> manual override
+    // Ritmo de consumo: últimos 30 días, después 90 días y, en su defecto, estimación manual.
     let burnRate: number | null = computeWeightedDailyRateTimed(productUsage, 30, nowMs);
     let windowType: 30 | 90 | 'manual' | null = 30;
 
@@ -217,7 +232,7 @@ export function groupInventoryForReplenishment(
       windowType = 'manual';
     }
 
-    // Depletion & deadline
+    // Agotamiento y fecha límite
     let daysUntilDepletion: number | null = null;
     let depletionDate: Date | null = null;
     let daysUntilDeadline: number | null = null;
@@ -230,7 +245,7 @@ export function groupInventoryForReplenishment(
       orderDeadline = new Date(nowMs + daysUntilDeadline * 86400000);
     }
 
-    // Order status
+    // Estado del pedido
     const activeOrder = activeOrdersMap.get(productKey);
     let isOverdueArrival = false;
     if (activeOrder) {
@@ -251,7 +266,7 @@ export function groupInventoryForReplenishment(
       status = 'good_timing';
     }
 
-    // Best product URL & store from active or latest roll
+    // Enlace de compra y tienda del rollo activo o del más reciente
     const urlRoll = rollWithUrl || sample;
     const storeRoll = rollWithStore || sample;
 
@@ -284,11 +299,11 @@ export function groupInventoryForReplenishment(
       status,
       productUrl: urlRoll.productUrl,
       store: storeRoll.store,
-      unitPrice: sample.price || 89900,
+      unitPrice: sample.price || 0,
     });
   }
 
-  // Sort by urgency: order_now (0) -> order_soon (1) -> on_the_way (2) -> good_timing (3) -> insufficient_data (4)
+  // Orden de urgencia: order_now (0), order_soon (1), on_the_way (2), good_timing (3), insufficient_data (4).
   const STATUS_PRIORITY: Record<ReplenishStatus, number> = {
     order_now: 0,
     order_soon: 1,

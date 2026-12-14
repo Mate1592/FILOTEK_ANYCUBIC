@@ -68,6 +68,7 @@ export function buildSeed(): { rolls: Roll[]; usage: UsageEntry[]; gcodeJobs: Gc
   const gcodeJobs = [
     {
       id: 'seed-job-01',
+      seed: true,
       filename: '.21552.2.gcode',
       filepath: 'anycubicslicer_model/Metadata/.21552.2.gcode.metadata',
       fileHash: 'seed-job-hash-01',

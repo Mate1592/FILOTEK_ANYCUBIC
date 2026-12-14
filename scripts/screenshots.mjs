@@ -1,7 +1,4 @@
-/**
- * Screenshot Gallery Script — Filoteca v2.0.0
- * Takes high-quality screenshots of every section for README & social media.
- */
+/** Genera capturas de las secciones de Filoteca v2.0.0 para el README y las redes sociales. */
 import { _electron as electron } from 'playwright-core';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -14,18 +11,18 @@ async function sleep(ms) {
 }
 
 async function dismissModals(page) {
-  // Force-close any overlay modals (onboarding, companion prompt, etc.)
+  // Cerrar las ventanas superpuestas, incluida la bienvenida y el aviso del acompañante.
   for (let i = 0; i < 5; i++) {
     const overlay = await page.$('div.fixed.inset-0.z-50');
     if (!overlay) break;
-    // Try clicking close buttons inside the overlay
+    // Intentar pulsar los botones de cierre dentro de la ventana.
     const closeBtn = await overlay.$('button[aria-label="Cerrar"]');
     if (closeBtn) {
       await closeBtn.click();
       await sleep(300);
       continue;
     }
-    // Try "Saltar" / "Omitir" / skip buttons
+    // Probar los botones «Saltar» u «Omitir».
     const skipBtn = await overlay.$('button:has-text("Saltar")') 
       || await overlay.$('button:has-text("Omitir")')
       || await overlay.$('button:has-text("Cerrar")')
@@ -35,7 +32,7 @@ async function dismissModals(page) {
       await sleep(300);
       continue;
     }
-    // Escape key as fallback
+    // Usar Escape si no se encuentra el botón.
     await page.keyboard.press('Escape');
     await sleep(300);
   }
@@ -43,7 +40,7 @@ async function dismissModals(page) {
 }
 
 async function run() {
-  // Clean up
+  // Limpiar los recursos.
   if (fs.existsSync(USERDATA)) fs.rmSync(USERDATA, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
 
@@ -57,25 +54,25 @@ async function run() {
     const page = await app.firstWindow();
     page.on('pageerror', (err) => console.error('PAGE ERROR:', err));
 
-    // Wait for full load
+    // Esperar a que termine la carga.
     await page.waitForLoadState('domcontentloaded');
     console.log('✅ App loaded');
 
-    // Wait for shelf spools to render
+    // Esperar a que aparezcan los rollos en la estantería.
     await page.waitForSelector('[role="button"][aria-label*="Bobina"]', { timeout: 15000 });
-    await sleep(2000); // Let 3D/SVG animations settle
+    await sleep(2000); // Esperar a que terminen las animaciones 3D/SVG.
 
-    // Aggressively dismiss all modals
+    // Cerrar todas las ventanas modales.
     await dismissModals(page);
 
     // ═══════════════════════════════════════════════
-    // 1. SHELF VIEW — Light Mode
+    // 1. ESTANTERÍA — Tema claro
     // ═══════════════════════════════════════════════
     console.log('📸 1/10 — Shelf (Light Mode)');
     await page.screenshot({ path: path.join(OUT, '01-shelf-light.png'), fullPage: false });
 
     // ═══════════════════════════════════════════════
-    // Switch to Dark Mode via Settings
+    // Activar el tema oscuro desde Ajustes.
     // ═══════════════════════════════════════════════
     console.log('🌙 Switching to Dark Mode...');
     await dismissModals(page);
@@ -88,7 +85,7 @@ async function run() {
     await sleep(1000);
     await dismissModals(page);
     
-    // Try to find and click dark mode
+    // Buscar y pulsar el control del tema oscuro.
     try {
       await page.waitForSelector('text=Modo Oscuro', { timeout: 3000 });
       await page.click('text=Modo Oscuro', { force: true });
@@ -99,13 +96,13 @@ async function run() {
     }
 
     // ═══════════════════════════════════════════════
-    // 2. SETTINGS VIEW (Dark Mode)
+    // 2. AJUSTES — Tema oscuro
     // ═══════════════════════════════════════════════
     console.log('📸 2/10 — Settings');
     await page.screenshot({ path: path.join(OUT, '02-settings.png'), fullPage: false });
 
     // ═══════════════════════════════════════════════
-    // 3. SHELF VIEW — Dark Mode
+    // 3. ESTANTERÍA — Tema oscuro
     // ═══════════════════════════════════════════════
     console.log('📸 3/10 — Shelf (Dark Mode)');
     await page.click('text=Estantería', { force: true });
@@ -116,20 +113,20 @@ async function run() {
     await page.screenshot({ path: path.join(OUT, '03-shelf-dark.png'), fullPage: false });
 
     // ═══════════════════════════════════════════════
-    // 4. SPOOL DETAIL MODAL (click first spool)
+    // 4. DETALLE DEL ROLLO — Pulsar el primer rollo
     // ═══════════════════════════════════════════════
     console.log('📸 4/10 — Spool Detail Modal');
     const cards = await page.$$('[role="button"][aria-label*="Bobina"]');
     if (cards.length > 0) {
       await cards[0].click();
-      await sleep(2000); // Wait for modal + 3D to render
+      await sleep(2000); // Esperar a que se dibujen el diálogo y la vista 3D.
       await page.screenshot({ path: path.join(OUT, '04-spool-detail.png'), fullPage: false });
       await page.keyboard.press('Escape');
       await sleep(500);
     }
 
     // ═══════════════════════════════════════════════
-    // 5. SECOND SPOOL (different color/material)
+    // 5. SEGUNDO ROLLO — Otro material o color
     // ═══════════════════════════════════════════════
     console.log('📸 5/10 — Second Spool Detail');
     const cards2 = await page.$$('[role="button"][aria-label*="Bobina"]');
@@ -142,7 +139,7 @@ async function run() {
     }
 
     // ═══════════════════════════════════════════════
-    // 6. ADD ROLL MODAL
+    // 6. DIÁLOGO PARA AÑADIR UN ROLLO
     // ═══════════════════════════════════════════════
     console.log('📸 6/10 — Add Roll Modal');
     const addBtn = await page.$('button:has-text("Nuevo rollo")');
@@ -155,7 +152,7 @@ async function run() {
     }
 
     // ═══════════════════════════════════════════════
-    // 7. STATISTICS VIEW
+    // 7. ESTADÍSTICAS
     // ═══════════════════════════════════════════════
     console.log('📸 7/10 — Statistics');
     await dismissModals(page);
@@ -164,7 +161,7 @@ async function run() {
     await page.screenshot({ path: path.join(OUT, '07-statistics.png'), fullPage: false });
 
     // ═══════════════════════════════════════════════
-    // 8. REPLENISHMENT VIEW
+    // 8. REABASTECIMIENTO
     // ═══════════════════════════════════════════════
     console.log('📸 8/10 — Replenishment');
     await page.click('text=Reabastecimiento', { force: true });
@@ -172,7 +169,7 @@ async function run() {
     await page.screenshot({ path: path.join(OUT, '08-replenishment.png'), fullPage: false });
 
     // ═══════════════════════════════════════════════
-    // 9. SHOPPING LIST VIEW
+    // 9. LISTA DE COMPRAS
     // ═══════════════════════════════════════════════
     console.log('📸 9/10 — Shopping List');
     await page.click('text=Compras', { force: true });
@@ -180,7 +177,7 @@ async function run() {
     await page.screenshot({ path: path.join(OUT, '09-shopping.png'), fullPage: false });
 
     // ═══════════════════════════════════════════════
-    // 10. COMPANION / SLICER TRAY
+    // 10. ACOMPAÑANTE / BANDEJA DEL LAMINADOR
     // ═══════════════════════════════════════════════
     console.log('📸 10/10 — Slicer Companion Tray');
     await page.click('text=Bandeja', { force: true });

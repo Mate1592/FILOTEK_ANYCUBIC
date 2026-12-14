@@ -711,7 +711,7 @@ export const tests = [
         assert.equal(fs.existsSync(backupDbPath), true);
         assert.ok(fs.statSync(backupDbPath).size > 4096, 'Expected valid non-trivial SQLite .db backup');
 
-        // Disaster: delete custom roll, wipe seed data, reset theme/currency
+        // Simular la pérdida de datos: borrar el rollo personalizado y los datos de muestra y restablecer tema y moneda.
         await SEL.TitleBar.navTab(page, 'shelf').click();
         const delCard = SEL.SpoolCard.cardByName(page, 'Verde Rescate').first();
         await delCard.hover();
@@ -733,7 +733,7 @@ export const tests = [
         await SEL.TitleBar.navTab(page, 'shelf').click();
         await SEL.ShelfView.emptyAddBtn(page).waitFor({ state: 'visible' });
 
-        // Recovery: restore SQLite .db
+        // Restaurar la copia SQLite .db.
         await SEL.TitleBar.navTab(page, 'settings').click();
         await mockOpenDialog(app, backupDbPath);
         await SEL.SettingsView.restoreDbBtn(page).click();
@@ -747,7 +747,7 @@ export const tests = [
         await ctx1.close();
         ctx1 = null;
 
-        // Cold restart on same FILOTECA_USERDATA
+        // Reiniciar en frío con el mismo FILOTECA_USERDATA.
         ctx2 = await launchFiloteca({
           userDataDir: ud,
           localAppDataDir: la,
@@ -839,7 +839,7 @@ export const tests = [
         await resetDbState(page, { rolls: [rollAnycubic, rollOrca, roll3mf] });
         await page.waitForTimeout(400);
 
-        // 1. Anycubic .metadata via isolated temp watcher
+        // 1. Archivo .metadata de Anycubic mediante la vigilancia de una carpeta temporal aislada.
         const anycubicDir = path.join(localAppDataDir, 'Temp', 'anycubicslicer_model');
         fs.mkdirSync(anycubicDir, { recursive: true });
         const metaTmp = path.join(anycubicDir, 'day_anycubic.gcode.metadata.tmp');
@@ -870,7 +870,7 @@ export const tests = [
         );
         fs.renameSync(metaTmp, metaPath);
 
-        // 2. Orca .gcode via isolated temp watcher
+        // 2. Archivo .gcode de Orca mediante la vigilancia de una carpeta temporal aislada.
         const orcaDir = path.join(localAppDataDir, 'Temp', 'orcaslicer_model');
         fs.mkdirSync(orcaDir, { recursive: true });
         const orcaTmp = path.join(orcaDir, 'day_orca.gcode.tmp');
@@ -888,7 +888,7 @@ export const tests = [
         );
         fs.renameSync(orcaTmp, orcaPath);
 
-        // 3. .3mf via second-instance CLI ingestion (exercises Central-Directory ZIP + thumbnails)
+        // 3. Importación .3mf desde una segunda instancia por CLI: directorio central ZIP y miniaturas.
         const threeMfPath = path.join(artifactsDir, 'day_project.3mf');
         fs.writeFileSync(
           threeMfPath,
@@ -922,7 +922,7 @@ export const tests = [
         await orcaCard.waitFor({ state: 'visible' });
         await threeMfCard.waitFor({ state: 'visible' });
 
-        // Verify thumbnails loaded via filoteca-media:// & color match badges appear
+        // Comprobar la carga de miniaturas desde filoteca-media:// y los indicadores de coincidencia de color.
         for (const card of [anycubicCard, orcaCard, threeMfCard]) {
           assert.match(normalizeNbsp(await card.innerText()), /(Match exacto|Match bueno|Sugerido)/i);
           const img = card.locator('img').first();
@@ -934,12 +934,12 @@ export const tests = [
           );
         }
 
-        // Job 1 (Anycubic 18.4g) -> Lo imprimí
+        // Trabajo 1 (Anycubic, 18,4 g): «Lo imprimí».
         await SEL.InboxView.slotRollSelect(anycubicCard, 0).selectOption('s6-anycubic');
         await SEL.InboxView.printBtn(anycubicCard).click();
         await SEL.Toasts.toastByTitle(page, /Impresión registrada/i).waitFor({ state: 'visible' });
 
-        // Job 2 (Orca 42.5g) -> Falló / parcial at 40% (17g)
+        // Trabajo 2 (Orca, 42,5 g): «Falló / parcial» al 40 % (17 g).
         await SEL.InboxView.slotRollSelect(orcaCard, 0).selectOption('s6-orca');
         await SEL.InboxView.partialFailBtn(orcaCard).click();
         const failedModal = SEL.InboxView.failedModal(page);
@@ -953,17 +953,17 @@ export const tests = [
         await SEL.InboxView.failedConfirmBtn(failedModal).click();
         await failedModal.waitFor({ state: 'hidden' });
 
-        // Job 3 (.3mf 30g) -> No lo imprimí
+        // Trabajo 3 (.3mf, 30 g): «No lo imprimí».
         await SEL.InboxView.discardBtn(threeMfCard).click();
 
-        // Verify Inbox tab counts
+        // Comprobar los contadores de las pestañas de la bandeja.
         const tabBarText = normalizeNbsp(await page.locator('div.bg-surface-2.p-1.rounded-xl').innerText());
         assert.match(tabBarText, /Impresos\s*1/);
         assert.match(tabBarText, /Fallidos\s*1/);
         assert.match(tabBarText, /Descartados\s*1/);
         assert.match(tabBarText, /Todos\s*3/);
 
-        // Verify Shelf weights & RollDetailModal histories
+        // Comprobar los pesos de la estantería y los historiales en RollDetailModal.
         await SEL.TitleBar.navTab(page, 'shelf').click();
 
         const c1 = SEL.SpoolCard.cardByName(page, 'Negro Mate').first();

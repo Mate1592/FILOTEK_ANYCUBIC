@@ -83,7 +83,7 @@ async function runSmokeTest() {
 
     // Probar modal de añadir rollo con chips de Anycubic y Sunlu
     console.log('Probando apertura de modal con fabricantes Anycubic y Sunlu...');
-    const addRollBtn = await page.$('button:has-text("Añadir rollo")');
+    const addRollBtn = await page.$('button:has-text("Nuevo rollo")');
     if (addRollBtn) {
       await addRollBtn.click();
       await page.waitForSelector('button:has-text("Anycubic")', { timeout: 4000 });
@@ -124,7 +124,7 @@ async function runSmokeTest() {
     // Navegar a la pestaña de Compras
     console.log('Navegando a la vista de Compras...');
     await page.click('text=Compras');
-    await page.waitForSelector('text=Lista de Compras de Filamento', { timeout: 5000 });
+    await page.waitForSelector('text=Lista de Compras y Pedidos', { timeout: 5000 });
     console.log('Vista de compras y sugerencias automáticas verificada.');
 
     // Navegar a la pestaña de Bandeja

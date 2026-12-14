@@ -1,5 +1,8 @@
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { useEffect } from 'react';
+import type { Language } from '../../shared/types';
+import { fmtNum } from '../../lib/roll';
+import { useStore } from '../../store/useStore';
 
 interface Props {
   value: number;
@@ -11,10 +14,11 @@ interface Props {
 
 /** Número que "rueda" hasta su nuevo valor. Anima solo el texto, sin re-render de React. */
 export function AnimatedNumber({ value, decimals = 0, className, format, duration = 0.9 }: Props) {
+  const lang: Language = useStore((s) => s.settings.language || 'es');
   const reduce = useReducedMotion();
   const mv = useMotionValue(value);
   const text = useTransform(mv, (v) =>
-    format ? format(v) : v.toLocaleString('es', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }),
+    format ? format(v) : fmtNum(v, decimals, lang),
   );
 
   useEffect(() => {
@@ -26,5 +30,5 @@ export function AnimatedNumber({ value, decimals = 0, className, format, duratio
     return () => c.stop();
   }, [value, reduce, duration, mv]);
 
-  return <motion.span className={className}>{text}</motion.span>;
+  return <motion.span key={lang} className={className}>{text}</motion.span>;
 }

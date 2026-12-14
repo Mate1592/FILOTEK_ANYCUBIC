@@ -1,3 +1,5 @@
+import { t } from '../shared/i18nCatalog';
+import { decimal, fmtDate } from './roll';
 import type { Language } from '../shared/types';
 
 export type PricingMode = 'markup' | 'margin';
@@ -46,6 +48,7 @@ export interface PrintQuoteInput {
   // Riesgo, ganancia, impuestos, lote y precio objetivo
   failurePct?: number;
   profitPct?: number;
+  profitPerUnit?: number;
   pricingMode?: PricingMode;
   taxPct?: number;
   batchUnits?: number;
@@ -231,7 +234,10 @@ export function calculatePrintQuote(input: PrintQuoteInput): PrintQuoteResult {
     profitAmount = fin(subtotalBeforeTax - productionCost, 0);
   } else {
     const pct = nn(input.profitPct);
-    if (pricingMode === 'margin') {
+    if (input.profitPerUnit !== undefined) {
+      profitAmount = fin(nn(input.profitPerUnit) * batchUnits, 0);
+      subtotalBeforeTax = fin(productionCost + profitAmount, 0);
+    } else if (pricingMode === 'margin') {
       const safeMarginPct = Math.min(pct, 99.9);
       subtotalBeforeTax = fin(productionCost > 0 ? productionCost / (1 - safeMarginPct / 100) : 0, 0);
       profitAmount = fin(subtotalBeforeTax - productionCost, 0);
@@ -303,117 +309,35 @@ export function calculatePrintQuote(input: PrintQuoteInput): PrintQuoteResult {
   };
 }
 
-interface QuoteLabels {
-  quoteTitle: string;
-  project: string;
-  untitled: string;
-  date: string;
-  client: string;
-  currency: string;
-  units: string;
-  printTime: string;
-  totalFilament: string;
-  materials: string;
-  gramsUnit: string;
-  costBreakdown: string;
-  materialCost: string;
-  electricityCost: string;
-  machineCost: string;
-  laborCost: string;
-  flatFeeCost: string;
-  failureBuffer: string;
-  productionCost: string;
-  profit: string;
-  subtotal: string;
-  tax: string;
-  total: string;
-  unitPrice: string;
-  notes: string;
+function quoteLabels(lang: Language) {
+  return {
+    quoteTitle: t('quote_quoteTitle', lang),
+    project: t('quote_project', lang),
+    untitled: t('quote_untitled', lang),
+    date: t('quote_date', lang),
+    client: t('quote_client', lang),
+    currency: t('quote_currency', lang),
+    units: t('quote_units', lang),
+    printTime: t('quote_printTime', lang),
+    totalFilament: t('quote_totalFilament', lang),
+    materials: t('quote_materials', lang),
+    gramsUnit: t('quote_gramsUnit', lang),
+    costBreakdown: t('quote_costBreakdown', lang),
+    materialCost: t('quote_materialCost', lang),
+    electricityCost: t('quote_electricityCost', lang),
+    machineCost: t('quote_machineCost', lang),
+    laborCost: t('quote_laborCost', lang),
+    flatFeeCost: t('quote_flatFeeCost', lang),
+    failureBuffer: t('quote_failureBuffer', lang),
+    productionCost: t('quote_productionCost', lang),
+    profit: t('quote_profit', lang),
+    subtotal: t('quote_subtotal', lang),
+    tax: t('quote_tax', lang),
+    total: t('quote_total', lang),
+    unitPrice: t('quote_unitPrice', lang),
+    notes: t('quote_notes', lang),
+  };
 }
-
-const QUOTE_LABELS: Record<Language, QuoteLabels> = {
-  es: {
-    quoteTitle: 'Cotización de Impresión 3D',
-    project: 'Proyecto',
-    untitled: 'Impresión 3D',
-    date: 'Fecha',
-    client: 'Cliente',
-    currency: 'Moneda',
-    units: 'Unidades',
-    printTime: 'Tiempo estimado',
-    totalFilament: 'Filamento total',
-    materials: 'Materiales',
-    gramsUnit: 'g',
-    costBreakdown: 'Desglose de costos',
-    materialCost: 'Filamento',
-    electricityCost: 'Energía eléctrica',
-    machineCost: 'Uso de máquina',
-    laborCost: 'Mano de obra',
-    flatFeeCost: 'Insumos / cargo fijo',
-    failureBuffer: 'Margen de desperdicio/fallo',
-    productionCost: 'Costo de producción',
-    profit: 'Margen / ganancia',
-    subtotal: 'Subtotal',
-    tax: 'Impuestos',
-    total: 'Total',
-    unitPrice: 'Precio por unidad',
-    notes: 'Notas',
-  },
-  en: {
-    quoteTitle: '3D Print Quote',
-    project: 'Project',
-    untitled: '3D Print',
-    date: 'Date',
-    client: 'Client',
-    currency: 'Currency',
-    units: 'Units',
-    printTime: 'Print time',
-    totalFilament: 'Total filament',
-    materials: 'Materials',
-    gramsUnit: 'g',
-    costBreakdown: 'Cost breakdown',
-    materialCost: 'Filament',
-    electricityCost: 'Electricity',
-    machineCost: 'Machine time',
-    laborCost: 'Labor',
-    flatFeeCost: 'Hardware / flat fee',
-    failureBuffer: 'Failure buffer',
-    productionCost: 'Production cost',
-    profit: 'Profit',
-    subtotal: 'Subtotal',
-    tax: 'Tax',
-    total: 'Total',
-    unitPrice: 'Unit price',
-    notes: 'Notes',
-  },
-  pt: {
-    quoteTitle: 'Orçamento de Impressão 3D',
-    project: 'Projeto',
-    untitled: 'Impressão 3D',
-    date: 'Data',
-    client: 'Cliente',
-    currency: 'Moeda',
-    units: 'Unidades',
-    printTime: 'Tempo estimado',
-    totalFilament: 'Filamento total',
-    materials: 'Materiais',
-    gramsUnit: 'g',
-    costBreakdown: 'Detalhamento de custos',
-    materialCost: 'Filamento',
-    electricityCost: 'Energia elétrica',
-    machineCost: 'Uso da máquina',
-    laborCost: 'Mão de obra',
-    flatFeeCost: 'Insumos / taxa fixa',
-    failureBuffer: 'Margem de falha/desperdício',
-    productionCost: 'Custo de produção',
-    profit: 'Lucro',
-    subtotal: 'Subtotal',
-    tax: 'Impostos',
-    total: 'Total',
-    unitPrice: 'Preço unitário',
-    notes: 'Observações',
-  },
-};
 
 function formatDurationHours(hours: number): string {
   const totalMinutes = Math.max(0, Math.round(hours * 60));
@@ -432,15 +356,25 @@ function escapeHtml(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function quoteDateLabel(opts: QuoteFormatOptions) {
+  const value = opts.quoteDate?.trim() || new Date().toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(`${value}T12:00:00`);
+  // Conserva el texto explícito si no representa una fecha de calendario válida.
+  if (date.getFullYear() !== year || date.getMonth() + 1 !== month || date.getDate() !== day) return value;
+  return fmtDate(value, opts.lang);
+}
+
 export function formatQuoteText(
   input: PrintQuoteInput,
   result: PrintQuoteResult,
   opts: QuoteFormatOptions,
 ): string {
-  const labels = QUOTE_LABELS[opts.lang] || QUOTE_LABELS.es;
+  const labels = quoteLabels(opts.lang);
   const workshop = opts.workshopName?.trim() || 'Filoteca';
   const jobTitle = input.jobName?.trim() || labels.untitled;
-  const dateText = opts.quoteDate?.trim() || new Date().toISOString().slice(0, 10);
+  const dateText = quoteDateLabel(opts);
   const lines: string[] = [];
 
   lines.push(`${workshop} — ${labels.quoteTitle}`);
@@ -452,14 +386,14 @@ export function formatQuoteText(
   lines.push(`${labels.currency}: ${opts.currency}`);
   lines.push(`${labels.units}: ${result.batchUnits}`);
   lines.push(`${labels.printTime}: ${formatDurationHours(result.printHours)}`);
-  lines.push(`${labels.totalFilament}: ${result.totalMaterialGrams.toFixed(1)} ${labels.gramsUnit}`);
+  lines.push(`${labels.totalFilament}: ${decimal(result.totalMaterialGrams, 1, opts.lang)} ${labels.gramsUnit}`);
 
   if (result.materialBreakdown.length > 0) {
     lines.push('');
     lines.push(`${labels.materials}:`);
     for (const m of result.materialBreakdown) {
       lines.push(
-        `  - ${m.name}: ${m.effectiveGrams.toFixed(1)} ${labels.gramsUnit} (${opts.formatMoney(m.cost)})`,
+        `  - ${m.name}: ${decimal(m.effectiveGrams, 1, opts.lang)} ${labels.gramsUnit} (${opts.formatMoney(m.cost)})`,
       );
     }
   }
@@ -488,11 +422,11 @@ export function formatQuoteHtml(
   result: PrintQuoteResult,
   opts: QuoteFormatOptions,
 ): string {
-  const labels = QUOTE_LABELS[opts.lang] || QUOTE_LABELS.es;
-  const langAttr = opts.lang === 'en' || opts.lang === 'pt' ? opts.lang : 'es';
+  const labels = quoteLabels(opts.lang);
+  const langAttr = opts.lang === 'en' || opts.lang === 'pt' || opts.lang === 'it' || opts.lang === 'de' || opts.lang === 'fr' ? opts.lang : 'es';
   const workshop = escapeHtml(opts.workshopName?.trim() || 'Filoteca');
   const jobTitle = escapeHtml(input.jobName?.trim() || labels.untitled);
-  const dateText = escapeHtml(opts.quoteDate?.trim() || new Date().toISOString().slice(0, 10));
+  const dateText = escapeHtml(quoteDateLabel(opts));
   const currency = escapeHtml(opts.currency);
   const clientRow = opts.clientName?.trim()
     ? `<div><span class="meta-label">${escapeHtml(labels.client)}:</span> ${escapeHtml(opts.clientName.trim())}</div>`
@@ -504,7 +438,7 @@ export function formatQuoteHtml(
   const materialRows = result.materialBreakdown
     .map(
       (m) =>
-        `<tr><td>${escapeHtml(m.name)}</td><td class="num">${escapeHtml(m.effectiveGrams.toFixed(1))} ${escapeHtml(labels.gramsUnit)}</td><td class="num">${escapeHtml(opts.formatMoney(m.cost))}</td></tr>`,
+        `<tr><td>${escapeHtml(m.name)}</td><td class="num">${escapeHtml(decimal(m.effectiveGrams, 1, opts.lang))} ${escapeHtml(labels.gramsUnit)}</td><td class="num">${escapeHtml(opts.formatMoney(m.cost))}</td></tr>`,
     )
     .join('');
 
@@ -610,7 +544,7 @@ export function formatQuoteHtml(
       </div>
       <div class="stat">
         <div class="stat-label">${escapeHtml(labels.totalFilament)}</div>
-        <div class="stat-val">${escapeHtml(result.totalMaterialGrams.toFixed(1))} ${escapeHtml(labels.gramsUnit)}</div>
+        <div class="stat-val">${escapeHtml(decimal(result.totalMaterialGrams, 1, opts.lang))} ${escapeHtml(labels.gramsUnit)}</div>
       </div>
     </section>
 

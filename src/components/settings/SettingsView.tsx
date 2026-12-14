@@ -1,3 +1,4 @@
+import { paletteColorName } from '../../lib/palette';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Moon,
@@ -25,26 +26,46 @@ import {
   Heart,
   CreditCard,
   ExternalLink,
+  Palette,
+  Plus,
+  RotateCcw,
 } from 'lucide-react';
-import type { ExportBundle, ThemePref } from '../../shared/types';
+import {
+  DEFAULT_CUSTOM_COLORS,
+  type AccentPalette,
+  type ExportBundle,
+  type Language,
+  type ThemePref,
+} from '../../shared/types';
 import { useStore } from '../../store/useStore';
 import { useI18n } from '../../lib/i18n';
 import { api, isDesktop } from '../../lib/api';
 import { rollsToCsv, parseRollsCsv } from '../../lib/export';
-import { sanitizeRoll, todayIso } from '../../lib/roll';
+import { todayIso } from '../../lib/roll';
+
+function renderInterpolated(
+  text: string,
+  nodes: Record<string, React.ReactNode>,
+): React.ReactNode[] {
+  return text.split(/(\[\[[A-Z0-9_]+\]\])/g).map((part, idx) =>
+    part in nodes ? <React.Fragment key={idx}>{nodes[part]}</React.Fragment> : part,
+  );
+}
 
 export function SettingsView() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const settings = useStore((s) => s.settings);
   const setSetting = useStore((s) => s.setSetting);
-  const rolls = useStore((s) => s.rolls);
-  const usage = useStore((s) => s.usage);
-  const shopping = useStore((s) => s.shopping);
   const toast = useStore((s) => s.toast);
   const clearSeed = useStore((s) => s.clearSeed);
   const loadSeed = useStore((s) => s.loadSeed);
-  const replaceAll = useStore((s) => s.replaceAll);
   const mergeRolls = useStore((s) => s.mergeRolls);
+  const addCustomColor = useStore((s) => s.addCustomColor);
+  const deleteCustomColor = useStore((s) => s.deleteCustomColor);
+  const resetCustomColors = useStore((s) => s.resetCustomColors);
+
+  const [newColorName, setNewColorName] = useState('');
+  const [newColorHex, setNewColorHex] = useState('#2255b4');
 
   const [dbPath, setDbPath] = useState<string>('');
   const [detectedProcesses, setDetectedProcesses] = useState<string[]>([]);
@@ -89,8 +110,8 @@ export function SettingsView() {
     if (res.ok && res.data) {
       toast({
         kind: 'success',
-        title: 'Copia de seguridad guardada',
-        body: `Archivo guardado en: ${res.data}`,
+        title: t('settingsBackupSavedTitle'),
+        body: t('settingsBackupSavedBody', { path: res.data }),
       });
     }
   };
@@ -100,22 +121,21 @@ export function SettingsView() {
     if (res.ok && res.data) {
       toast({
         kind: 'success',
-        title: 'Copia de seguridad restaurada',
-        body: 'La base de datos se ha restablecido correctamente.',
+        title: t('settingsBackupRestoredTitle'),
+        body: t('settingsBackupRestoredBody'),
       });
       useStore.getState().load();
     } else if (!res.ok) {
       toast({
         kind: 'error',
-        title: 'Error al restaurar',
+        title: t('settingsBackupRestoreErrTitle'),
         body: res.error,
       });
     }
   };
 
   const handleExportJson = async () => {
-    const orders = useStore.getState().orders;
-    const gcodeJobs = useStore.getState().gcodeJobs;
+    const { rolls, usage, shopping, orders, gcodeJobs } = useStore.getState();
     const bundle: ExportBundle = {
       app: 'filoteca',
       version: 2,
@@ -132,24 +152,25 @@ export function SettingsView() {
       { name: 'Filoteca JSON', extensions: ['json'] },
     ]);
     if (res.ok && res.data) {
-      toast({ kind: 'success', title: 'Exportación completada', body: res.data });
+      toast({ kind: 'success', title: t('settingsExportJsonOkTitle'), body: res.data });
     }
   };
 
   const handleExportCsv = async () => {
+    const { rolls } = useStore.getState();
     const csvStr = rollsToCsv(rolls);
     const dateStr = todayIso();
     const res = await api.file.save(csvStr, `filoteca-rollos-${dateStr}.csv`, [
-      { name: 'CSV Filamento', extensions: ['csv'] },
+      { name: t('settingsFilterFilamentCsv'), extensions: ['csv'] },
     ]);
     if (res.ok && res.data) {
-      toast({ kind: 'success', title: 'CSV exportado', body: res.data });
+      toast({ kind: 'success', title: t('settingsExportCsvOkTitle'), body: res.data });
     }
   };
 
   const handleImportFile = async () => {
     const res = await api.file.open([
-      { name: 'Archivos compatibles (JSON, CSV)', extensions: ['json', 'csv'] },
+      { name: t('settingsFilterImportFiles'), extensions: ['json', 'csv'] },
     ]);
     if (!res.ok || !res.data) return;
 
@@ -161,11 +182,11 @@ export function SettingsView() {
           await mergeRolls(parsed.rolls, parsed.usage || []);
           toast({
             kind: 'success',
-            title: 'Importación exitosa',
-            body: `Se incorporaron ${parsed.rolls.length} rollos desde el archivo JSON.`,
+            title: t('settingsImportJsonOkTitle'),
+            body: t('settingsImportJsonOkBody', { count: parsed.rolls.length }),
           });
         } else {
-          throw new Error('Formato JSON no reconocido.');
+          throw new Error(t('settingsImportJsonBadErr'));
         }
       } else if (name.endsWith('.csv')) {
         const parsed = parseRollsCsv(content);
@@ -173,17 +194,17 @@ export function SettingsView() {
           await mergeRolls(parsed, []);
           toast({
             kind: 'success',
-            title: 'Importación CSV exitosa',
-            body: `Se agregaron ${parsed.length} rollos desde el archivo CSV.`,
+            title: t('settingsImportCsvOkTitle'),
+            body: t('settingsImportCsvOkBody', { count: parsed.length }),
           });
         } else {
-          throw new Error('No se encontraron filas válidas en el CSV.');
+          throw new Error(t('settingsImportCsvBadErr'));
         }
       }
     } catch (e) {
       toast({
         kind: 'error',
-        title: 'Error de importación',
+        title: t('settingsImportErrTitle'),
         body: (e as Error).message,
       });
     }
@@ -191,33 +212,33 @@ export function SettingsView() {
 
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 max-w-4xl mx-auto workbench-bg">
-      {/* Header */}
+      {/* Cabecera */}
       <div>
         <span className="text-xs font-mono text-muted uppercase tracking-wider block">
-          Configuración general
+          {t('settingsGeneralSub')}
         </span>
         <h2 className="font-display font-bold text-2xl text-text">
-          Ajustes de Taller
+          {t('settingsWorkshopTitle')}
         </h2>
       </div>
 
-      {/* Theme selection */}
+      {/* Selección de tema */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-3">
-        <label className="label">Tema de interfaz</label>
+        <label className="label">{t('settingsThemeSection')}</label>
         <div className="grid grid-cols-3 gap-3">
           {(
             [
-              ['system', 'Sistema', Monitor],
-              ['dark', 'Modo Oscuro', Moon],
-              ['light', 'Modo Claro', Sun],
-            ] as [ThemePref, string, any][]
-          ).map(([t, label, Icon]) => (
+              ['system', t('tourThemeSystem'), Monitor],
+              ['dark', t('tourThemeDark'), Moon],
+              ['light', t('tourThemeLight'), Sun],
+            ] as [ThemePref, string, React.ComponentType<{ size?: number }>][]
+          ).map(([themeKey, label, Icon]) => (
             <button
-              key={t}
+              key={themeKey}
               type="button"
-              onClick={() => setSetting('theme', t)}
+              onClick={() => setSetting('theme', themeKey)}
               className={`p-3.5 rounded-xl border flex flex-col items-center gap-2 transition-all cursor-pointer ${
-                settings.theme === t
+                settings.theme === themeKey
                   ? 'bg-accent/15 border-accent text-accent-text font-bold shadow-xs'
                   : 'bg-surface-2 border-line text-muted hover:text-text'
               }`}
@@ -227,6 +248,52 @@ export function SettingsView() {
             </button>
           ))}
         </div>
+
+        <div className="pt-3 border-t border-line/60 space-y-2.5">
+          <div>
+            <label className="label flex items-center gap-1.5 mb-0.5">
+              <Palette size={14} className="text-accent-text" />
+              <span>{t('settingsAccentTitle')}</span>
+            </label>
+            <p className="text-xs text-muted">{t('settingsAccentDesc')}</p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            {(
+              [
+                ['lime', t('accentLime'), '#c6f45e'],
+                ['cyan', t('accentCyan'), '#38bdf8'],
+                ['orange', t('accentOrange'), '#fb923c'],
+                ['emerald', t('accentEmerald'), '#34d399'],
+                ['violet', t('accentViolet'), '#a78bfa'],
+                ['amber', t('accentAmber'), '#fbbf24'],
+              ] as [AccentPalette, string, string][]
+            ).map(([paletteKey, label, swatchHex]) => {
+              const active = (settings.accentPalette || 'lime') === paletteKey;
+              return (
+                <button
+                  key={paletteKey}
+                  type="button"
+                  data-testid={`settings-accent-${paletteKey}`}
+                  onClick={() => setSetting('accentPalette', paletteKey)}
+                  className={`px-3 py-2.5 rounded-xl border flex items-center justify-between gap-2 text-left transition-all cursor-pointer ${
+                    active
+                      ? 'bg-accent/15 border-accent text-accent-text font-bold shadow-xs'
+                      : 'bg-surface-2 border-line text-muted hover:text-text'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0 shadow-xs"
+                      style={{ backgroundColor: swatchHex }}
+                    />
+                    <span className="text-xs truncate">{label}</span>
+                  </span>
+                  {active && <Check size={14} className="shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {/* Idioma y Tour de bienvenida */}
@@ -234,23 +301,29 @@ export function SettingsView() {
         <div>
           <label className="label flex items-center gap-1.5">
             <Globe size={16} className="text-accent-text" />
-            <span>Idioma de la interfaz / Language</span>
+            <span>{t('settingsLanguageSection')}</span>
           </label>
           <p className="text-xs text-muted mt-0.5">
-            Selecciona el idioma principal para las pestañas y guías del taller.
+            {t('settingsLanguageSectionDesc')}
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
-          {[
-            { code: 'es', label: 'Español', flag: '🇨🇴' },
-            { code: 'en', label: 'English', flag: '🇺🇸' },
-            { code: 'pt', label: 'Português', flag: '🇧🇷' },
-          ].map((l) => (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {(
+            [
+              { code: 'es', label: 'Español', flag: '🇨🇴' },
+              { code: 'en', label: 'English', flag: '🇺🇸' },
+              { code: 'pt', label: 'Português', flag: '🇧🇷' },
+              { code: 'it', label: 'Italiano', flag: '🇮🇹' },
+              { code: 'de', label: 'Deutsch', flag: '🇩🇪' },
+              { code: 'fr', label: 'Français', flag: '🇫🇷' },
+            ] as { code: Language; label: string; flag: string }[]
+          ).map((l) => (
             <button
               key={l.code}
               type="button"
-              onClick={() => setSetting('language', l.code as any)}
+              data-testid={`settings-language-${l.code}`}
+              onClick={() => setSetting('language', l.code as Language)}
               className={`p-3 rounded-xl border flex items-center justify-center gap-2 transition-all cursor-pointer ${
                 (settings.language || 'es') === l.code
                   ? 'bg-accent/15 border-accent text-accent-text font-bold shadow-xs'
@@ -265,30 +338,141 @@ export function SettingsView() {
 
         <div className="pt-3 border-t border-line/60 flex items-center justify-between">
           <div>
-            <span className="text-xs font-medium text-text block">Tour interactivo de bienvenida</span>
+            <span className="text-xs font-medium text-text block">{t('settingsTourTitle')}</span>
             <span className="text-[11px] text-faint">
-              Vuelve a ver la guía de introducción paso a paso cuando quieras.
+              {t('settingsTourDesc')}
             </span>
           </div>
           <button
             type="button"
             onClick={() => {
               setSetting('onboardingCompleted', false);
-              toast({ kind: 'info', title: 'Tour reiniciado', body: 'Mostrando guía de bienvenida...' });
+              toast({ kind: 'info', title: t('settingsTourResetToastTitle'), body: t('settingsTourResetToastBody') });
             }}
             className="px-3.5 py-2 rounded-xl bg-surface-2 hover:bg-surface-3 text-xs font-medium text-text border border-line transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <Sparkles size={14} className="text-accent-text" />
-            <span>Repetir tour</span>
+            <span>{t('settingsRepeatTourBtn')}</span>
           </button>
         </div>
       </div>
 
-      {/* Stock thresholds */}
+      {/* Paleta de Colores del Taller */}
+      <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-text font-bold text-sm">
+            <Palette size={16} className="text-accent-text" />
+            <span>{t('settingsPaletteTitle')}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => resetCustomColors()}
+            className="text-[11px] text-faint hover:text-crit-text flex items-center gap-1 transition-colors cursor-pointer"
+            title={t('settingsPaletteResetTitle')}
+          >
+            <RotateCcw size={12} />
+            <span>{t('settingsPaletteResetBtn')}</span>
+          </button>
+        </div>
+
+        <p className="text-xs text-muted leading-relaxed">
+          {t('settingsPaletteDesc')}
+        </p>
+
+        {/* Formulario para añadir color */}
+        <div className="p-3.5 rounded-xl bg-surface-2/60 border border-line flex flex-wrap sm:flex-nowrap items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
+            <input
+              type="color"
+              value={newColorHex}
+              onChange={(e) => setNewColorHex(e.target.value)}
+              className="swatch"
+              title={t('settingsPalettePickColor')}
+            />
+            <input
+              type="text"
+              value={newColorHex}
+              onChange={(e) => setNewColorHex(e.target.value)}
+              className="field font-mono text-xs uppercase w-24 shrink-0"
+              placeholder="#RRGGBB"
+            />
+          </div>
+
+          <input
+            type="text"
+            value={newColorName}
+            onChange={(e) => setNewColorName(e.target.value)}
+            placeholder={t('settingsPaletteNamePlaceholder')}
+            className="field flex-1"
+            onKeyDown={async (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                if (!newColorName.trim()) return;
+                await addCustomColor({ name: newColorName.trim(), hex: newColorHex });
+                setNewColorName('');
+              }
+            }}
+          />
+
+          <button
+            type="button"
+            onClick={async () => {
+              if (!newColorName.trim()) {
+                toast({ kind: 'warn', title: t('settingsPaletteMissingNameTitle'), body: t('settingsPaletteMissingNameBody') });
+                return;
+              }
+              await addCustomColor({ name: newColorName.trim(), hex: newColorHex });
+              setNewColorName('');
+            }}
+            className="px-4 py-2 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs shrink-0 cursor-pointer"
+          >
+            <Plus size={14} />
+            <span>{t('settingsPaletteAddBtn')}</span>
+          </button>
+        </div>
+
+        {/* Grilla de colores */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 pt-1">
+          {((settings.customColors && settings.customColors.length > 0) ? settings.customColors : DEFAULT_CUSTOM_COLORS).map((c) => (
+            <div
+              key={c.id || c.hex}
+              className="flex items-center justify-between p-2.5 rounded-xl bg-surface-2 border border-line hover:border-line-strong transition-all group"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className="w-5 h-5 rounded-lg border border-line shrink-0 shadow-2xs"
+                  style={{ backgroundColor: c.hex }}
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-text truncate" title={paletteColorName(c, lang)}>
+                    {paletteColorName(c, lang)}
+                  </div>
+                  <div className="font-mono text-[10px] text-faint uppercase">
+                    {c.hex}
+                  </div>
+                </div>
+              </div>
+
+              {((settings.customColors && settings.customColors.length > 0) ? settings.customColors : DEFAULT_CUSTOM_COLORS).length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => c.id && deleteCustomColor(c.id)}
+                  className="p-1 rounded-md text-faint hover:text-crit-text hover:bg-crit/10 transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
+                  title={t('settingsPaletteDeleteTitle', { name: paletteColorName(c, lang) })}
+                >
+                  <Trash2 size={13} />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Umbrales de existencias */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
         <div className="flex items-center gap-2 text-text font-bold text-sm">
           <Sliders size={16} className="text-accent-text" />
-          <span>Umbrales de Alerta de Filamento</span>
+          <span>{t('settingsThresholdsTitle')}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -296,7 +480,7 @@ export function SettingsView() {
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-medium text-warn-text flex items-center gap-1.5">
                 <AlertTriangle size={14} />
-                <span>Bajo Stock (Reserva)</span>
+                <span>{t('settingsThresholdLowTitle')}</span>
               </span>
               <span className="font-mono text-xs font-bold text-text">
                 {settings.lowThreshold}%
@@ -312,7 +496,7 @@ export function SettingsView() {
               className="w-full accent-warn cursor-pointer"
             />
             <span className="text-[11px] text-faint block mt-1">
-              La bobina muestra aro ámbar y capa delgada al alcanzar este porcentaje.
+              {t('settingsThresholdLowDesc')}
             </span>
           </div>
 
@@ -320,7 +504,7 @@ export function SettingsView() {
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-medium text-crit-text flex items-center gap-1.5">
                 <AlertTriangle size={14} />
-                <span>Stock Crítico</span>
+                <span>{t('settingsThresholdCritTitle')}</span>
               </span>
               <span className="font-mono text-xs font-bold text-text">
                 {settings.criticalThreshold}%
@@ -336,7 +520,7 @@ export function SettingsView() {
               className="w-full accent-crit cursor-pointer"
             />
             <span className="text-[11px] text-faint block mt-1">
-              Pulso activo y advertencia marcada para evitar impresiones fallidas.
+              {t('settingsThresholdCritDesc')}
             </span>
           </div>
         </div>
@@ -346,11 +530,11 @@ export function SettingsView() {
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
         <div className="flex items-center gap-2 text-text font-bold text-sm">
           <Truck size={16} className="text-accent-text" />
-          <span>Tiempos de Reabastecimiento (Global)</span>
+          <span>{t('settingsReplenishTitle')}</span>
         </div>
 
         <p className="text-xs text-muted leading-relaxed">
-          Configuración por defecto para calcular fechas límite de compra y predecir cuándo pedir antes de que se agote el stock. Se puede personalizar por producto en la pestaña Reabastecimiento.
+          {t('settingsReplenishDesc')}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -358,10 +542,12 @@ export function SettingsView() {
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-text flex items-center gap-1.5">
                 <Clock size={14} className="text-muted" />
-                <span>Tiempo de entrega típico</span>
+                <span>{t('settingsDeliveryDaysLabel')}</span>
               </span>
               <span className="font-mono text-xs font-bold text-accent-text">
-                {settings.defaultDeliveryDays ?? 6} días
+                {(settings.defaultDeliveryDays ?? 6) === 1
+                  ? t('daysCountOne', { count: 1 })
+                  : t('settingsDaysCount', { days: settings.defaultDeliveryDays ?? 6 })}
               </span>
             </div>
             <input
@@ -374,7 +560,7 @@ export function SettingsView() {
               className="w-full accent-accent cursor-pointer"
             />
             <span className="text-[11px] text-faint block">
-              Días que tarda en llegar un pedido desde que lo compras (6 días por defecto).
+              {t('settingsDeliveryDaysDesc')}
             </span>
           </div>
 
@@ -382,10 +568,12 @@ export function SettingsView() {
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-text flex items-center gap-1.5">
                 <ShieldCheck size={14} className="text-ok" />
-                <span>Margen de seguridad</span>
+                <span>{t('settingsSafetyMarginLabel')}</span>
               </span>
               <span className="font-mono text-xs font-bold text-ok">
-                {settings.defaultSafetyMarginDays ?? 2} días
+                {(settings.defaultSafetyMarginDays ?? 2) === 1
+                  ? t('daysCountOne', { count: 1 })
+                  : t('settingsDaysCount', { days: settings.defaultSafetyMarginDays ?? 2 })}
               </span>
             </div>
             <input
@@ -398,26 +586,26 @@ export function SettingsView() {
               className="w-full accent-ok cursor-pointer"
             />
             <span className="text-[11px] text-faint block">
-              Días de holgura preventiva ante retrasos de paquetería (2 días por defecto).
+              {t('settingsSafetyMarginDesc')}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Anycubic Slicer Next / Slicer Integration */}
+      {/* Integración con Anycubic Slicer Next y otros laminadores */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-text font-bold text-sm">
             <Printer size={16} className="text-accent-text" />
-            <span>Conectar con Anycubic Slicer Next (y otros laminadores)</span>
+            <span>{t('settingsSlicerTitle')}</span>
           </div>
           <span className="px-2 py-0.5 rounded-md bg-accent/15 border border-accent/30 text-accent-text text-[10px] font-mono uppercase tracking-wider font-bold">
-            Automático
+            {t('settingsSlicerBadgeAuto')}
           </span>
         </div>
 
         <p className="text-xs text-muted leading-relaxed">
-          Registra tus consumos de filamento automáticamente desde el laminador al terminar de cortar la pieza, sin tener que anotar los gramos a mano.
+          {t('settingsSlicerDesc')}
         </p>
 
         {/* Modo Acompañante */}
@@ -425,7 +613,7 @@ export function SettingsView() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-accent" />
-              <span className="text-xs font-bold text-text">Modo Acompañante (Slicer Companion)</span>
+              <span className="text-xs font-bold text-text">{t('settingsCompanionTitle')}</span>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
               <input
@@ -439,12 +627,12 @@ export function SettingsView() {
           </div>
 
           <p className="text-xs text-muted leading-relaxed">
-            Filoteca detecta cuando abres tu laminador y se prepara en segundo plano sin robar el foco de Windows. Al cerrar el laminador, te pregunta qué archivos mandaste a imprimir para descontarlos en 1 clic.
+            {t('settingsCompanionDesc')}
           </p>
 
           <div className="space-y-3 pt-2 border-t border-line/60">
             <div>
-              <span className="text-xs font-medium text-text block mb-1">Nombre del proceso ejecutable del laminador:</span>
+              <span className="text-xs font-medium text-text block mb-1">{t('settingsCompanionExeLabel')}</span>
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -473,14 +661,14 @@ export function SettingsView() {
                         setDetectedProcesses(res.data);
                         toast({
                           kind: 'success',
-                          title: 'Procesos encontrados',
-                          body: `Se detectaron: ${res.data.join(', ')}`,
+                          title: t('settingsCompanionFoundTitle'),
+                          body: t('settingsCompanionFoundBody', { list: res.data.join(', ') }),
                         });
                       } else {
                         toast({
                           kind: 'info',
-                          title: 'Ningún laminador abierto',
-                          body: 'Abre Anycubic Slicer Next u OrcaSlicer para detectarlo.',
+                          title: t('settingsCompanionNoneTitle'),
+                          body: t('settingsCompanionNoneBody'),
                         });
                       }
                     } finally {
@@ -490,13 +678,13 @@ export function SettingsView() {
                   disabled={scanningProcesses}
                   className="px-3 py-2 rounded-xl bg-surface-3 hover:bg-surface-2 border border-line text-xs font-semibold text-text shrink-0 cursor-pointer transition-colors"
                 >
-                  {scanningProcesses ? 'Buscando...' : 'Detectar procesos'}
+                  {scanningProcesses ? t('settingsCompanionScanningBtn') : t('settingsCompanionDetectBtn')}
                 </button>
               </div>
 
               {detectedProcesses.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                  <span className="text-[11px] text-faint">Detectados:</span>
+                  <span className="text-[11px] text-faint">{t('settingsCompanionDetectedLabel')}</span>
                   {detectedProcesses.map((proc) => (
                     <button
                       key={proc}
@@ -530,8 +718,8 @@ export function SettingsView() {
                   className="mt-0.5 rounded border-line text-accent focus:ring-accent"
                 />
                 <div>
-                  <span className="font-semibold text-text block">Abrir en segundo plano</span>
-                  <span className="text-faint text-[11px]">Se inicia silenciosamente sin robar el foco de Windows.</span>
+                  <span className="font-semibold text-text block">{t('settingsCompanionAutoOpenTitle')}</span>
+                  <span className="text-faint text-[11px]">{t('settingsCompanionAutoOpenDesc')}</span>
                 </div>
               </label>
 
@@ -543,8 +731,8 @@ export function SettingsView() {
                   className="mt-0.5 rounded border-line text-accent focus:ring-accent"
                 />
                 <div>
-                  <span className="font-semibold text-text block">Preguntar al cerrar</span>
-                  <span className="text-faint text-[11px]">Muestra modal con los archivos laminados para confirmar.</span>
+                  <span className="font-semibold text-text block">{t('settingsCompanionPromptTitle')}</span>
+                  <span className="text-faint text-[11px]">{t('settingsCompanionPromptDesc')}</span>
                 </div>
               </label>
             </div>
@@ -556,14 +744,20 @@ export function SettingsView() {
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-text flex items-center gap-1.5">
               <FolderOpen size={14} className="text-accent-text" />
-              <span>Vigilancia automática en tiempo real</span>
+              <span>{t('settingsWatchTitle')}</span>
             </span>
             <span className="text-[10px] font-mono text-ok flex items-center gap-1 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-              <Check size={12} /> Anycubic + OrcaSlicer Activo
+              <Check size={12} /> {t('settingsWatchBadgeActive')}
             </span>
           </div>
           <p className="text-xs text-muted">
-            Filoteca vigila recursivamente las carpetas temporales de <code className="text-accent-text font-mono text-[11px]">Anycubic Slicer Next</code> y <code className="text-accent-text font-mono text-[11px]">OrcaSlicer</code> en segundo plano. Si usas una carpeta personalizada adicional, puedes configurarla abajo:
+            {renderInterpolated(
+              t('settingsWatchDesc', { slicer1: '[[S1]]', slicer2: '[[S2]]' }),
+              {
+                '[[S1]]': <code className="text-accent-text font-mono text-[11px]">Anycubic Slicer Next</code>,
+                '[[S2]]': <code className="text-accent-text font-mono text-[11px]">OrcaSlicer</code>,
+              },
+            )}
           </p>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -571,7 +765,7 @@ export function SettingsView() {
               type="text"
               readOnly
               value={settings.watchedGcodeFolder || ''}
-              placeholder="Ninguna carpeta seleccionada"
+              placeholder={t('settingsWatchPlaceholder')}
               className="field flex-1 font-mono text-xs text-muted bg-surface-1 select-all"
             />
             <div className="flex gap-2">
@@ -583,15 +777,15 @@ export function SettingsView() {
                     await setSetting('watchedGcodeFolder', res.data);
                     toast({
                       kind: 'success',
-                      title: 'Carpeta vigilada configurada',
-                      body: `Se vigilará: ${res.data}`,
+                      title: t('settingsWatchSetTitle'),
+                      body: t('settingsWatchSetBody', { path: res.data }),
                     });
                   }
                 }}
                 className="px-3.5 py-2 rounded-xl bg-surface-3 hover:bg-surface-2 border border-line text-xs font-semibold text-text flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
               >
                 <FolderOpen size={14} className="text-muted" />
-                <span>Examinar...</span>
+                <span>{t('settingsWatchBrowseBtn')}</span>
               </button>
               {settings.watchedGcodeFolder && (
                 <button
@@ -600,12 +794,12 @@ export function SettingsView() {
                     await setSetting('watchedGcodeFolder', '');
                     toast({
                       kind: 'info',
-                      title: 'Carpeta vigilada desactivada',
-                      body: 'Ya no se vigilarán archivos exportados.',
+                      title: t('settingsWatchDisabledTitle'),
+                      body: t('settingsWatchDisabledBody'),
                     });
                   }}
                   className="px-3 py-2 rounded-xl bg-surface-3 hover:bg-crit-soft hover:text-crit-text border border-line text-xs text-muted transition-colors cursor-pointer"
-                  title="Desactivar vigilancia"
+                  title={t('settingsWatchDisableTitle')}
                 >
                   <Trash2 size={14} />
                 </button>
@@ -614,26 +808,46 @@ export function SettingsView() {
           </div>
         </div>
 
-        {/* Option 2: Post-processing script (The cleanest) */}
+        {/* Opción 2: script de posprocesado */}
         <div className="p-4 rounded-xl bg-surface-2/60 border border-line space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-text flex items-center gap-1.5">
               <Terminal size={14} className="text-accent-text" />
-              <span>2. Post-processing script en el Slicer (Recomendado)</span>
+              <span>{t('settingsPostProcTitle')}</span>
             </span>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-accent/20 text-accent-text font-bold">
-              Directo
+              {t('settingsPostProcBadge')}
             </span>
           </div>
 
           <p className="text-xs text-muted leading-relaxed">
-            Llama a Filoteca al terminar de exportar en <strong>Anycubic Slicer Next</strong>, <strong>OrcaSlicer</strong>, <strong>Bambu Studio</strong> o <strong>PrusaSlicer</strong>.
+            {renderInterpolated(
+              t('settingsPostProcDesc', { s1: '[[S1]]', s2: '[[S2]]', s3: '[[S3]]', s4: '[[S4]]' }),
+              {
+                '[[S1]]': <strong>Anycubic Slicer Next</strong>,
+                '[[S2]]': <strong>OrcaSlicer</strong>,
+                '[[S3]]': <strong>Bambu Studio</strong>,
+                '[[S4]]': <strong>PrusaSlicer</strong>,
+              },
+            )}
           </p>
 
           <ol className="text-xs text-muted space-y-1.5 list-decimal list-inside pl-1">
-            <li>Abre Anycubic Slicer Next y entra en <strong>Ajustes de impresión</strong> (Print Settings).</li>
-            <li>En la pestaña <strong>Opciones de salida</strong> (Output options), busca el campo <strong>Post-processing scripts</strong>.</li>
-            <li>Pega exactamente la siguiente línea:</li>
+            <li>
+              {renderInterpolated(t('settingsPostProcStep1', { bold: '[[BOLD]]' }), {
+                '[[BOLD]]': <strong>{t('settingsPostProcStep1Bold')}</strong>,
+              })}
+            </li>
+            <li>
+              {renderInterpolated(
+                t('settingsPostProcStep2', { bold1: '[[BOLD1]]', bold2: '[[BOLD2]]' }),
+                {
+                  '[[BOLD1]]': <strong>{t('settingsPostProcStep2Bold1')}</strong>,
+                  '[[BOLD2]]': <strong>{t('settingsPostProcStep2Bold2')}</strong>,
+                },
+              )}
+            </li>
+            <li>{t('settingsPostProcStep3')}</li>
           </ol>
 
           <div className="relative group">
@@ -647,37 +861,41 @@ export function SettingsView() {
                 navigator.clipboard.writeText(cmd);
                 toast({
                   kind: 'success',
-                  title: 'Comando copiado',
-                  body: 'Pégalo en Ajustes de impresión → Opciones de salida → Post-processing scripts.',
+                  title: t('settingsPostProcCopiedTitle'),
+                  body: t('settingsPostProcCopiedBody'),
                 });
               }}
               className="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-surface-2 hover:bg-accent hover:text-accent-ink border border-line text-[11px] font-medium flex items-center gap-1 text-muted transition-all cursor-pointer shadow-xs"
             >
               <Copy size={12} />
-              <span>Copiar</span>
+              <span>{t('settingsCopyBtn')}</span>
             </button>
           </div>
           <span className="text-[11px] text-faint block">
-            Nota: Si usas la versión instalada en Windows, también puedes usar la ruta completa: <code className="font-mono text-muted">%LOCALAPPDATA%\Programs\filoteca\Filoteca.exe --importar-gcode "[output_filepath]"</code>
+            {t('settingsPostProcWinNote')} <code className="font-mono text-muted">%LOCALAPPDATA%\Programs\filoteca\Filoteca.exe --importar-gcode "[output_filepath]"</code>
           </span>
         </div>
 
-        {/* Option 3: Drag & Drop */}
+        {/* Opción 3: arrastrar y soltar */}
         <div className="p-3.5 rounded-xl bg-surface-2/40 border border-line flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
             <span className="text-base">🎯</span>
             <span className="text-muted">
-              <strong>Arrastrar y soltar:</strong> En cualquier momento puedes arrastrar un archivo <code className="font-mono text-text">.gcode</code> o <code className="font-mono text-text">.3mf</code> directamente sobre la ventana de Filoteca.
+              <strong>{t('settingsDragDropTitle')}</strong> {t('settingsDragDropBodyPre')}
+              <code className="font-mono text-text">.gcode</code>
+              {t('dropOverlayDescMid')}
+              <code className="font-mono text-text">.3mf</code>
+              {t('settingsDragDropBodyPost')}
             </span>
           </div>
         </div>
 
-        {/* Auto-log toggle */}
+        {/* Activación del registro automático */}
         <div className="flex items-center justify-between pt-1">
           <div>
-            <span className="text-xs font-bold text-text block">Descuento automático silencioso</span>
+            <span className="text-xs font-bold text-text block">{t('settingsAutoLogTitle')}</span>
             <span className="text-[11px] text-faint block">
-              Si está desactivado, siempre se muestra el diálogo para que confirmes la bobina o marques como pendiente.
+              {t('settingsAutoLogDesc')}
             </span>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
@@ -692,7 +910,7 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* System Tray */}
+      {/* Bandeja del sistema */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-text font-bold text-sm">
@@ -752,11 +970,11 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* Currency */}
+      {/* Moneda */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-3">
         <div className="flex items-center gap-2 text-text font-bold text-sm">
           <DollarSign size={16} className="text-ok" />
-          <span>Moneda e importes</span>
+          <span>{t('settingsCurrencySectionTitle')}</span>
         </div>
 
         <p className="text-xs text-muted">
@@ -776,7 +994,7 @@ export function SettingsView() {
                   : 'bg-surface-2 text-muted border-line hover:text-text'
               }`}
             >
-              {curr === 'COP' ? 'COP (Colombia)' : curr === 'BRL' ? t('settingsCurrencyBrl') : curr}
+              {curr === 'COP' ? t('settingsCurrencyCop') : curr === 'BRL' ? t('settingsCurrencyBrl') : curr}
             </button>
           ))}
           <input
@@ -785,26 +1003,26 @@ export function SettingsView() {
             value={settings.currency}
             onChange={(e) => setSetting('currency', e.target.value.toUpperCase())}
             className="field font-mono text-xs max-w-[90px] text-center"
-            placeholder="Otro"
+            placeholder={t('settingsCurrencyOtherPlaceholder')}
           />
         </div>
       </div>
 
-      {/* Database Backup & Restore */}
+      {/* Copia y restauración de la base de datos */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
         <div className="flex items-center gap-2 text-text font-bold text-sm">
           <Database size={16} className="text-accent-text" />
-          <span>Base de datos local (SQLite 100% Offline)</span>
+          <span>{t('settingsDbTitle')}</span>
         </div>
 
         <p className="text-xs text-muted leading-relaxed">
-          Tus datos se guardan en un archivo SQLite local en tu equipo, sin servidores externos ni cuentas.
+          {t('settingsDbDesc')}
         </p>
 
         {dbPath && (
           <div className="p-3 rounded-xl bg-surface-2/60 border border-line flex items-center justify-between text-xs">
             <div className="truncate mr-2">
-              <span className="text-faint block text-[10px] uppercase font-mono">Archivo de base de datos</span>
+              <span className="text-faint block text-[10px] uppercase font-mono">{t('settingsDbPathLabel')}</span>
               <span className="font-mono text-text select-all">{dbPath}</span>
             </div>
             {isDesktop && (
@@ -812,7 +1030,7 @@ export function SettingsView() {
                 type="button"
                 onClick={() => api.win.openDataFolder()}
                 className="p-1.5 rounded-lg text-muted hover:text-text hover:bg-surface-3 transition-colors shrink-0"
-                title="Abrir carpeta de datos"
+                title={t('settingsDbOpenFolderTitle')}
               >
                 <FolderOpen size={16} />
               </button>
@@ -827,7 +1045,7 @@ export function SettingsView() {
             className="px-4 py-2 rounded-xl bg-surface-2 hover:bg-surface-3 text-text border border-line font-medium text-xs flex items-center gap-2 transition-all cursor-pointer"
           >
             <Download size={14} className="text-muted" />
-            <span>Crear copia de seguridad (.db)</span>
+            <span>{t('settingsDbBackupBtn')}</span>
           </button>
 
           <button
@@ -836,20 +1054,20 @@ export function SettingsView() {
             className="px-4 py-2 rounded-xl bg-surface-2 hover:bg-surface-3 text-text border border-line font-medium text-xs flex items-center gap-2 transition-all cursor-pointer"
           >
             <Upload size={14} className="text-muted" />
-            <span>Restaurar copia de seguridad (.db)</span>
+            <span>{t('settingsDbRestoreBtn')}</span>
           </button>
         </div>
       </div>
 
-      {/* Import & Export JSON / CSV */}
+      {/* Importación y exportación JSON / CSV */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-3">
         <div className="flex items-center gap-2 text-text font-bold text-sm">
           <Download size={16} className="text-accent-text" />
-          <span>Importar y Exportar datos</span>
+          <span>{t('settingsDataSectionTitle')}</span>
         </div>
 
         <p className="text-xs text-muted">
-          Comparte o sincroniza tu inventario en formatos abiertos JSON o CSV para hojas de cálculo.
+          {t('settingsDataSectionDesc')}
         </p>
 
         <div className="flex flex-wrap gap-2.5 pt-1">
@@ -859,7 +1077,7 @@ export function SettingsView() {
             className="px-4 py-2 rounded-xl bg-surface-2 hover:bg-surface-3 text-text border border-line font-medium text-xs flex items-center gap-2 transition-all cursor-pointer"
           >
             <Download size={14} className="text-muted" />
-            <span>Exportar JSON completo</span>
+            <span>{t('settingsExportJsonBtn')}</span>
           </button>
 
           <button
@@ -868,7 +1086,7 @@ export function SettingsView() {
             className="px-4 py-2 rounded-xl bg-surface-2 hover:bg-surface-3 text-text border border-line font-medium text-xs flex items-center gap-2 transition-all cursor-pointer"
           >
             <Download size={14} className="text-muted" />
-            <span>Exportar rollos a CSV</span>
+            <span>{t('settingsExportCsvBtn')}</span>
           </button>
 
           <button
@@ -877,20 +1095,20 @@ export function SettingsView() {
             className="px-4 py-2 rounded-xl bg-accent text-accent-ink hover:bg-accent-strong font-semibold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-xs"
           >
             <Upload size={14} />
-            <span>Importar archivo (JSON / CSV)</span>
+            <span>{t('settingsImportFileBtn')}</span>
           </button>
         </div>
       </div>
 
-      {/* Seed Data Management */}
+      {/* Gestión de los datos de ejemplo */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-3">
         <div className="flex items-center gap-2 text-text font-bold text-sm">
           <RefreshCw size={16} className="text-muted" />
-          <span>Datos de ejemplo de taller</span>
+          <span>{t('settingsSeedTitle')}</span>
         </div>
 
         <p className="text-xs text-muted">
-          Los 15 rollos de demostración incluyen bobinas con varios niveles de llenado, colores y acabados.
+          {t('settingsSeedDesc')}
         </p>
 
         <div className="flex flex-wrap gap-2.5 pt-1">
@@ -900,7 +1118,7 @@ export function SettingsView() {
             className="px-4 py-2 rounded-xl bg-surface-2 hover:bg-surface-3 text-text border border-line font-medium text-xs flex items-center gap-2 transition-all cursor-pointer"
           >
             <RefreshCw size={14} className="text-muted" />
-            <span>Recargar rollos de ejemplo</span>
+            <span>{t('settingsSeedReloadBtn')}</span>
           </button>
 
           <button
@@ -909,12 +1127,12 @@ export function SettingsView() {
             className="px-4 py-2 rounded-xl bg-crit-soft text-crit-text hover:bg-crit/20 border border-crit/20 font-medium text-xs flex items-center gap-2 transition-all cursor-pointer"
           >
             <Trash2 size={14} />
-            <span>Borrar rollos de ejemplo</span>
+            <span>{t('settingsSeedClearBtn')}</span>
           </button>
         </div>
       </div>
 
-      {/* Support / Donations Section */}
+      {/* Ayuda y donaciones */}
       <div className="p-5 rounded-2xl bg-surface-1 border border-line shadow-xs space-y-4">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-crit/15 text-crit-text flex items-center justify-center shrink-0">
@@ -945,7 +1163,7 @@ export function SettingsView() {
                   {t('donateWompi')}
                 </div>
                 <div className="text-[11px] text-faint">
-                  Wompi · PSE · Nequi · Bancolombia
+                  {t('donateWompiMethods')}
                 </div>
               </div>
             </div>
@@ -966,7 +1184,7 @@ export function SettingsView() {
                   {t('donatePayPal')}
                 </div>
                 <div className="text-[11px] text-faint">
-                  PayPal · USD / EUR / Global
+                  {t('donatePayPalMethods')}
                 </div>
               </div>
             </div>
@@ -975,12 +1193,13 @@ export function SettingsView() {
         </div>
       </div>
 
-      {/* Footer Info */}
+      {/* Información al pie */}
       <div
         data-testid="settings-version-footer"
         className="pt-2 text-center text-xs text-faint font-mono"
       >
         Filoteca v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.0.0'} · {t('developedBy')} · {t('settingsVersionOffline')}
+        <p className="mt-1 font-sans text-muted">{t('contributorThanks')}</p>
       </div>
     </div>
   );

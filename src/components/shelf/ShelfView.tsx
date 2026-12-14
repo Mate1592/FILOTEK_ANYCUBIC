@@ -1,4 +1,4 @@
-import { motion, AnimatePresence, LayoutGroup } from 'motion/react';
+import { motion } from 'motion/react';
 import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   SlidersHorizontal,
@@ -6,15 +6,32 @@ import {
   RotateCcw,
   PackageOpen,
 } from 'lucide-react';
-import type { Material, Roll } from '../../shared/types';
+import type { Language, Material, Roll } from '../../shared/types';
 import { useStore, type SortKey } from '../../store/useStore';
-import { stockLevel, computeBackupRollIds } from '../../lib/roll';
+import { stockLevel, computeBackupRollIds, getMaterialLabel } from '../../lib/roll';
+import { useI18n } from '../../lib/i18n';
 import { SpoolCard } from '../spool/SpoolCard';
 import { QuickUseModal } from '../spool/QuickUseModal';
 import { PendingJobsDrawer } from '../gcode/PendingJobsDrawer';
 import { spoolViewer } from '../spool3d/SpoolViewerManager';
 
-const nameCollator = new Intl.Collator('es');
+const COLLATOR_LOCALE: Record<Language, string> = {
+  es: 'es',
+  en: 'en-US',
+  pt: 'pt-BR',
+  it: 'it-IT',
+  de: 'de-DE',
+  fr: 'fr-FR',
+};
+const nameCollatorCache = new Map<Language, Intl.Collator>();
+function getNameCollator(lang: Language): Intl.Collator {
+  let c = nameCollatorCache.get(lang);
+  if (!c) {
+    c = new Intl.Collator(COLLATOR_LOCALE[lang] ?? 'es');
+    nameCollatorCache.set(lang, c);
+  }
+  return c;
+}
 const VIRTUALIZE_THRESHOLD = 60;
 const OVERSCAN_ROWS = 2;
 const ROW_GAP = 20;
@@ -28,8 +45,11 @@ function getGridCols(width: number): number {
 }
 
 export function ShelfView() {
+  const { lang, t } = useI18n();
+  const nameCollator = useMemo(() => getNameCollator(lang), [lang]);
   const rolls = useStore((s) => s.rolls);
-  const settings = useStore((s) => s.settings);
+  const lowThreshold = useStore((s) => s.settings.lowThreshold);
+  const criticalThreshold = useStore((s) => s.settings.criticalThreshold);
   const query = useStore((s) => s.query);
   const filters = useStore((s) => s.filters);
   const setFilters = useStore((s) => s.setFilters);
@@ -50,20 +70,20 @@ export function ShelfView() {
   const [cols, setCols] = useState(() =>
     typeof window !== 'undefined' ? getGridCols(window.innerWidth) : 3,
   );
-  const [rowHeight, setRowHeight] = useState(368);
+  const [rowHeight, setRowHeight] = useState(404);
   const [visibleRange, setVisibleRange] = useState({ startRow: 0, endRow: 8 });
 
   const handleQuickUse = useCallback((r: Roll) => {
     setQuickUseRoll(r);
   }, []);
 
-  // Precompute backup roll IDs in O(N)
+  // Calcular de antemano los identificadores de rollos de reserva en O(N).
   const backupRollIds = useMemo(
-    () => computeBackupRollIds(rolls, { lowThreshold: settings.lowThreshold }),
-    [rolls, settings.lowThreshold],
+    () => computeBackupRollIds(rolls, { lowThreshold }),
+    [rolls, lowThreshold],
   );
 
-  // Extract distinct materials & brands from existing rolls
+  // Extraer los materiales y marcas distintos de los rollos existentes.
   const availableMaterials = useMemo(
     () => Array.from(new Set(rolls.map((r) => r.material))).sort(),
     [rolls],
@@ -73,42 +93,43 @@ export function ShelfView() {
     [rolls],
   );
 
-  // Filter & sort logic
+  // Filtrado y ordenación
   const filteredRolls = useMemo(() => {
     const q = deferredQuery.toLowerCase().trim();
     const { materials, brands, statuses, lowOnly } = filters;
 
     return rolls
       .filter((roll) => {
-        // Query search
+        // Búsqueda por texto
         if (q) {
           const matches =
             roll.colorName.toLowerCase().includes(q) ||
             roll.brand.toLowerCase().includes(q) ||
             roll.material.toLowerCase().includes(q) ||
+            getMaterialLabel(roll.material, lang).toLowerCase().includes(q) ||
             (roll.location && roll.location.toLowerCase().includes(q)) ||
             (roll.notes && roll.notes.toLowerCase().includes(q));
           if (!matches) return false;
         }
 
-        // Material filter
+        // Filtro de material
         if (materials.length > 0 && !materials.includes(roll.material)) {
           return false;
         }
 
-        // Brand filter
+        // Filtro de marca
         if (brands.length > 0 && !brands.includes(roll.brand)) {
           return false;
         }
 
-        // Status filter
+        // Filtro de estado
         if (statuses.length > 0 && !statuses.includes(roll.status)) {
           return false;
         }
 
-        // Low stock only (excluye rollos suplidos por otro carrete en inventario)
+        // Mostrar solo stock bajo, excluyendo rollos cubiertos por otra bobina.
         if (lowOnly) {
-          const lvl = stockLevel(roll, settings);
+          const lvl = stockLevel(roll, { lowThreshold, criticalThreshold });
           if (lvl !== 'low' && lvl !== 'critical' && lvl !== 'empty') return false;
           if (lvl !== 'empty' && backupRollIds.has(roll.id)) return false;
         }
@@ -130,7 +151,7 @@ export function ShelfView() {
             return 0;
         }
       });
-  }, [rolls, deferredQuery, filters, sort, settings.lowThreshold, settings.criticalThreshold, backupRollIds]);
+  }, [rolls, deferredQuery, filters, sort, lowThreshold, criticalThreshold, backupRollIds, nameCollator, lang]);
 
   const hasActiveFilters =
     query.trim() !== '' ||
@@ -157,13 +178,13 @@ export function ShelfView() {
     let count = 0;
     for (let i = 0; i < rolls.length; i++) {
       const r = rolls[i];
-      const l = stockLevel(r, settings);
+      const l = stockLevel(r, { lowThreshold, criticalThreshold });
       if ((l === 'low' || l === 'critical') && !backupRollIds.has(r.id)) {
         count++;
       }
     }
     return count;
-  }, [rolls, settings.lowThreshold, settings.criticalThreshold, backupRollIds]);
+  }, [rolls, lowThreshold, criticalThreshold, backupRollIds]);
 
   const isVirtualized = filteredRolls.length > VIRTUALIZE_THRESHOLD;
   const totalRows = Math.ceil(filteredRolls.length / cols);
@@ -186,7 +207,7 @@ export function ShelfView() {
     return { startRow, endRow };
   }, []);
 
-  // Track responsive Tailwind column count via window width
+  // Ajustar el número de columnas de Tailwind al ancho de la ventana.
   useEffect(() => {
     const onResize = () => {
       const next = getGridCols(window.innerWidth);
@@ -197,7 +218,7 @@ export function ShelfView() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Dynamically measure rendered SpoolCard height in virtualized mode
+  // Medir la altura real de SpoolCard en la vista virtualizada.
   const isEmpty = filteredRolls.length === 0;
   useEffect(() => {
     if (!isVirtualized || isEmpty) return;
@@ -205,7 +226,8 @@ export function ShelfView() {
     if (!firstCard) return;
 
     const measure = () => {
-      const h = Math.round(firstCard.getBoundingClientRect().height);
+      // offsetHeight mide la caja de layout real sin deformación por transformaciones CSS/hover
+      const h = firstCard.offsetHeight || Math.round(firstCard.getBoundingClientRect().height);
       if (h > 100) {
         setRowHeight((prev) => (Math.abs(h - prev) > 1 ? h : prev));
       }
@@ -218,7 +240,7 @@ export function ShelfView() {
     return () => ro.disconnect();
   }, [isVirtualized, cols, isEmpty]);
 
-  // Reset scroll ONLY on query/filter/sort change (never on rolls mutation like -10g) and clamp range
+  // Reiniciar el desplazamiento solo al cambiar búsqueda, filtros u orden. Un consumo como −10 g conserva la posición dentro del rango visible.
   const prevQueryFilterSortRef = useRef({ deferredQuery, filters, sort });
   useLayoutEffect(() => {
     const prev = prevQueryFilterSortRef.current;
@@ -241,7 +263,7 @@ export function ShelfView() {
     }
   }, [deferredQuery, filters, sort, isVirtualized, totalRows, rowStride, computeRange]);
 
-  // rAF-coalesced scroll & container resize listener for row-windowing
+  // Agrupar el desplazamiento y los cambios de tamaño con rAF para actualizar las filas visibles.
   useEffect(() => {
     if (!isVirtualized) return;
     const scrollEl = scrollContainerRef.current;
@@ -277,7 +299,7 @@ export function ShelfView() {
     };
   }, [isVirtualized, totalRows, rowStride, computeRange]);
 
-  // Sync WebGL layout on filter drawer toggle or sorted/filtered list changes
+  // Sincronizar WebGL al abrir los filtros o cambiar la lista ordenada o filtrada.
   const prevShowFiltersBarRef = useRef(showFiltersBar);
   useEffect(() => {
     const filtersToggled = prevShowFiltersBarRef.current !== showFiltersBar;
@@ -298,10 +320,10 @@ export function ShelfView() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Control Bar: Filter pills, sorting, and low stock toggle */}
+      {/* Barra de filtros, ordenación y stock bajo */}
       <div className="p-4 border-b border-line bg-surface-1 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Quick toggle: Low stock only */}
+          {/* Acceso rápido al filtro de stock bajo */}
           <button
             type="button"
             onClick={() => setFilters({ lowOnly: !filters.lowOnly })}
@@ -312,7 +334,7 @@ export function ShelfView() {
             }`}
           >
             <AlertTriangle size={13} className={filters.lowOnly ? 'text-warn' : 'text-faint'} />
-            <span>Bajo stock</span>
+            <span>{t('lowStock')}</span>
             {lowStockCount > 0 && (
               <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-warn text-surface-1 font-mono font-bold">
                 {lowStockCount}
@@ -320,7 +342,7 @@ export function ShelfView() {
             )}
           </button>
 
-          {/* Filter drawer toggle button */}
+          {/* Botón del panel de filtros */}
           <button
             type="button"
             onClick={() => setShowFiltersBar(!showFiltersBar)}
@@ -331,7 +353,7 @@ export function ShelfView() {
             }`}
           >
             <SlidersHorizontal size={13} />
-            <span>Filtros {hasActiveFilters ? '•' : ''}</span>
+            <span>{t('filters')}{hasActiveFilters ? ' •' : ''}</span>
           </button>
 
           {hasActiveFilters && (
@@ -341,25 +363,28 @@ export function ShelfView() {
               className="px-2.5 py-1.5 rounded-xl text-xs text-faint hover:text-text transition-colors flex items-center gap-1"
             >
               <RotateCcw size={12} />
-              <span>Restablecer</span>
+              <span>{t('shelfResetFilters')}</span>
             </button>
           )}
         </div>
 
-        {/* Sort selector + Results count */}
+        {/* Selector de orden y número de resultados */}
         <div className="flex items-center gap-3">
           <span className="text-xs font-mono text-faint">
-            {filteredRolls.length} de {rolls.length} rollos
+            {t(rolls.length === 1 ? 'shelfRollsCountOne' : 'shelfRollsCount', {
+              shown: filteredRolls.length,
+              total: rolls.length,
+            })}
           </span>
 
           <div className="flex items-center gap-1 bg-surface-2 p-1 rounded-xl border border-line">
-            <span className="text-[11px] text-faint px-1.5 font-medium">Ordenar:</span>
+            <span className="text-[11px] text-faint px-1.5 font-medium">{t('sortBy')}:</span>
             {(
               [
-                ['remaining', 'Restante'],
-                ['name', 'Nombre'],
-                ['price', 'Precio'],
-                ['date', 'Fecha'],
+                ['remaining', t('remaining')],
+                ['name', t('name')],
+                ['price', t('price')],
+                ['date', t('date')],
               ] as [SortKey, string][]
             ).map(([key, label]) => (
               <button
@@ -379,7 +404,7 @@ export function ShelfView() {
         </div>
       </div>
 
-      {/* Expandable detailed filter panel */}
+      {/* Panel desplegable de filtros detallados */}
       {showFiltersBar && (
         <motion.div
           initial={{ height: 0, opacity: 0 }}
@@ -387,10 +412,10 @@ export function ShelfView() {
           exit={{ height: 0, opacity: 0 }}
           className="border-b border-line bg-surface-2/60 p-4 space-y-3 shrink-0 overflow-hidden text-xs"
         >
-          {/* Materials */}
+          {/* Materiales */}
           <div>
             <span className="text-[11px] font-mono text-muted uppercase tracking-wider block mb-1.5">
-              Material:
+              {t('shelfFilterMaterial')}
             </span>
             <div className="flex flex-wrap gap-1.5">
               {availableMaterials.map((m) => (
@@ -404,17 +429,17 @@ export function ShelfView() {
                       : 'bg-surface-1 text-muted border-line hover:text-text'
                   }`}
                 >
-                  {m}
+                  {getMaterialLabel(m, lang)}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Brands */}
+          {/* Marcas */}
           {availableBrands.length > 1 && (
             <div>
               <span className="text-[11px] font-mono text-muted uppercase tracking-wider block mb-1.5">
-                Marca:
+                {t('shelfFilterBrand')}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {availableBrands.map((b) => (
@@ -437,7 +462,7 @@ export function ShelfView() {
         </motion.div>
       )}
 
-      {/* Shelf Spool Grid */}
+      {/* Cuadrícula de rollos de la estantería */}
       <div ref={scrollContainerRef} className="relative flex-1 overflow-y-auto p-4 sm:p-6 workbench-bg">
         <PendingJobsDrawer />
         {filteredRolls.length === 0 ? (
@@ -447,14 +472,10 @@ export function ShelfView() {
             </div>
             <div>
               <h3 className="font-display font-bold text-lg text-text">
-                {hasActiveFilters
-                  ? 'No hay bobinas con estos filtros'
-                  : 'Tu estantería está completamente vacía'}
+                {t(hasActiveFilters ? 'shelfEmptyFilteredTitle' : 'shelfEmptyTitle')}
               </h3>
               <p className="text-xs text-muted mt-1 leading-relaxed">
-                {hasActiveFilters
-                  ? 'Prueba a limpiar la búsqueda o relajar los filtros de material y marca.'
-                  : '¿Compraste rollos nuevos o quieres cargar el set de ejemplo para ver cómo se comportan las bobinas y gráficos?'}
+                {t(hasActiveFilters ? 'shelfEmptyFilteredDesc' : 'shelfEmptyDesc')}
               </p>
             </div>
 
@@ -465,7 +486,7 @@ export function ShelfView() {
                   onClick={resetFilters}
                   className="px-4 py-2 rounded-xl text-xs font-semibold bg-accent text-accent-ink hover:bg-accent-strong transition-all shadow-sm"
                 >
-                  Limpiar filtros
+                  {t('shelfClearFilters')}
                 </button>
               ) : (
                 <>
@@ -474,14 +495,14 @@ export function ShelfView() {
                     onClick={() => openEditor({ mode: 'new' })}
                     className="px-4 py-2 rounded-xl text-xs font-semibold bg-accent text-accent-ink hover:bg-accent-strong transition-all shadow-sm"
                   >
-                    + Añadir mi primer rollo
+                    {t('shelfAddFirstRoll')}
                   </button>
                   <button
                     type="button"
                     onClick={() => loadSeed()}
                     className="px-4 py-2 rounded-xl text-xs font-medium bg-surface-2 text-text hover:bg-surface-3 border border-line transition-all"
                   >
-                    Cargar 15 rollos de ejemplo
+                    {t('shelfLoadSeed')}
                   </button>
                 </>
               )}
@@ -508,25 +529,21 @@ export function ShelfView() {
             {bottomSpacerHeight > 0 && <div style={{ height: bottomSpacerHeight }} aria-hidden="true" />}
           </div>
         ) : (
-          <LayoutGroup>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5">
-              <AnimatePresence mode="popLayout">
-                {filteredRolls.map((roll, index) => (
-                  <SpoolCard
-                    key={roll.id}
-                    roll={roll}
-                    index={index}
-                    onQuickUse={handleQuickUse}
-                    isBackedUp={backupRollIds.has(roll.id)}
-                  />
-                ))}
-              </AnimatePresence>
-            </div>
-          </LayoutGroup>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5">
+            {filteredRolls.map((roll, index) => (
+              <SpoolCard
+                key={roll.id}
+                roll={roll}
+                index={index}
+                onQuickUse={handleQuickUse}
+                isBackedUp={backupRollIds.has(roll.id)}
+              />
+            ))}
+          </div>
         )}
       </div>
 
-      {/* Quick Use Modal */}
+      {/* Diálogo de consumo rápido */}
       {quickUseRoll && (
         <QuickUseModal
           roll={quickUseRoll}

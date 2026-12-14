@@ -4,6 +4,9 @@ on:
   push:
     tags:
       - 'v*'
+      - '!v*-preview.*'
+      # 2.1.1 is published with the verified Windows binaries from the release draft.
+      - '!v2.1.1'
   workflow_dispatch:
     inputs:
       tag_name:

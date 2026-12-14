@@ -26,7 +26,7 @@ export const GaugeRing = memo(function GaugeRing({
   const circumference = 2 * Math.PI * radius;
   const safePct = clamp(percent, 0, 100);
 
-  // Offset del stroke-dashoffset: 0% = circumference, 100% = 0
+  // Desplazamiento de stroke-dashoffset: con 0 % equivale a la circunferencia y con 100 % vale 0.
   const targetOffset = circumference - (safePct / 100) * circumference;
 
   const animatedOffset = useSpring(circumference, spring.fill);

@@ -4,6 +4,7 @@ import { SpoolObject } from './SpoolObject';
 import { createSpoolResourcePool } from './resources';
 import type { Finish } from '../../shared/types';
 import type { StockLevel } from '../../lib/roll';
+import { useI18n } from '../../lib/i18n';
 
 interface InteractiveSpool3DProps {
   color: string;
@@ -20,6 +21,7 @@ export function InteractiveSpool3D({
   level,
   className = '',
 }: InteractiveSpool3DProps) {
+  const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const propsRef = useRef({ color, finish, fraction, level });
   const isDraggingRef = useRef(false);
@@ -79,13 +81,18 @@ export function InteractiveSpool3D({
     let animTimeout: ReturnType<typeof setTimeout> | null = null;
 
     const resize = () => {
+      const parent = canvas.parentElement;
       const rect = canvas.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(rect.width, rect.height, false);
-      camera.aspect = rect.width / rect.height;
+      // Usar medidas de layout no deformadas por escalas CSS/motion
+      const width = canvas.clientWidth || (parent ? parent.clientWidth : 0) || (rect.width > 0 ? rect.width : 224);
+      const height = canvas.clientHeight || (parent ? parent.clientHeight : 0) || (rect.height > 0 ? rect.height : 224);
+      if (width <= 0 || height <= 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      invalidate();
+      invalidate(true);
     };
 
     const renderFrame = () => {
@@ -156,6 +163,9 @@ export function InteractiveSpool3D({
     invalidateRef.current = invalidate;
     resize();
 
+    // Settle timers para redimensionar tras las transiciones CSS de apertura/cierre de modales
+    const settleTimers = [60, 150, 300, 500].map((ms) => setTimeout(resize, ms));
+
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(resize);
@@ -167,6 +177,7 @@ export function InteractiveSpool3D({
     return () => {
       running = false;
       invalidateRef.current = () => {};
+      settleTimers.forEach(clearTimeout);
       if (rafId) cancelAnimationFrame(rafId);
       if (animTimeout !== null) clearTimeout(animTimeout);
       resizeObserver?.disconnect();
@@ -177,10 +188,10 @@ export function InteractiveSpool3D({
     };
   }, []);
 
-  // Actualizar apariencia del carrete in-place sin recrear el WebGLRenderer
+  // Actualizar apariencia del carrete in-place sin recrear el WebGLRenderer (inmediato)
   useEffect(() => {
     propsRef.current = { color, finish, fraction, level };
-    invalidateRef.current(false);
+    invalidateRef.current(true);
   }, [color, finish, fraction, level]);
 
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -235,13 +246,13 @@ export function InteractiveSpool3D({
         className="w-full h-full cursor-grab active:cursor-grabbing touch-none block"
       />
       <div className="absolute bottom-1 right-2 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none text-[10px] text-faint font-mono bg-surface-1/80 px-2 py-0.5 rounded-full border border-line">
-        <span>Arrastra para girar 3D</span>
+        <span>{t('spool3dDragHint')}</span>
         <button
           type="button"
           onClick={handleResetPose}
           className="pointer-events-auto text-accent-text hover:underline ml-1"
         >
-          Reiniciar
+          {t('spool3dResetBtn')}
         </button>
       </div>
     </div>

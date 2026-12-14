@@ -35,7 +35,7 @@ export function createValidPngBuffer(width = 2, height = 2, rgba = [242, 117, 78
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
+  ihdr[8] = 8; // Profundidad de color en bits
   ihdr[9] = 6; // RGBA
   ihdr[10] = 0;
   ihdr[11] = 0;
@@ -45,7 +45,7 @@ export function createValidPngBuffer(width = 2, height = 2, rgba = [242, 117, 78
   const raw = Buffer.alloc(stride * height);
   for (let y = 0; y < height; y++) {
     const rowOffset = y * stride;
-    raw[rowOffset] = 0; // filter type None
+    raw[rowOffset] = 0; // Filtro de tipo None
     for (let x = 0; x < width; x++) {
       const px = rowOffset + 1 + x * 4;
       raw[px] = rgba[0];
@@ -271,8 +271,8 @@ function buildZipBuffer(entries, { useDataDescriptor = false } = {}) {
     lfh.writeUInt16LE(20, 4);
     lfh.writeUInt16LE(flags, 6);
     lfh.writeUInt16LE(method, 8);
-    lfh.writeUInt16LE(0, 10); // mod time
-    lfh.writeUInt16LE(0x5421, 12); // mod date
+    lfh.writeUInt16LE(0, 10); // Hora de modificación
+    lfh.writeUInt16LE(0x5421, 12); // Fecha de modificación
     lfh.writeUInt32LE(useDataDescriptor ? 0 : crc, 14);
     lfh.writeUInt32LE(useDataDescriptor ? 0 : compData.length, 18);
     lfh.writeUInt32LE(useDataDescriptor ? 0 : rawData.length, 22);
@@ -294,8 +294,8 @@ function buildZipBuffer(entries, { useDataDescriptor = false } = {}) {
 
     const cdh = Buffer.alloc(46);
     cdh.writeUInt32LE(0x02014b50, 0);
-    cdh.writeUInt16LE(20, 4); // version made by
-    cdh.writeUInt16LE(20, 6); // version needed
+    cdh.writeUInt16LE(20, 4); // Versión del compresor
+    cdh.writeUInt16LE(20, 6); // Versión mínima necesaria
     cdh.writeUInt16LE(flags, 8);
     cdh.writeUInt16LE(method, 10);
     cdh.writeUInt16LE(0, 12);
@@ -355,7 +355,7 @@ export function createValid3mfBuffer(plates = [{}], opts = {}) {
 
   const entries = [];
 
-  // 1. Metadata/plate_N.gcode FIRST for compatibility with linear local-header readers
+  // 1. Metadata/plate_N.gcode debe ir primero para los lectores que recorren las cabeceras locales en orden.
   for (const plate of normalizedPlates) {
     const gcodeText = plate.gcodeText ?? createValidGcode(plate);
     entries.push({
@@ -418,7 +418,7 @@ export function createValid3mfBuffer(plates = [{}], opts = {}) {
     });
   }
 
-  // 4. Metadata/plate_N.png and plate_N_small.png
+  // 4. Metadata/plate_N.png y plate_N_small.png
   const pngBuf = createValidPngBuffer(2, 2, [242, 117, 78, 255]);
   for (const plate of normalizedPlates) {
     if (!plate.includeThumbnail) continue;
@@ -434,7 +434,7 @@ export function createValid3mfBuffer(plates = [{}], opts = {}) {
     });
   }
 
-  // 5. OPC boilerplate LAST
+  // 5. Las entradas estándar de OPC van al final.
   if (includeOpcBoilerplate) {
     entries.push({
       name: '[Content_Types].xml',
@@ -467,7 +467,7 @@ export function createMalformed3mfBuffer(mode = 'truncated-zip') {
   lfh.writeUInt16LE(20, 4);
   lfh.writeUInt16LE(0x0800, 6);
   lfh.writeUInt16LE(8, 8);
-  lfh.writeUInt32LE(0xffffffff, 18); // bogus compressed size
+  lfh.writeUInt32LE(0xffffffff, 18); // Tamaño comprimido incorrecto
   lfh.writeUInt32LE(0xffffffff, 22);
   lfh.writeUInt16LE(nameBuf.length, 26);
   return Buffer.concat([lfh, nameBuf, Buffer.alloc(32, 0xaa)]);
