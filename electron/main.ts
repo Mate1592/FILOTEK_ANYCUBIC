@@ -35,7 +35,8 @@ protocol.registerSchemesAsPrivileged([
 
 app.setName('Filoteca');
 if (process.env.FILOTECA_USERDATA) app.setPath('userData', process.env.FILOTECA_USERDATA);
-app.setAppUserModelId('app.filoteca.desktop');
+const WINDOWS_APP_ID = 'app.filoteca.desktop';
+app.setAppUserModelId(WINDOWS_APP_ID);
 
 // Limpieza automática única de cachés de shaders GPU obsoletos al cambiar de versión de Filoteca/Electron
 // (evita pantallas negras o demoras largas de D3D11/Dawn tras actualizar sobre un perfil anterior).
@@ -103,7 +104,9 @@ function appIconPath(): string {
 }
 function appIcon(): NativeImage {
   if (cachedIcon) return cachedIcon;
-  cachedIcon = nativeImage.createFromPath(appIconPath());
+  // Use a known PNG for the running window and tray instead of the shell's ICO cache.
+  cachedIcon = nativeImage.createFromPath(resource('icon-256.png'));
+  if (cachedIcon.isEmpty()) cachedIcon = nativeImage.createFromPath(appIconPath());
   return cachedIcon;
 }
 
@@ -169,7 +172,7 @@ function overlayColors(dark: boolean) {
 function createWindow() {
   const st = readWinState();
   const dark = nativeTheme.shouldUseDarkColors;
-  const iconFile = appIconPath();
+  const icon = appIcon();
   win = new BrowserWindow({
     x: st.x,
     y: st.y,
@@ -179,7 +182,7 @@ function createWindow() {
     minHeight: MIN_H,
     show: false,
     title: 'Filoteca',
-    icon: iconFile,
+    icon: icon.isEmpty() ? appIconPath() : icon,
     backgroundColor: dark ? '#0d0e10' : '#f4f3ef',
     titleBarStyle: 'hidden',
     titleBarOverlay: overlayColors(dark),
@@ -193,11 +196,22 @@ function createWindow() {
     },
   });
 
-  try {
-    const img = appIcon();
-    if (!img.isEmpty()) win.setIcon(img);
-  } catch {
-    /* Ignorar */
+  if (!icon.isEmpty()) win.setIcon(icon);
+  if (process.platform === 'win32' && app.isPackaged) {
+    // The portable wrapper's extracted executable disappears after closing.
+    // A pinned taskbar shortcut must point to the persistent launcher instead.
+    const launcher = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+    try {
+      win.setAppDetails({
+        appId: WINDOWS_APP_ID,
+        appIconPath: launcher,
+        appIconIndex: 0,
+        relaunchCommand: '"' + launcher + '"',
+        relaunchDisplayName: 'Filoteca',
+      });
+    } catch (error) {
+      console.warn('[window] Could not set Windows taskbar details', error);
+    }
   }
 
   let initialShown = false;

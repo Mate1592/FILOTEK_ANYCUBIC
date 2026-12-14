@@ -36,6 +36,7 @@ node scripts/gen-icons.mjs
 Write-Host "[4/5] Compilando frontend y proceso principal..." -ForegroundColor Green
 npm run build
 
+$version = (Get-Content -Raw -LiteralPath package.json | ConvertFrom-Json).version
 # 5. Empaquetar ejecutable .exe con electron-builder
 Write-Host "[5/5] Generando instalador y portable con electron-builder..." -ForegroundColor Green
 npx electron-builder --win --x64 --publish never
@@ -44,7 +45,7 @@ Write-Host ""
 Write-Host "==========================================================" -ForegroundColor Green
 Write-Host " ¡Compilación finalizada con éxito!                       " -ForegroundColor Green
 Write-Host " Los ejecutables se encuentran en la carpeta 'release\': " -ForegroundColor Green
-Write-Host "   - release\Filoteca Setup 2.0.0.exe (Instalador NSIS)   " -ForegroundColor Cyan
-Write-Host "   - release\Filoteca-Portable-2.0.0.exe (Versión portable)" -ForegroundColor Cyan
+Write-Host "   - release\Filoteca-Setup-$version.exe (Instalador NSIS)   " -ForegroundColor Cyan
+Write-Host "   - release\Filoteca-Portable-$version.exe (Versión portable)" -ForegroundColor Cyan
 Write-Host "   - release\win-unpacked\Filoteca.exe (Ejecutable directo)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Green

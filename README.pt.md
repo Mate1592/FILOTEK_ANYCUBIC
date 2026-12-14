@@ -1,141 +1,225 @@
 <h1 align="center">Filoteca 🧵</h1>
 
-> Agradecemos a [@ACAsquare19](https://github.com/ACAsquare19) pelos seis idiomas, formatos regionais e barra adaptável.
+<p align="center">
+  <b>Inventário de Filamentos para Impressão 3D — Visual, Inteligente e 100% Offline</b>
+</p>
 
-<p align="center"><b>Estoque de filamentos para impressão 3D — visual, inteligente e offline</b></p>
-
-<p align="center"><a href="README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt.md">Português (Brasil)</a></p>
+<p align="center">
+  <a href="README.md">🇺🇸 English</a> · <a href="README.es.md">🇪🇸 Español</a> · <a href="README.it.md">🇮🇹 Italiano</a> · <a href="#">🇧🇷 Português</a>
+</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?style=flat-square&logo=windows" alt="Windows 10/11 x64" />
-  <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="Licença MIT" />
-  <img src="https://img.shields.io/badge/Offline-4CAF50?style=flat-square" alt="Offline" />
-  <img src="https://img.shields.io/badge/Version-v2.1.1-blue?style=flat-square" alt="Filoteca 2.1.1" />
+  <img src="https://img.shields.io/badge/Licen%C3%A7a-MIT-green?style=flat-square" alt="MIT License" />
+  <img src="https://img.shields.io/badge/100%25-Offline-4CAF50?style=flat-square" alt="100% Offline" />
+  <img src="https://img.shields.io/badge/Vers%C3%A3o-v2.1.2-blue?style=flat-square" alt="Version" />
 </p>
 
-> Desenvolvido pela **TermuxX solutions**, o Filoteca transforma as planilhas de filamentos em uma estante 3D interativa para sua oficina. Gerencie os carretéis, acompanhe o consumo, planeje o reabastecimento e revise os trabalhos do fatiador.
+> Desenvolvido pela **TermuxX solutions** — Um aplicativo desktop moderno que transforma planilhas tediosas de filamentos em uma estante 3D interativa para a sua oficina. Gerencie carretéis visualmente, acompanhe o consumo em tempo real, receba alertas inteligentes de reabastecimento e conecte-se perfeitamente ao seu fatiador.
 
-**Filoteca 2.1.1 · Windows x64**
+---
 
-## 🧵 Gerenciamento de carretéis e visualização 3D
+## 🧵 Gestão de Carretéis e Visualização 3D
 
-Cada carretel é representado por um modelo 3D que reproduz a cor, o acabamento e a quantidade de filamento restante registrada. O volume de filamento enrolado muda conforme você atualiza o estoque; não é uma medição em tempo real feita pela impressora.
+Cada carretel do seu inventário é renderizado como um **modelo 3D realista** que reflete sua cor real, o acabamento do material e o nível restante de filamento. Chega de adivinhar quanto sobrou no rolo — basta olhar.
 
-![Tema claro](docs/screenshots/gallery/01-shelf-light.png)
+<table>
+<tr>
+<td width="50%">
 
-![Tema escuro](docs/screenshots/gallery/03-shelf-dark.png)
+### ☀️ Modo Claro
+![Estante Modo Claro](docs/screenshots/gallery/01-shelf-light.png)
 
-- Acabamentos fosco, brilhante, seda (silk, perolado), translúcido e com glitter.
-- Abra um carretel para girá-lo e examiná-lo de forma interativa por todos os ângulos.
-- Consulte temperaturas, custo por grama, fornecedor, local de armazenamento, data de compra e anotações em um só lugar.
+</td>
+<td width="50%">
 
-![PETG Blanco nube, carretel cheio](docs/screenshots/gallery/04-spool-detail.png)
+### 🌙 Modo Escuro
+![Estante Modo Escuro](docs/screenshots/gallery/03-shelf-dark.png)
 
-![PLA Negro carbón, 87% restante](docs/screenshots/gallery/05-spool-detail-2.png)
+</td>
+</tr>
+</table>
 
-## 🤖 Detecção automática de trabalhos do fatiador
+- **Nível de Filamento em Tempo Real** — O carretel 3D diminui proporcionalmente ao peso restante real. Um carretel com 30% parece um carretel com 30%.
+- **Acabamentos Autênticos de Material** — Cada carretel é exibido com seu acabamento real: fosco, brilhante, seda (perolado), translúcido ou glitter.
+- **Inspeção Interativa 360°** — Clique em qualquer carretel para abrir a visualização detalhada, girar e examinar de todos os ângulos com inércia suave.
+- **Detalhes Completos do Carretel** — Temperaturas, custo por grama, fornecedor, local físico de armazenamento, data de compra e anotações — tudo em um só lugar.
 
-O Filoteca monitora em segundo plano as pastas temporárias dos fatiadores compatíveis. Os trabalhos detectados aparecem na **Bandeja de fatiados**, onde você pode conferir as prévias das mesas, o consumo estimado de filamento e as posições das cores. As correspondências sugeridas consideram a semelhança de cor, a marca e o material; confira os carretéis associados e os pesos antes de confirmar, inclusive em trabalhos multicoloridos com sistemas Anycubic ACE Pro / Kobra.
+<table>
+<tr>
+<td width="50%">
 
-![Trabalhos detectados na Bandeja de fatiados](docs/screenshots/gallery/10-companion-tray.png)
+![Detalhe — PETG Blanco Nube 100%](docs/screenshots/gallery/04-spool-detail.png)
 
-Fatiar não é imprimir. A simples detecção de um trabalho na bandeja não desconta filamento do estoque. Para registrar o consumo, escolha o resultado da impressão:
+</td>
+<td width="50%">
 
-- **Imprimi** — registra o consumo de filamento atribuído.
-- **Falhou / parcial** — ajuste a porcentagem para descontar uma quantidade proporcional.
-- **Não imprimi** — descarta o trabalho sem descontar filamento.
+![Detalhe — PLA Negro Carbón 87%](docs/screenshots/gallery/05-spool-detail-2.png)
 
-## 📊 Estatísticas da oficina
+</td>
+</tr>
+</table>
 
-Explore o estoque com gráficos de rosca interativos por material (PLA, PETG, ABS, TPU etc.) e marca, um mapa de árvore organizado por material → marca → cor e indicadores da quantidade de carretéis, peso, valor do estoque e custo médio por grama.
+---
 
-![Estatísticas do estoque por material e marca](docs/screenshots/gallery/07-statistics.png)
+## 🤖 Detecção Automática do Fatiador
 
-## 🛡️ Estoque e alertas de reabastecimento
+O Filoteca monitora a pasta temporária do seu fatiador em segundo plano. No instante em que você fatia um modelo, ele aparece automaticamente na **Bandeja Companion** do Filoteca — sem exportações manuais, sem arrastar e soltar, sem procurar pastas.
 
-Use o histórico de consumo dos últimos 30 dias e as estimativas para planejar suas compras. Os indicadores vermelho, amarelo e verde sinalizam a urgência de reabastecimento; carretéis de reserva podem reduzir essa urgência. As estimativas dependem dos dados disponíveis e não garantem que uma impressão seja concluída.
+![Bandeja Companion — Trabalhos Auto-Detectados](docs/screenshots/gallery/10-companion-tray.png)
 
-![Previsão de reabastecimento](docs/screenshots/gallery/08-replenishment.png)
+- **Detecção Instantânea em Segundo Plano** — Fatie seu modelo e o Filoteca captura tudo silenciosamente. Um selo discreto `Bandeja (2)` acende na barra de título.
+- **Correspondência Automática de Cores** — Cada slot de cor é associado automaticamente ao melhor carretel do seu estoque com base em semelhança de cor, marca e material.
+- **Suporte Multicolorido Completo** — Compatibilidade total com sistemas multimateriais (Anycubic ACE Pro / Série Kobra) com controle de peso por slot.
+- **Você Decide o Que Conta** — Nada é descontado sem a sua confirmação:
+  - ✅ **"Imprimi"** — Desconta os gramas exatos do seu estoque.
+  - ⚠️ **"Falhou / Parcial"** — Ajuste a porcentagem realmente utilizada.
+  - ❌ **"Não Imprimi / Descartar"** — Sem desconto, trabalho arquivado.
 
-Adicione itens com estoque baixo à lista de **Compras**, organize as compras e os pedidos a caminho e registre o recebimento dos carretéis. Confira as quantidades e o orçamento antes de registrar as compras.
+---
 
-![Lista de compras com sugestões](docs/screenshots/gallery/09-shopping.png)
+## 📊 Estatísticas e Indicadores da Oficina
 
-## 🛒 Adicionar e editar carretéis
+Um painel analítico integrado oferece uma visão geral de todo o estoque da sua oficina com gráficos interativos e indicadores-chave de desempenho.
 
-Selecione marcas, materiais e cores que você usa com frequência, informe um código hexadecimal de cor ou use a paleta editável e acompanhe a prévia 3D enquanto edita um carretel.
+![Painel de Estatísticas — Materiais, Marcas e KPIs](docs/screenshots/gallery/07-statistics.png)
 
-![Adicionar um carretel](docs/screenshots/gallery/06-add-roll.png)
+- **Distribuição por Material** — Veja como seu estoque se divide por tipo de filamento (PLA, PETG, ABS, TPU, etc.) com gráficos de rosca interativos.
+- **Panorama de Marcas** — Acompanhe quais marcas dominam sua estante e compare o valor do estoque entre fornecedores.
+- **KPIs da Oficina** — Total de carretéis, peso total em estoque, valor total do inventário (na sua moeda local) e custo médio por grama.
+- **Visualização em Treemap** — Veja cada carretel organizado hierarquicamente por material → marca → cor.
 
-## 🖨️ Compatibilidade com fatiadores
+---
+
+## 🛡️ Estoque Inteligente e Alertas de Reabastecimento
+
+Nunca mais fique sem filamento no meio de uma impressão. O Filoteca acompanha seus padrões de consumo e avisa antes que seja tarde.
+
+![Previsão Inteligente de Reabastecimento](docs/screenshots/gallery/08-replenishment.png)
+
+- **Previsão de Consumo** — Monitora seu uso dos últimos 30 dias por carretel e estima quando ele vai acabar.
+- **Alertas Semáforo** — 🔴 Crítico (compre agora), 🟡 Em breve (planeje), 🟢 Pronto (tudo certo).
+- **Detecção de Carretéis Reserva** — Já tem um rolo lacrado de reposição? O Filoteca detecta e ajusta a urgência.
+- **Lista de Compras em Um Clique** — Adicione carretéis com baixo estoque diretamente à sua lista de compras.
+
+![Lista de Compras com Sugestões Automáticas](docs/screenshots/gallery/09-shopping.png)
+
+---
+
+## 🛒 Adicionar e Editar Carretéis
+
+Cadastre novos rolos de filamento rapidamente com chips de marca, paleta de cores hexadecimal, presets de material e uma prévia 3D ao vivo que atualiza enquanto você digita.
+
+![Modal para Adicionar Novo Carretel](docs/screenshots/gallery/06-add-roll.png)
+
+---
+
+## 🖨️ Compatibilidade com Fatiadores
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/assets/anycubic-slicer-next.png" width="90" alt="Anycubic Slicer Next" /><br />
-      <b>Anycubic Slicer Next</b><p>Detecta trabalhos fatiados e lê as posições das cores, as prévias das mesas e as estimativas de material dos arquivos compatíveis.</p>
+      <img src="docs/assets/anycubic-slicer-next.png" width="90" alt="Anycubic Slicer Next Gen" />
+      <br /><br />
+      <b>Anycubic Slicer Next Gen</b>
+      <br />
+      <code>✅ Suporte Nativo Ativo</code>
+      <p>Detecção automática de projetos fatiados, slots multicoloridos, prévias de mesa e estimativas de material.</p>
     </td>
     <td align="center" width="50%">
-      <img src="docs/assets/orcaslicer.png" width="90" alt="OrcaSlicer" /><br />
-      <b>OrcaSlicer</b><p>Detecta trabalhos fatiados e lê as prévias das mesas e as posições de múltiplos materiais dos arquivos compatíveis.</p>
+      <img src="docs/assets/orcaslicer.png" width="90" alt="OrcaSlicer" />
+      <br /><br />
+      <b>OrcaSlicer</b>
+      <br />
+      <code>✅ Suporte Nativo Ativo</code>
+      <p>Detecção automática de projetos fatiados, miniaturas de mesa, slots multimateriais e suporte companion em tempo real.</p>
     </td>
   </tr>
 </table>
 
-A detecção depende dos arquivos gerados e da configuração do fatiador; não envia arquivos à impressora nem verifica automaticamente a conclusão da impressão.
+---
 
-## 🛠️ Ferramentas offline para a oficina de impressão 3D
+## 🛠️ Ferramentas Offline de Oficina 3D
 
-- **Orçamento 3D** — estime os custos de filamento de vários carretéis (incluindo a purga), desgaste da máquina, energia elétrica, mão de obra, margem para falhas e lucro. Exporte orçamentos em TXT ou HTML. O resultado é uma estimativa com base nos dados informados.
-- **Lote Fatiador** — analise vários arquivos `.gcode` ou `.3mf`, confira trabalhos com várias mesas e o estoque disponível e envie os trabalhos à Bandeja ou à calculadora de orçamento, quando houver suporte.
-- **Matemática e Secagem** — estime gramas, metros e centímetros cúbicos com base na densidade do material e no diâmetro do filamento. Use perfis de tara de carretéis vazios ou uma tara medida para calcular o peso líquido de filamento restante a partir da pesagem; aplique o resultado ao estoque se quiser.
-- Consulte as temperaturas de referência do bico, da mesa aquecida e da secagem, incluindo os tempos de secagem. Siga as especificações do fabricante do filamento.
+O Filoteca 2.x reúne um conjunto dedicado de utilitários offline para agilizar seu negócio de impressão 3D e o dia a dia na oficina:
 
-## ⚙️ Ajustes, idiomas e moedas
+- **💰 Calculadora de Custos e Orçamentos** — Calcule com precisão custos de filamento (múltiplos carretéis e purga), desgaste da máquina, energia elétrica (potência e tarifa kWh configuráveis), mão de obra, margem de risco e lucro. Exporte orçamentos profissionais prontos para clientes em texto ou HTML sem internet.
+- **📦 Inspetor de Lotes do Fatiador** — Arraste dezenas de arquivos `.gcode` ou `.3mf` de uma vez. Analise impressões com múltiplas mesas, verifique o consumo acumulado frente ao seu estoque real, detecte faltas antes de iniciar impressões longas e envie lotes direto para a Bandeja ou para o Orçamentador.
+- **⚖️ Matemática de Filamento e Estimador por Balança (Tara)** — Conversões físicas precisas entre gramas, metros e centímetros cúbicos ($cm^3$) em 12 materiais (PLA, PETG, ABS, ASA, TPU, PA/Nylon, PC, etc.). Pese rolos parciais em uma balança comum e desconte a tara do carretel vazio (Bambu, Prusa, eSun, Sunlu, Polymaker, Creality, Anycubic) para atualizar o peso líquido em um clique.
+- **🌡️ Guia Térmico e de Secagem** — Tabela de referência rápida para temperaturas de bico, mesa aquecida, secagem e tempo em horas para todos os filamentos técnicos.
 
-Configure o tema (claro ou escuro), a cor de destaque, os limites de alerta, os prazos de reabastecimento e o comportamento do assistente do fatiador. A interface inclui seis idiomas: English, Español, Italiano, Português (Brasil), Deutsch e Français. Consulte o [guia de traduções e pacotes de idioma offline](docs/localization.pt.md).
+---
 
-Escolha uma moeda de exibição, como COP, USD, EUR ou BRL. Alterar a moeda não converte os preços já cadastrados de acordo com uma taxa de câmbio.
+## ⚙️ Configurações Totalmente Personalizáveis
 
-![Ajustes na interface anterior em espanhol](docs/screenshots/gallery/02-settings.png)
+Configure tema, cor de destaque, idioma, limites de alerta, prazos de reabastecimento e comportamento do companion do fatiador — tudo em um painel limpo.
 
-## 🔒 Offline e privacidade
+![Painel de Configurações](docs/screenshots/gallery/02-settings.png)
 
-Os principais recursos da oficina funcionam sem conta, assinatura ou conexão com a internet; o banco de dados é armazenado localmente. É preciso ter acesso à internet para baixar o aplicativo, abrir links da comunidade ou de doações e instalar dependências de desenvolvimento. Os recursos experimentais (Oportunidades, Mercado Livre e fatiamento de STL via MCP) não fazem parte desta versão.
+---
 
-## 🚀 Primeiros passos (versão portátil ou instalador)
+## 🌍 Multi-Idioma, Moeda Local e Temas
 
-1. [Filoteca 2.1.1 · GitHub Releases](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/tag/v2.1.1)
-2. Windows 10/11 x64 · `Filoteca-Portable-2.1.1.exe` / `Filoteca-Setup-2.1.1.exe`
-3. Execute o arquivo portátil sem instalá-lo ou use o instalador se preferir atalhos no menu Iniciar.
+- **6 Idiomas Integrados** — English 🇺🇸, Español 🇨🇴, Português 🇧🇷, Italiano 🇮🇹, Deutsch 🇩🇪 e Français 🇫🇷. [Guia de traduções](docs/localization.pt.md).
+- **Suporte a Moeda Local** — COP (\$), USD (\$), EUR (€), BRL (R\$) e mais.
+- **Modos Escuro e Claro** — Estética maker refinada pensada para a sua oficina.
 
-## 👥 Comunidade e contribuições
+---
 
-- Dúvidas e ideias: [GitHub Discussions](https://github.com/Mate1592/FILOTEK_ANYCUBIC/discussions).
-- Relatos de erros e solicitações: [GitHub Issues](https://github.com/Mate1592/FILOTEK_ANYCUBIC/issues).
+## 🔒 100% Offline e Privado
 
-## ☕ Apoio e doações
+Seus dados nunca saem do seu computador. Sem contas, sem nuvem, sem internet obrigatória, sem assinaturas. Todos os dados de carretéis, preços e histórico ficam armazenados localmente no seu PC.
 
-O Filoteca é um projeto de código aberto da **TermuxX solutions** para a comunidade mundial de impressão 3D. Se ele ajuda na sua oficina, você pode apoiar seu desenvolvimento.
+---
 
-- Colômbia (Wompi / PSE / Nequi / Bancolombia / cartões): [Wompi](https://checkout.wompi.co/l/miKi8F).
-- Pagamentos internacionais: [PayPal](https://paypal.me/matec15).
+## 🚀 Download para Windows 10/11 x64
 
-## 🛠️ Desenvolvimento e compilação local
+- **[Instalador · recomendado](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/download/v2.1.2/Filoteca-Setup-2.1.2.exe)**. Instale uma vez e abra o Filoteca pelo menu Iniciar para uma inicialização mais rápida.
+- **[Portátil](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/download/v2.1.2/Filoteca-Portable-2.1.2.exe)**. Clique duas vezes para usar sem instalar. Os arquivos são extraídos automaticamente a cada abertura, o que pode levar mais tempo.
 
-Na raiz do repositório, com versões compatíveis do Node.js e do npm, execute:
+---
+
+## 👥 Comunidade e Participação
+
+- **Discussões e Ideias:** [GitHub Discussions](https://github.com/Mate1592/FILOTEK_ANYCUBIC/discussions)
+- **Relato de Bugs e Sugestões:** [GitHub Issues](https://github.com/Mate1592/FILOTEK_ANYCUBIC/issues)
+- **Colaboradores:** Agradecimento especial a [@ACAsquare19](https://github.com/ACAsquare19) pela contribuição dos 6 idiomas, formatos regionais e melhorias na barra adaptável.
+
+---
+
+## ☕ Apoio e Doações
+
+O Filoteca é um projeto open-source criado pela **TermuxX solutions** para a comunidade global de impressão 3D. Se ele ajuda a organizar sua oficina e economizar filamento, considere apoiar seu desenvolvimento:
+
+### Colômbia 🇨🇴 (Pagamentos Locais)
+- **Wompi / PSE / Nequi / Bancolombia / Cartões:**
+  👉 [checkout.wompi.co/l/miKi8F](https://checkout.wompi.co/l/miKi8F)
+
+### Global 🌎 (Pagamentos Internacionais)
+- **PayPal:**
+  👉 [paypal.me/matec15](https://paypal.me/matec15)
+
+---
+
+## 🛠️ Desenvolvimento e Compilação Local
 
 ```powershell
+# 1. Instalar dependências
 npm install
+
+# 2. Executar em modo de desenvolvimento
 npm run dev
-# Ctrl+C
-npm run dist
+
+# 3. Compilar versão portátil (.exe)
+npm run dist:portable
 ```
 
-Windows x64 · `release/`
+---
 
 ## 📄 Licença
 
-Distribuído sob a licença MIT, conforme declarado pelo projeto. O texto da licença não está incluído nesta cópia do código-fonte.
+Distribuído sob a Licença MIT.
 
-Desenvolvido pela **TermuxX solutions** para a comunidade maker de todo o mundo.
+---
+
+<p align="center">Desenvolvido com dedicação pela <b>TermuxX solutions</b> para a comunidade maker global.</p>

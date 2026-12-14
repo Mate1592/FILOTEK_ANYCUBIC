@@ -4,8 +4,8 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { _electron as electron } from 'playwright-core';
 
-const profile = mkdtempSync(join(tmpdir(), 'filoteca-211-ui-'));
-const executablePath = resolve('release/win-unpacked/Filoteca.exe');
+const profile = mkdtempSync(join(tmpdir(), 'filoteca-ui-'));
+const executablePath = resolve(process.argv[2] || 'release/win-unpacked/Filoteca.exe');
 const env = { ...process.env, FILOTECA_USERDATA: profile, LOCALAPPDATA:profile, APPDATA:profile, FILOTECA_CHANNEL:'stable' };
 delete env.VITE_DEV_SERVER_URL;
 const run = async (restart) => {
@@ -15,7 +15,7 @@ const run = async (restart) => {
     page.setDefaultTimeout(9000);
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
-    assert.equal(await app.evaluate(({app})=>app.getVersion()),'2.1.1');
+    assert.equal(await app.evaluate(({app})=>app.getVersion()),JSON.parse(readFileSync('package.json','utf8')).version);
     await page.waitForSelector('[data-testid="tab-settings"]');
     const db = await page.evaluate(()=>window.filoteca.db.path());
     assert.equal(db,join(profile,'filoteca.db'));

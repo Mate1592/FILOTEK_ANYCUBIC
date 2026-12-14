@@ -4,7 +4,7 @@
 
 [Torna al README](../README.it.md)
 
-Filoteca 2.1.1 include sei cataloghi dell’interfaccia, ciascuno in un file JSON con codifica UTF-8 nella cartella `src/shared/locales/`:
+Filoteca 2.1.2 include sei cataloghi dell’interfaccia, ciascuno in un file JSON con codifica UTF-8 nella cartella `src/shared/locales/`:
 
 - `src/shared/locales/es.json` (spagnolo — catalogo di riferimento)
 - `src/shared/locales/en.json` (inglese)

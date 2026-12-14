@@ -4,7 +4,7 @@
 
 [Voltar ao README](../README.pt.md)
 
-O Filoteca 2.1.1 inclui seis catálogos da interface em arquivos JSON separados, com codificação UTF-8, na pasta `src/shared/locales/`:
+O Filoteca 2.1.2 inclui seis catálogos da interface em arquivos JSON separados, com codificação UTF-8, na pasta `src/shared/locales/`:
 
 - `src/shared/locales/es.json` (espanhol — catálogo de referência)
 - `src/shared/locales/en.json` (inglês)
