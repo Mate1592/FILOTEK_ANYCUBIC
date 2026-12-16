@@ -1,7 +1,7 @@
 <h1 align="center">Filoteca 🧵</h1>
 
 <p align="center">
-  <b>3D Printing Filament Inventory — Visual, Smart & 100% Offline</b>
+  <b>3D Printing Filament Inventory — Visual, Smart & Designed for Offline Use</b>
 </p>
 
 <p align="center">
@@ -15,13 +15,13 @@
   <img src="https://img.shields.io/badge/Version-v2.1.2-blue?style=flat-square" alt="Version" />
 </p>
 
-> Developed by **TermuxX solutions** — A modern desktop app that turns boring filament spreadsheets into an interactive 3D workshop shelf. Manage spools visually, track consumption in real time, get smart restock alerts, and connect seamlessly with your slicer.
+> Developed by **TermuxX solutions** — A modern desktop app that turns boring filament spreadsheets into an interactive 3D workshop shelf. Manage spools visually, track recorded consumption, get smart restock alerts, and connect seamlessly with your slicer.
 
 ---
 
 ## 🧵 Spool Management & 3D Visualization
 
-Every spool in your inventory is rendered as a **realistic 3D model** that reflects its actual color, material finish, and remaining filament level. No more guessing how much is left on a roll — just look at it.
+Every spool in your inventory is rendered as a **realistic 3D model** that reflects its actual color, material finish, and remaining filament level. The display uses recorded inventory data.
 
 <table>
 <tr>
@@ -40,7 +40,7 @@ Every spool in your inventory is rendered as a **realistic 3D model** that refle
 </tr>
 </table>
 
-- **Real-Time Filament Level** — The 3D spool shrinks proportionally to the actual remaining weight. A spool at 30% looks like a spool at 30%.
+- **Filament Level** — The 3D spool reflects the remaining weight recorded in your inventory.
 - **Authentic Material Finishes** — Each spool renders with its real-world finish: matte, glossy, silk (pearly sheen), translucent, or glitter.
 - **360° Interactive Inspection** — Click any spool to open a detailed view where you can spin, rotate, and examine it from every angle with smooth inertia.
 - **Complete Spool Details** — Temperatures, cost per gram, supplier, physical storage location, purchase date, and notes — all at a glance.
@@ -64,15 +64,15 @@ Every spool in your inventory is rendered as a **realistic 3D model** that refle
 
 ## 🤖 Automatic Slicer Detection
 
-Filoteca watches your slicer's temp folder in the background. The moment you slice a model, it appears automatically in Filoteca's **Companion Tray** — no manual exports, no drag & drop, no file browsing.
+Filoteca watches configured slicer folders in the background. When a compatible sliced file is detected, the job appears in Filoteca's **Companion Tray** without manual export.
 
 ![Companion Tray — Auto-Detected Slicer Jobs](docs/screenshots/gallery/10-companion-tray.png)
 
-- **Instant Background Detection** — Slice your model and Filoteca picks it up silently. A subtle badge `Slicer Tray (2)` lights up in the title bar.
-- **Auto Color Matching** — Each color slot is automatically matched to the best spool from your inventory based on color similarity, brand, and material type.
-- **Multi-Color Support** — Full support for multi-material setups (Anycubic ACE Pro / Kobra Series) with per-slot weight tracking.
-- **You Decide What Counts** — Nothing is deducted without your confirmation:
-  - ✅ **"I Printed It"** — Deducts the exact grams from your stock.
+- **Background Detection** — Detected jobs are shown in the tray. A subtle badge `Slicer Tray (2)` indicates pending jobs.
+- **Auto Color Matching** — Filoteca suggests matching spools when possible, based on color similarity, brand, material, and other inventory criteria.
+- **Multi-Color Support** — Track estimated filament weight per slot for compatible multi-material sliced files.
+- **You Decide What Counts** — Companion jobs are deducted when you confirm their use:
+  - ✅ **"I Printed It"** — Uses the recorded estimated grams for stock deductions on matched spools.
   - ⚠️ **"Failed / Partial"** — Adjust the percentage actually used.
   - ❌ **"Didn't Print / Discard"** — No deduction, job archived.
 
@@ -85,20 +85,20 @@ A built-in analytics dashboard gives you a bird's-eye view of your entire worksh
 ![Statistics Dashboard — Materials, Brands & KPIs](docs/screenshots/gallery/07-statistics.png)
 
 - **Material Distribution** — See how your inventory breaks down by filament type (PLA, PETG, ABS, TPU, etc.) with interactive donut charts.
-- **Brand Overview** — Track which brands dominate your shelf and compare inventory value across suppliers.
-- **Workshop KPIs** — Total spools, total weight in stock, total inventory value (in your local currency), and average cost per gram.
-- **Treemap Visualization** — See every spool hierarchically organized by material → brand → color.
+- **Brand Overview** — Compare the remaining filament weight by brand.
+- **Workshop KPIs** — Total spools, total weight in stock, total inventory value (in your local currency), and average cost per gram for spools with positive price and initial weight.
+- **Treemap Visualization** — See spools with remaining filament organized by material → brand → color.
 
 ---
 
 ## 🛡️ Smart Inventory & Restock Alerts
 
-Never run out of filament mid-print again. Filoteca monitors your consumption patterns and warns you before it's too late.
+Plan ahead with consumption-based restock estimates and alerts when sufficient information is available.
 
 ![Smart Replenishment Forecast](docs/screenshots/gallery/08-replenishment.png)
 
-- **Consumption Forecast** — Tracks your 30-day usage per spool and estimates when you'll run out.
-- **Traffic-Light Alerts** — 🔴 Critical (order now), 🟡 Soon (plan ahead), 🟢 Ready (all good).
+- **Consumption Forecast** — Estimates depletion by product from the last 30 days of usage, falling back to 90 days or a manual estimate when available.
+- **Traffic-Light Alerts** — 🔴 Critical (order now), 🟡 Soon (plan ahead), 🟢 Ready (all good); also indicates orders on the way or insufficient data.
 - **Backup Spool Awareness** — Already have a sealed replacement? Filoteca detects it and adjusts the urgency.
 - **One-Click Shopping List** — Add low-stock spools directly to your purchasing list.
 
@@ -123,19 +123,21 @@ Quickly register new filament rolls with brand quick-pick chips, hex color palet
       <br /><br />
       <b>Anycubic Slicer Next Gen</b>
       <br />
-      <code>✅ Native Support Active</code>
-      <p>Automatic detection of sliced projects, multi-color slots, print previews, and material estimates.</p>
+      <code>Slicer file detection</code>
+      <p>Detection of compatible sliced files, multi-color slots, previews when available, and material estimates.</p>
     </td>
     <td align="center" width="50%">
       <img src="docs/assets/orcaslicer.png" width="90" alt="OrcaSlicer" />
       <br /><br />
       <b>OrcaSlicer</b>
       <br />
-      <code>✅ Native Support Active</code>
-      <p>Automatic detection of sliced projects, plate previews, multi-material slots, and real-time companion support.</p>
+      <code>Slicer file detection</code>
+      <p>Detection of compatible sliced files, multi-material slots, plate previews when available, and material estimates.</p>
     </td>
   </tr>
 </table>
+
+Detection depends on compatible files and watched folders; compatibility with every slicer version or printer configuration is not guaranteed.
 
 ---
 
@@ -143,16 +145,16 @@ Quickly register new filament rolls with brand quick-pick chips, hex color palet
 
 Filoteca 2.0 introduces a dedicated suite of offline workshop utilities to streamline your 3D printing business and daily operations:
 
-- **💰 Print Cost & Quoting Calculator** — Compute exact filament costs (multi-spool support and purge waste), machine wear, electricity consumption (customizable wattage and kWh rates), labor time, failure risk margin, and profit markups. Export client-ready professional estimates in text or formatted HTML with zero internet dependency.
-- **📦 Slicer Batch Inspector** — Drag and drop dozens of `.gcode` or `.3mf` files at once. Inspect multi-plate runs, verify cumulative filament usage against your live spool inventory, detect stock shortages before starting long print jobs, and send batch jobs directly to your companion tray or quote calculator.
-- **⚖️ Physical Filament Math & Tare Scale Estimator** — Accurate physical conversions between grams, meters, and cubic centimeters ($cm^3$) across 12 materials (PLA, PETG, ABS, ASA, TPU, PA/Nylon, PC, etc.). Weigh partial spools on a standard kitchen scale and subtract empty spool tare presets (Bambu, Prusa, eSun, Sunlu, Polymaker, Creality, Anycubic) to calculate true net remaining filament and update your stock in one click.
-- **🌡️ Drying & Thermal Temperature Guide** — Instant reference chart for extrusion temps, heated bed settings, drying temperatures, and duration hours for all technical filaments.
+- **💰 Print Cost & Quoting Calculator** — Estimate filament costs (multi-spool support and purge waste), machine wear, electricity consumption (customizable wattage and kWh rates), labor time, failure risk margin, and profit markups. Export client-ready professional estimates in text or formatted HTML with zero internet dependency. If a material with recorded consumption has both price fields blank, copying or saving the quote requires confirmation.
+- **📦 Slicer Batch Inspector** — Drag and drop multiple compatible `.gcode` or `.3mf` files at once. Inspect multi-plate runs, verify cumulative filament usage against your live spool inventory, detect stock shortages before starting long print jobs, and send batch jobs directly to your companion tray or quote calculator.
+- **⚖️ Physical Filament Math & Tare Scale Estimator** — Estimate conversions between grams, meters, and cubic centimeters ($cm^3$) using density presets for 11 named materials (PLA, PETG, ABS, ASA, TPU, PA/Nylon, PC, etc.) and one generic preset. Weigh partial spools and subtract empty spool tare presets (Bambu Lab, Prusament, eSUN, SUNLU, Polymaker, Elegoo, Anycubic) to estimate net remaining filament and update your stock in one click.
+- **🌡️ Drying & Thermal Temperature Guide** — Instant reference chart for extrusion temps, heated bed settings, drying temperatures, and duration hours for the included material presets.
 
 ---
 
 ## ⚙️ Fully Customizable Settings
 
-Configure theme, language, alert thresholds, restock lead times, and slicer companion behavior — all from a clean settings panel.
+Configure theme, accent color, language, alert thresholds, restock lead times, and slicer companion behavior — all from a clean settings panel.
 
 ![Settings Panel](docs/screenshots/gallery/02-settings.png)
 
@@ -166,15 +168,17 @@ Configure theme, language, alert thresholds, restock lead times, and slicer comp
 
 ---
 
-## 🔒 100% Offline & Private
+## 🔒 Local Storage & Offline Use
 
-Your data never leaves your computer. No accounts, no cloud, no internet required, no subscriptions. All spool data, prices, and workshop history are stored locally on your PC.
+Spool data, prices, and workshop history are stored locally on your PC. Core inventory use does not require an account, cloud service, or subscription. External links, downloads, and optional online content may require internet access.
 
 ---
 
 ## 🚀 Download for Windows 10/11 x64
 
-- **[Installer · recommended](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/download/v2.1.2/Filoteca-Setup-2.1.2.exe)**. Install once, then open Filoteca from the Start menu for faster startup.
+Windows x64 is the build target. Back up your data before changing versions or distribution variants; compatibility and backup/restore behavior should be checked in your environment.
+
+- **[Installer · recommended](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/download/v2.1.2/Filoteca-Setup-2.1.2.exe)**. Install once, then open Filoteca from the Start menu.
 - **[Portable](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/download/v2.1.2/Filoteca-Portable-2.1.2.exe)**. Double-click the file to run without installing. It unpacks automatically on each launch, so startup can take longer.
 
 ---
@@ -189,7 +193,7 @@ Your data never leaves your computer. No accounts, no cloud, no internet require
 
 ## ☕ Support & Donations
 
-Filoteca is open-source, built by **TermuxX solutions** for the global 3D printing community. If it helps organize your workshop and saves you filament, consider supporting its development:
+Filoteca is built by **TermuxX solutions** for the global 3D printing community. If it helps organize your workshop and saves you filament, consider supporting its development:
 
 ### Colombia 🇨🇴 (Local Payments)
 - **Wompi / PSE / Nequi / Bancolombia / Cards:**
