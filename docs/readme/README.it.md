@@ -1,7 +1,7 @@
 <h1 align="center">Filoteca 🧵</h1>
 
 <p align="center">
-  <b>Inventario di Filamenti per Stampa 3D — Visivo, Intelligente e 100% Offline</b>
+  <b>Inventario di Filamenti per Stampa 3D — Visivo, Intelligente e Pensato per l’Uso Offline</b>
 </p>
 
 <p align="center">
@@ -15,13 +15,13 @@
   <img src="https://img.shields.io/badge/Versione-v2.1.2-blue?style=flat-square" alt="Version" />
 </p>
 
-> Sviluppato da **TermuxX solutions** — Un'applicazione desktop moderna che trasforma i classici fogli di calcolo dei filamenti in uno scaffale 3D interattivo per il tuo laboratorio. Gestisci le bobine visivamente, controlla il consumo in tempo reale, ricevi avvisi di rifornimento e sincronizza automaticamente con il tuo slicer.
+> Sviluppato da **TermuxX solutions** — Un'applicazione desktop moderna che trasforma i classici fogli di calcolo dei filamenti in uno scaffale 3D interattivo per il tuo laboratorio. Gestisci le bobine visivamente, controlla il consumo registrato, ricevi avvisi di rifornimento e sincronizza automaticamente con il tuo slicer.
 
 ---
 
 ## 🧵 Gestione Bobine e Visualizzazione 3D
 
-Ogni bobina del tuo inventario viene renderizzata come un **modello 3D realistico** che riflette il colore reale, la finitura del materiale e il livello di filamento rimanente. Basta indovinare quanto filo resta — guardalo direttamente.
+Ogni bobina del tuo inventario viene renderizzata come un **modello 3D realistico** che riflette il colore reale, la finitura del materiale e il livello di filamento rimanente. La visualizzazione utilizza i dati registrati nell’inventario.
 
 <table>
 <tr>
@@ -40,7 +40,7 @@ Ogni bobina del tuo inventario viene renderizzata come un **modello 3D realistic
 </tr>
 </table>
 
-- **Livello di Filamento in Tempo Reale** — La bobina 3D si riduce proporzionalmente al peso rimanente. Una bobina al 30% appare come una bobina al 30%.
+- **Livello di Filamento** — La bobina 3D riflette il peso rimanente registrato nel tuo inventario.
 - **Finiture Autentiche dei Materiali** — Ogni bobina viene resa con la sua finitura reale: opaca, lucida, seta (perlata), traslucida o glitter.
 - **Ispezione Interattiva a 360°** — Fai clic su qualsiasi bobina per aprire la vista dettagliata, ruotarla ed esaminarla da ogni angolazione con inerzia fluida.
 - **Dettagli Completi della Bobina** — Temperature, costo al grammo, fornitore, posizione fisica in laboratorio, data di acquisto e note — tutto a colpo d'occhio.
@@ -64,15 +64,15 @@ Ogni bobina del tuo inventario viene renderizzata come un **modello 3D realistic
 
 ## 🤖 Rilevamento Automatico dello Slicer
 
-Filoteca monitora in background la cartella temporanea del tuo slicer. Nel momento in cui esegui lo slicing di un modello, appare automaticamente nella **Coda Slicer** di Filoteca — senza esportazioni manuali, senza trascinare file e senza cercare cartelle.
+Filoteca monitora in background le cartelle configurate dello slicer. Quando rileva un file di slicing compatibile, il lavoro appare nella **Coda Slicer** senza esportazione manuale.
 
 ![Coda Slicer — Lavori Rilevati Automaticamente](../screenshots/gallery/10-companion-tray.png)
 
-- **Rilevamento Istantaneo in Background** — Esegui lo slicing del modello e Filoteca lo rileva silenziosamente. Un badge discreto `Coda Slicer (2)` si accende nella barra del titolo.
-- **Abbinamento Automatico dei Colori** — Ogni slot colore viene abbinato automaticamente alla bobina più adatta del tuo inventario in base a somiglianza cromatica, marca e materiale.
-- **Supporto Multicolore Completo** — Piena compatibilità con sistemi multimateriale (Anycubic ACE Pro / Serie Kobra) con tracciamento del peso per singolo slot.
-- **Decidi Tu Cosa Conteggiare** — Nulla viene scalato senza la tua conferma:
-  - ✅ **"Stampato"** — Scala i grammi esatti dal tuo inventario.
+- **Rilevamento in Background** — I lavori rilevati appaiono nella coda. Un badge `Coda Slicer (2)` indica i lavori in sospeso.
+- **Abbinamento Automatico dei Colori** — Filoteca suggerisce le bobine compatibili quando possibile, in base a colore, marca, materiale e altri criteri dell’inventario.
+- **Supporto Multicolore** — Tracciamento del peso stimato del filamento per slot nei file di slicing multimateriale compatibili.
+- **Decidi Tu Cosa Conteggiare** — I lavori in coda vengono scalati quando ne confermi l’utilizzo:
+  - ✅ **"Stampato"** — Usa i grammi stimati registrati per scalare le scorte delle bobine abbinate.
   - ⚠️ **"Fallita / Parziale"** — Regola la percentuale effettivamente utilizzata.
   - ❌ **"Non Stampato / Scarta"** — Nessuna detrazione, lavoro archiviato.
 
@@ -85,20 +85,20 @@ Una dashboard analitica integrata ti offre una visione completa del tuo inventar
 ![Dashboard Statistiche — Materiali, Marche e KPI](../screenshots/gallery/07-statistics.png)
 
 - **Distribuzione per Materiale** — Visualizza la ripartizione del tuo inventario per tipo di filamento (PLA, PETG, ABS, TPU, ecc.) con grafici a ciambella interattivi.
-- **Panoramica Marche** — Scopri quali marche dominano il tuo scaffale e confronta il valore dell'inventario tra i fornitori.
-- **KPI del Laboratorio** — Numero totale di bobine, peso totale in magazzino, valore complessivo dell'inventario (nella tua valuta locale) e costo medio al grammo.
-- **Mappa ad Albero (Treemap)** — Visualizza ogni bobina organizzata gerarchicamente per materiale → marca → colore.
+- **Panoramica Marche** — Confronta il peso rimanente dei filamenti per marca.
+- **KPI del Laboratorio** — Numero totale di bobine, peso totale in magazzino, valore complessivo dell’inventario (nella tua valuta locale) e costo medio al grammo per bobine con prezzo e peso iniziale positivi.
+- **Mappa ad Albero (Treemap)** — Visualizza le bobine con filamento residuo organizzate per materiale → marca → colore.
 
 ---
 
 ## 🛡️ Inventario Intelligente e Avvisi di Rifornimento
 
-Non rimanere mai più senza filamento a metà stampa. Filoteca monitora i tuoi ritmi di consumo e ti avvisa prima che sia troppo tardi.
+Pianifica gli acquisti con stime di rifornimento e avvisi basati sui consumi quando sono disponibili informazioni sufficienti.
 
 ![Previsione Intelligente di Rifornimento](../screenshots/gallery/08-replenishment.png)
 
-- **Previsione dei Consumi** — Analizza l'utilizzo degli ultimi 30 giorni per ogni bobina e stima quando si esaurirà.
-- **Avvisi a Semaforo** — 🔴 Critico (ordina ora), 🟡 In esaurimento (pianifica), 🟢 Pronto (tutto ok).
+- **Previsione dei Consumi** — Stima l’esaurimento per prodotto dai consumi degli ultimi 30 giorni, passando a 90 giorni o a una stima manuale quando disponibile.
+- **Avvisi a Semaforo** — 🔴 Critico (ordina ora), 🟡 In esaurimento (pianifica), 🟢 Pronto (tutto ok); indica anche ordini in arrivo o dati insufficienti.
 - **Rilevamento Bobine di Scorta** — Hai già una bobina sigillata di ricambio? Filoteca la rileva e adatta l'urgenza.
 - **Lista della Spesa in Un Clic** — Aggiungi le bobine con scorte basse direttamente alla tua lista acquisti.
 
@@ -123,19 +123,21 @@ Registra rapidamente nuove bobine con chip rapidi per le marche, palette colori 
       <br /><br />
       <b>Anycubic Slicer Next Gen</b>
       <br />
-      <code>✅ Supporto Nativo Attivo</code>
-      <p>Rilevamento automatico dei progetti elaborati, slot multicolore, anteprime dei piatti e stime del materiale.</p>
+      <code>Rilevamento file dello slicer</code>
+      <p>Rilevamento di file di slicing compatibili, slot multicolore, anteprime quando disponibili e stime del materiale.</p>
     </td>
     <td align="center" width="50%">
       <img src="../assets/orcaslicer.png" width="90" alt="OrcaSlicer" />
       <br /><br />
       <b>OrcaSlicer</b>
       <br />
-      <code>✅ Supporto Nativo Attivo</code>
-      <p>Rilevamento automatico dei progetti elaborati, anteprime dei piatti, slot multimateriale e supporto companion in tempo reale.</p>
+      <code>Rilevamento file dello slicer</code>
+      <p>Rilevamento di file di slicing compatibili, slot multimateriale, anteprime dei piatti quando disponibili e stime del materiale.</p>
     </td>
   </tr>
 </table>
+
+Il rilevamento dipende dai file compatibili e dalle cartelle monitorate; non è garantita la compatibilità con tutte le versioni dello slicer o configurazioni della stampante.
 
 ---
 
@@ -143,10 +145,10 @@ Registra rapidamente nuove bobine con chip rapidi per le marche, palette colori 
 
 Filoteca 2.x include una suite dedicata di utilità offline per semplificare la gestione e la redditività del tuo laboratorio di stampa 3D:
 
-- **💰 Calcolatore di Costi e Preventivi** — Calcola con precisione i costi del filamento (supporto multi-bobina e spurgo), usura della macchina, consumo elettrico (potenza e tariffa kWh personalizzabili), manodopera, margine di rischio e ricarico di profitto. Esporta preventivi professionali pronti per i clienti in testo o HTML formattato senza internet.
-- **📦 Ispettore Lotti Slicer** — Trascina decine di file `.gcode` o `.3mf` contemporaneamente. Analizza lavori multi-piatto, verifica il consumo cumulativo rispetto al tuo inventario reale, individua carenze di scorte prima di avviare lunghe stampe e invia i lotti direttamente alla Coda Slicer o al calcolatore di preventivi.
-- **⚖️ Calcoli Fisici del Filamento e Stimatore con Bilancia (Tara)** — Conversioni fisiche accurate tra grammi, metri e centimetri cubi ($cm^3$) su 12 materiali tecnici (PLA, PETG, ABS, ASA, TPU, PA/Nylon, PC, ecc.). Pesa le bobine parziali su una bilancia da cucina e sottrai la tara del rocchetto vuoto (Bambu, Prusa, eSun, Sunlu, Polymaker, Creality, Anycubic) per aggiornare il peso netto in un clic.
-- **🌡️ Guida Termica e di Essiccazione** — Tabella di riferimento immediata per temperature di estrusione, piatto riscaldato, essiccazione e durata in ore per tutti i filamenti tecnici.
+- **💰 Calcolatore di Costi e Preventivi** — Stima i costi del filamento (supporto multi-bobina e spurgo), usura della macchina, consumo elettrico (potenza e tariffa kWh personalizzabili), manodopera, margine di rischio e ricarico di profitto. Esporta preventivi professionali pronti per i clienti in testo o HTML formattato senza internet. Se un materiale con consumo registrato ha entrambi i campi del prezzo vuoti, è richiesta una conferma prima di copiare o salvare il preventivo.
+- **📦 Ispettore Lotti Slicer** — Trascina più file compatibili `.gcode` o `.3mf` contemporaneamente. Analizza lavori multi-piatto, verifica il consumo cumulativo rispetto al tuo inventario reale, individua carenze di scorte prima di avviare lunghe stampe e invia i lotti direttamente alla Coda Slicer o al calcolatore di preventivi.
+- **⚖️ Calcoli Fisici del Filamento e Stimatore con Bilancia (Tara)** — Stima le conversioni tra grammi, metri e centimetri cubi ($cm^3$) usando densità predefinite per 11 materiali (PLA, PETG, ABS, ASA, TPU, PA/Nylon, PC, ecc.) e un profilo generico. Pesa le bobine parziali e sottrai la tara predefinita del rocchetto vuoto (Bambu Lab, Prusament, eSUN, SUNLU, Polymaker, Elegoo, Anycubic) per stimare e aggiornare il peso netto in un clic.
+- **🌡️ Guida Termica e di Essiccazione** — Tabella di riferimento immediata per temperature di estrusione, piatto riscaldato, essiccazione e durata in ore per i profili dei materiali inclusi.
 
 ---
 
@@ -166,15 +168,17 @@ Configura tema, colore di accento, lingua, soglie di avviso, tempi di rifornimen
 
 ---
 
-## 🔒 100% Offline e Privato
+## 🔒 Archiviazione Locale e Uso Offline
 
-I tuoi dati non lasciano mai il tuo computer. Nessun account, nessun cloud, nessuna connessione internet richiesta, nessun abbonamento. Tutti i dati delle bobine, i prezzi e lo storico del laboratorio sono salvati localmente sul tuo PC.
+I dati delle bobine, i prezzi e lo storico del laboratorio sono salvati localmente sul PC. L’uso di base dell’inventario non richiede account, servizi cloud o abbonamenti. Link esterni, download e contenuti online facoltativi possono richiedere internet.
 
 ---
 
 ## 🚀 Download per Windows 10/11 x64
 
-- **[Programma di installazione · consigliato](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/download/v2.1.2/Filoteca-Setup-2.1.2.exe)**. Installa Filoteca una volta e avvialo dal menu Start per un avvio più rapido.
+Windows x64 è la piattaforma di compilazione prevista. Esegui un backup prima di cambiare versione o variante di distribuzione; verifica compatibilità e comportamento di backup/ripristino nel tuo ambiente.
+
+- **[Programma di installazione · consigliato](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/download/v2.1.2/Filoteca-Setup-2.1.2.exe)**. Installa Filoteca una volta e avvialo dal menu Start.
 - **[Portatile](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/download/v2.1.2/Filoteca-Portable-2.1.2.exe)**. Fai doppio clic per avviare senza installazione. I file vengono estratti automaticamente a ogni avvio, quindi può richiedere più tempo.
 
 ---
@@ -189,7 +193,7 @@ I tuoi dati non lasciano mai il tuo computer. Nessun account, nessun cloud, ness
 
 ## ☕ Supporto e Donazioni
 
-Filoteca è un progetto open-source realizzato da **TermuxX solutions** per la comunità globale della stampa 3D. Se ti aiuta a organizzare il laboratorio e a risparmiare filamento, considera di supportarne lo sviluppo:
+Filoteca è un progetto realizzato da **TermuxX solutions** per la comunità globale della stampa 3D. Se ti aiuta a organizzare il laboratorio e a risparmiare filamento, considera di supportarne lo sviluppo:
 
 ### Colombia 🇨🇴 (Pagamenti Locali)
 - **Wompi / PSE / Nequi / Bancolombia / Carte:**

@@ -1,7 +1,7 @@
 <h1 align="center">Filoteca 🧵</h1>
 
 <p align="center">
-  <b>Inventário de Filamentos para Impressão 3D — Visual, Inteligente e 100% Offline</b>
+  <b>Inventário de Filamentos para Impressão 3D — Visual, Inteligente e Projetado para Uso Offline</b>
 </p>
 
 <p align="center">
@@ -15,13 +15,13 @@
   <img src="https://img.shields.io/badge/Vers%C3%A3o-v2.1.2-blue?style=flat-square" alt="Version" />
 </p>
 
-> Desenvolvido pela **TermuxX solutions** — Um aplicativo desktop moderno que transforma planilhas tediosas de filamentos em uma estante 3D interativa para a sua oficina. Gerencie carretéis visualmente, acompanhe o consumo em tempo real, receba alertas inteligentes de reabastecimento e conecte-se perfeitamente ao seu fatiador.
+> Desenvolvido pela **TermuxX solutions** — Um aplicativo desktop moderno que transforma planilhas tediosas de filamentos em uma estante 3D interativa para a sua oficina. Gerencie carretéis visualmente, acompanhe o consumo registrado, receba alertas inteligentes de reabastecimento e conecte-se perfeitamente ao seu fatiador.
 
 ---
 
 ## 🧵 Gestão de Carretéis e Visualização 3D
 
-Cada carretel do seu inventário é renderizado como um **modelo 3D realista** que reflete sua cor real, o acabamento do material e o nível restante de filamento. Chega de adivinhar quanto sobrou no rolo — basta olhar.
+Cada carretel do seu inventário é renderizado como um **modelo 3D realista** que reflete sua cor real, o acabamento do material e o nível restante de filamento. A visualização utiliza os dados registrados no estoque.
 
 <table>
 <tr>
@@ -40,7 +40,7 @@ Cada carretel do seu inventário é renderizado como um **modelo 3D realista** q
 </tr>
 </table>
 
-- **Nível de Filamento em Tempo Real** — O carretel 3D diminui proporcionalmente ao peso restante real. Um carretel com 30% parece um carretel com 30%.
+- **Nível de Filamento** — O carretel 3D reflete o peso restante registrado no seu estoque.
 - **Acabamentos Autênticos de Material** — Cada carretel é exibido com seu acabamento real: fosco, brilhante, seda (perolado), translúcido ou glitter.
 - **Inspeção Interativa 360°** — Clique em qualquer carretel para abrir a visualização detalhada, girar e examinar de todos os ângulos com inércia suave.
 - **Detalhes Completos do Carretel** — Temperaturas, custo por grama, fornecedor, local físico de armazenamento, data de compra e anotações — tudo em um só lugar.
@@ -64,15 +64,15 @@ Cada carretel do seu inventário é renderizado como um **modelo 3D realista** q
 
 ## 🤖 Detecção Automática do Fatiador
 
-O Filoteca monitora a pasta temporária do seu fatiador em segundo plano. No instante em que você fatia um modelo, ele aparece automaticamente na **Bandeja Companion** do Filoteca — sem exportações manuais, sem arrastar e soltar, sem procurar pastas.
+O Filoteca monitora em segundo plano as pastas configuradas do fatiador. Quando detecta um arquivo fatiado compatível, o trabalho aparece na **Bandeja Companion** sem exportação manual.
 
 ![Bandeja Companion — Trabalhos Auto-Detectados](../screenshots/gallery/10-companion-tray.png)
 
-- **Detecção Instantânea em Segundo Plano** — Fatie seu modelo e o Filoteca captura tudo silenciosamente. Um selo discreto `Bandeja (2)` acende na barra de título.
-- **Correspondência Automática de Cores** — Cada slot de cor é associado automaticamente ao melhor carretel do seu estoque com base em semelhança de cor, marca e material.
-- **Suporte Multicolorido Completo** — Compatibilidade total com sistemas multimateriais (Anycubic ACE Pro / Série Kobra) com controle de peso por slot.
-- **Você Decide o Que Conta** — Nada é descontado sem a sua confirmação:
-  - ✅ **"Imprimi"** — Desconta os gramas exatos do seu estoque.
+- **Detecção em Segundo Plano** — Os trabalhos detectados aparecem na bandeja. Um selo `Bandeja (2)` indica os trabalhos pendentes.
+- **Correspondência Automática de Cores** — O Filoteca sugere carretéis compatíveis quando possível, com base em cor, marca, material e outros critérios do estoque.
+- **Suporte Multicolorido** — Controle do peso estimado de filamento por slot em arquivos fatiados multimateriais compatíveis.
+- **Você Decide o Que Conta** — Os trabalhos da bandeja são descontados quando você confirma seu uso:
+  - ✅ **"Imprimi"** — Usa os gramas estimados registrados para descontar o estoque dos carretéis associados.
   - ⚠️ **"Falhou / Parcial"** — Ajuste a porcentagem realmente utilizada.
   - ❌ **"Não Imprimi / Descartar"** — Sem desconto, trabalho arquivado.
 
@@ -85,20 +85,20 @@ Um painel analítico integrado oferece uma visão geral de todo o estoque da sua
 ![Painel de Estatísticas — Materiais, Marcas e KPIs](../screenshots/gallery/07-statistics.png)
 
 - **Distribuição por Material** — Veja como seu estoque se divide por tipo de filamento (PLA, PETG, ABS, TPU, etc.) com gráficos de rosca interativos.
-- **Panorama de Marcas** — Acompanhe quais marcas dominam sua estante e compare o valor do estoque entre fornecedores.
-- **KPIs da Oficina** — Total de carretéis, peso total em estoque, valor total do inventário (na sua moeda local) e custo médio por grama.
-- **Visualização em Treemap** — Veja cada carretel organizado hierarquicamente por material → marca → cor.
+- **Panorama de Marcas** — Compare o peso restante de filamento por marca.
+- **KPIs da Oficina** — Total de carretéis, peso total em estoque, valor total do inventário (na sua moeda local) e custo médio por grama para carretéis com preço e peso inicial positivos.
+- **Visualização em Treemap** — Veja os carretéis com filamento restante organizados por material → marca → cor.
 
 ---
 
 ## 🛡️ Estoque Inteligente e Alertas de Reabastecimento
 
-Nunca mais fique sem filamento no meio de uma impressão. O Filoteca acompanha seus padrões de consumo e avisa antes que seja tarde.
+Planeje as compras com estimativas de reabastecimento e alertas baseados no consumo quando houver informações suficientes.
 
 ![Previsão Inteligente de Reabastecimento](../screenshots/gallery/08-replenishment.png)
 
-- **Previsão de Consumo** — Monitora seu uso dos últimos 30 dias por carretel e estima quando ele vai acabar.
-- **Alertas Semáforo** — 🔴 Crítico (compre agora), 🟡 Em breve (planeje), 🟢 Pronto (tudo certo).
+- **Previsão de Consumo** — Estima o esgotamento por produto a partir do consumo dos últimos 30 dias, recorrendo a 90 dias ou a uma estimativa manual quando disponível.
+- **Alertas Semáforo** — 🔴 Crítico (compre agora), 🟡 Em breve (planeje), 🟢 Pronto (tudo certo); também indica pedidos a caminho ou dados insuficientes.
 - **Detecção de Carretéis Reserva** — Já tem um rolo lacrado de reposição? O Filoteca detecta e ajusta a urgência.
 - **Lista de Compras em Um Clique** — Adicione carretéis com baixo estoque diretamente à sua lista de compras.
 
@@ -123,19 +123,21 @@ Cadastre novos rolos de filamento rapidamente com chips de marca, paleta de core
       <br /><br />
       <b>Anycubic Slicer Next Gen</b>
       <br />
-      <code>✅ Suporte Nativo Ativo</code>
-      <p>Detecção automática de projetos fatiados, slots multicoloridos, prévias de mesa e estimativas de material.</p>
+      <code>Detecção de arquivos do fatiador</code>
+      <p>Detecção de arquivos fatiados compatíveis, slots multicoloridos, prévias quando disponíveis e estimativas de material.</p>
     </td>
     <td align="center" width="50%">
       <img src="../assets/orcaslicer.png" width="90" alt="OrcaSlicer" />
       <br /><br />
       <b>OrcaSlicer</b>
       <br />
-      <code>✅ Suporte Nativo Ativo</code>
-      <p>Detecção automática de projetos fatiados, miniaturas de mesa, slots multimateriais e suporte companion em tempo real.</p>
+      <code>Detecção de arquivos do fatiador</code>
+      <p>Detecção de arquivos fatiados compatíveis, slots multimateriais, miniaturas de mesa quando disponíveis e estimativas de material.</p>
     </td>
   </tr>
 </table>
+
+A detecção depende de arquivos compatíveis e pastas monitoradas; não há garantia de compatibilidade com todas as versões do fatiador ou configurações da impressora.
 
 ---
 
@@ -143,10 +145,10 @@ Cadastre novos rolos de filamento rapidamente com chips de marca, paleta de core
 
 O Filoteca 2.x reúne um conjunto dedicado de utilitários offline para agilizar seu negócio de impressão 3D e o dia a dia na oficina:
 
-- **💰 Calculadora de Custos e Orçamentos** — Calcule com precisão custos de filamento (múltiplos carretéis e purga), desgaste da máquina, energia elétrica (potência e tarifa kWh configuráveis), mão de obra, margem de risco e lucro. Exporte orçamentos profissionais prontos para clientes em texto ou HTML sem internet.
-- **📦 Inspetor de Lotes do Fatiador** — Arraste dezenas de arquivos `.gcode` ou `.3mf` de uma vez. Analise impressões com múltiplas mesas, verifique o consumo acumulado frente ao seu estoque real, detecte faltas antes de iniciar impressões longas e envie lotes direto para a Bandeja ou para o Orçamentador.
-- **⚖️ Matemática de Filamento e Estimador por Balança (Tara)** — Conversões físicas precisas entre gramas, metros e centímetros cúbicos ($cm^3$) em 12 materiais (PLA, PETG, ABS, ASA, TPU, PA/Nylon, PC, etc.). Pese rolos parciais em uma balança comum e desconte a tara do carretel vazio (Bambu, Prusa, eSun, Sunlu, Polymaker, Creality, Anycubic) para atualizar o peso líquido em um clique.
-- **🌡️ Guia Térmico e de Secagem** — Tabela de referência rápida para temperaturas de bico, mesa aquecida, secagem e tempo em horas para todos os filamentos técnicos.
+- **💰 Calculadora de Custos e Orçamentos** — Estime custos de filamento (múltiplos carretéis e purga), desgaste da máquina, energia elétrica (potência e tarifa kWh configuráveis), mão de obra, margem de risco e lucro. Exporte orçamentos profissionais prontos para clientes em texto ou HTML sem internet. Se um material com consumo registrado tiver ambos os campos de preço vazios, é necessário confirmar antes de copiar ou salvar o orçamento.
+- **📦 Inspetor de Lotes do Fatiador** — Arraste vários arquivos compatíveis `.gcode` ou `.3mf` de uma vez. Analise impressões com múltiplas mesas, verifique o consumo acumulado frente ao seu estoque real, detecte faltas antes de iniciar impressões longas e envie lotes direto para a Bandeja ou para o Orçamentador.
+- **⚖️ Matemática de Filamento e Estimador por Balança (Tara)** — Estime conversões entre gramas, metros e centímetros cúbicos ($cm^3$) usando densidades predefinidas para 11 materiais (PLA, PETG, ABS, ASA, TPU, PA/Nylon, PC, etc.) e um perfil genérico. Pese rolos parciais e desconte a tara predefinida do carretel vazio (Bambu Lab, Prusament, eSUN, SUNLU, Polymaker, Elegoo, Anycubic) para estimar e atualizar o peso líquido em um clique.
+- **🌡️ Guia Térmico e de Secagem** — Tabela de referência rápida para temperaturas de bico, mesa aquecida, secagem e tempo em horas para os perfis de materiais incluídos.
 
 ---
 
@@ -166,15 +168,17 @@ Configure tema, cor de destaque, idioma, limites de alerta, prazos de reabasteci
 
 ---
 
-## 🔒 100% Offline e Privado
+## 🔒 Armazenamento Local e Uso Offline
 
-Seus dados nunca saem do seu computador. Sem contas, sem nuvem, sem internet obrigatória, sem assinaturas. Todos os dados de carretéis, preços e histórico ficam armazenados localmente no seu PC.
+Os dados de carretéis, preços e histórico ficam armazenados localmente no PC. O uso básico do estoque não exige conta, serviço em nuvem ou assinatura. Links externos, downloads e conteúdo online opcional podem exigir internet.
 
 ---
 
 ## 🚀 Download para Windows 10/11 x64
 
-- **[Instalador · recomendado](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/download/v2.1.2/Filoteca-Setup-2.1.2.exe)**. Instale uma vez e abra o Filoteca pelo menu Iniciar para uma inicialização mais rápida.
+Windows x64 é o alvo de compilação. Faça um backup antes de mudar de versão ou variante de distribuição; verifique a compatibilidade e o comportamento de backup/restauração no seu ambiente.
+
+- **[Instalador · recomendado](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/download/v2.1.2/Filoteca-Setup-2.1.2.exe)**. Instale uma vez e abra o Filoteca pelo menu Iniciar.
 - **[Portátil](https://github.com/Mate1592/FILOTEK_ANYCUBIC/releases/download/v2.1.2/Filoteca-Portable-2.1.2.exe)**. Clique duas vezes para usar sem instalar. Os arquivos são extraídos automaticamente a cada abertura, o que pode levar mais tempo.
 
 ---
@@ -189,7 +193,7 @@ Seus dados nunca saem do seu computador. Sem contas, sem nuvem, sem internet obr
 
 ## ☕ Apoio e Doações
 
-O Filoteca é um projeto open-source criado pela **TermuxX solutions** para a comunidade global de impressão 3D. Se ele ajuda a organizar sua oficina e economizar filamento, considere apoiar seu desenvolvimento:
+O Filoteca é um projeto criado pela **TermuxX solutions** para a comunidade global de impressão 3D. Se ele ajuda a organizar sua oficina e economizar filamento, considere apoiar seu desenvolvimento:
 
 ### Colômbia 🇨🇴 (Pagamentos Locais)
 - **Wompi / PSE / Nequi / Bancolombia / Cartões:**
